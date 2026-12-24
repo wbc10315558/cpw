@@ -3,7 +3,19 @@ import { computed } from 'vue';
 import { S, togglePlay, seek, resetToSnapshot, pause } from '../store/dashboard';
 import { slotRange, nInt } from '../lib/format';
 
-const fw = computed(() => (S.meta.data && S.meta.data.data && S.meta.data.data.fault_window) || null);
+// The fault window is date-specific: only the fault day (2026-09-07, is_fault_day=true in /trends/daily)
+// may show the red band / 故障窗口 chip on the timeline. Other business dates have a clean timeline.
+const isFaultDate = computed(() => {
+  const items = (S.weekly.data && S.weekly.data.items) || [];
+  const hit = items.find((i) => i.dt === S.date);
+  if (hit) return !!hit.is_fault_day;
+  if (S.quality.data && S.quality.data.dt) return S.date === S.quality.data.dt;
+  return S.date === '2026-09-07';
+});
+const fw = computed(() => {
+  if (!isFaultDate.value) return null;
+  return (S.meta.data && S.meta.data.data && S.meta.data.data.fault_window) || (S.quality.data && S.quality.data.fault_window) || null;
+});
 const faultStyle = computed(() => {
   if (!fw.value) return { display: 'none' };
   const total = 96;
@@ -77,8 +89,8 @@ function onPlay() { togglePlay(); }
       />
     </div>
 
-    <span class="tl-fault" data-testid="fault-chip" :title="fw ? `平台采集故障 · slot ${fw.start_slot}–${fw.end_slot}（${fw.start_time}–${fw.end_time}），覆盖晚高峰；缺测不插补` : '故障窗口'">
-      <i class="fmark"></i><span class="tf-txt">故障窗口</span><span class="mono tf-slot">{{ fw ? `slot ${fw.start_slot}–${fw.end_slot}` : '—' }}</span>
+    <span v-if="fw" class="tl-fault" data-testid="fault-chip" :title="`平台采集故障 · slot ${fw.start_slot}–${fw.end_slot}（${fw.start_time}–${fw.end_time}），覆盖晚高峰；缺测不插补`">
+      <i class="fmark"></i><span class="tf-txt">故障窗口</span><span class="mono tf-slot">slot {{ fw.start_slot }}–{{ fw.end_slot }}</span>
     </span>
 
     <button class="pill-btn reset-btn" type="button" data-testid="reset-snapshot" :disabled="S.slot === 0 && !S.playing" title="回到 slot 0 全天快照（28,110 个网格）" @click="onReset">回到快照</button>

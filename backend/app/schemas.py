@@ -192,7 +192,7 @@ class IntradaySummary(StrictModel):
 class IntradayResponse(StrictModel):
     scope: ScopeOut
     dt: str
-    fault_window: FaultWindow
+    fault_window: FaultWindow | None = None
     slots: list[IntradaySlot]
     summary: IntradaySummary
     source: str | None = None

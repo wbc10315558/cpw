@@ -222,6 +222,7 @@ def test_intraday_city_other_dt_has_no_fault_flag(client, conn):
     body = resp.json()
     assert body["dt"] == "2026-09-06"
     assert len(body["slots"]) == 96
+    assert body["fault_window"] is None
     assert all(s["is_fault_window"] is False for s in body["slots"])
     raw = _expected_city_slots(conn, "2026-09-06")
     assert body["summary"]["energy_kwh"] == pytest.approx(round(sum(r["charge_load_kw"] for r in raw) * 0.25, 2))

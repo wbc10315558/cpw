@@ -275,7 +275,7 @@ def build_intraday_payload(
     payload: dict[str, Any] = {
         "scope": {"type": scope_type, "id": scope_id, "label": label},
         "dt": dt,
-        "fault_window": fault_window_dict(settings),
+        "fault_window": fault_window_dict(settings) if dt == settings.fault_day else None,
         "slots": slots,
         "summary": summary,
     }

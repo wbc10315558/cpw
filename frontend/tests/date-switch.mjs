@@ -30,6 +30,10 @@ const store = () => page.evaluate(() => {
     mapDt: S.mapData?.dt, mapSlot: S.mapData?.slot, mapPoints: S.mapData?.points?.length, mapUniverse: S.mapData?.stats?.universe, mapStatus: S.mapStatus,
     potDt: S.supplyDemand.potential.data?.dt, potN: S.supplyDemand.potential.data?.items?.length,
     idleDt: S.supplyDemand.idle.data?.dt, idleN: S.supplyDemand.idle.data?.items?.length,
+    faultChip: !!document.querySelector('[data-testid="fault-chip"]'),
+    timelineText: document.querySelector('[data-testid="timeline"]')?.innerText || '',
+    intraFaultWindow: intra?.data?.fault_window ?? null,
+    intraFaultSlots: (intra?.data?.slots || []).filter((x) => x.is_fault_window).length,
     slot: S.slot, playTrace: S.timings.mapFrames };
 });
 const waitDate = (dt) => page.waitForFunction((d) => {
@@ -59,6 +63,11 @@ for (const dt of dates) {
   check(`${dt}: selector/value`, dow.value === dt && s.date === dt, JSON.stringify(dow));
   check(`${dt}: KPI/ranking/street/intraday/map/supply`, s.kpiDt === dt && s.rankN === 16 && s.streetN === 10 && s.intraN === 96 && s.mapDt === dt && s.mapSlot === 0 && s.mapPoints === 28110 && s.potN === 5 && s.idleN === 5 && s.potDt === dt && s.idleDt === dt, JSON.stringify(s));
   check(`${dt}: topbar data time matches`, String(dow.top).includes(dt), dow.top);
+  const isFaultDay = dt === '2026-09-07';
+  check(`${dt}: fault window only on 09-07`, isFaultDay
+    ? (s.faultChip && s.timelineText.includes('故障窗口') && s.intraFaultWindow && s.intraFaultSlots === 12)
+    : (!s.faultChip && !s.timelineText.includes('故障窗口') && s.intraFaultWindow === null && s.intraFaultSlots === 0),
+    JSON.stringify({ faultChip: s.faultChip, timelineHasFault: s.timelineText.includes('故障窗口'), intraFaultWindow: s.intraFaultWindow, intraFaultSlots: s.intraFaultSlots }));
   dateEnergy[dt] = s.energy;
   if (dt === '2026-09-01' || dt === '2026-09-05') await page.screenshot({ path: path.join(shots, `date-${dt}.png`) });
 }

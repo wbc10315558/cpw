@@ -35,11 +35,11 @@ function draw(chart) {
   const d = data.value;
   if (!d || !d.slots || !d.slots.length) return;
   const ss = d.slots;
-  const fw = d.fault_window || { start_slot: 69, end_slot: 80 };
+  const fw = d.fault_window || null;
   const cursorIdx = S.slot > 0 ? S.slot - 1 : null;
   const loadData = ss.map((s) => [s.slot - 1, s.charge_load_kw]);
   const vehData = ss.map((s) => [s.slot - 1, s.vehicle_count]);
-  const markArea = {
+  const markArea = fw ? {
     silent: true,
     itemStyle: { color: 'rgba(255, 107, 107, 0.10)' },
     label: {
@@ -48,7 +48,7 @@ function draw(chart) {
       backgroundColor: 'rgba(13, 20, 36, 0.72)', padding: [1, 4], borderRadius: 3,
     },
     data: [[{ xAxis: fw.start_slot - 1 }, { xAxis: fw.end_slot }]],
-  };
+  } : null;
   const markLine = cursorIdx == null ? undefined : {
     silent: true, symbol: 'none', animation: false,
     lineStyle: { color: '#ffe2b5', width: 1, type: 'solid', opacity: 0.9 },
@@ -118,7 +118,7 @@ function draw(chart) {
         lineStyle: { width: 2, color: '#4da3ff', shadowColor: 'rgba(77, 163, 255, 0.5)', shadowBlur: 8 },
         itemStyle: { color: '#4da3ff' },
         areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(77, 163, 255, 0.26)' }, { offset: 1, color: 'rgba(77, 163, 255, 0.01)' }]) },
-        emphasis: { disabled: true }, z: 3, markArea, ...(markLine ? { markLine } : {}),
+        emphasis: { disabled: true }, z: 3, ...(markArea ? { markArea } : {}), ...(markLine ? { markLine } : {}),
       },
       {
         name: '车辆数', type: 'line', yAxisIndex: 1, data: vehData, smooth: 0.3, smoothMonotone: 'x',

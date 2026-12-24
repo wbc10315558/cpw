@@ -157,6 +157,7 @@
 ```
 
 - 恰好 96 项；`slot` 1..96；`is_fault_window` 对 09-07 的 69..80 为 true，其余 false。
+- `fault_window` 为**日期条件字段**：仅 `dt=2026-09-07` 返回 `{start_slot:69,end_slot:80,start_time:"17:00",end_time:"19:45"}`；其它业务日期返回 `null`（且全部 slot 的 `is_fault_window=false`）。前端仅在非空时绘制故障窗口阴影/标签；`/meta.data.fault_window` 仍是窗口配置，不表示所选日期存在故障。
 - 数据来源：city → `ads_city_15min`；district → `ads_district_15min`；street → HBase `cpw:street_15min`，HBase 不可用时回落 `ads_street_15min` 并返回 `"source": "mysql-fallback"`，正常返回 `"source": "hbase"`（可选字段）。
 - 市/区/街道曲线用于底部“日内 96 点曲线”；街道下钻必须走此接口（或 `/streets/{code}/intraday`，同构）。
 

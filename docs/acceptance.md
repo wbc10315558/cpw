@@ -158,7 +158,7 @@
 
 ### 6.1 自动化与真实数据 E2E
 
-- **真实后端 + 真实数据**（`http://127.0.0.1:18000/`，最终 dist `index-D7ZoZF49.js`/`index-BQreynE4.css`，index sha `b6688239…`）：**126 项检查全部通过 / 0 失败**；报告 `docs/evidence/frontend-acceptance.json`、日志 `docs/evidence/frontend-e2e-live.log`、截图 `frontend/screenshots/live/`（16 张，含 3 分辨率 + 交互 + 回落/错误态）。
+- **真实后端 + 真实数据**（`http://127.0.0.1:18000/`，最终 dist `index-D7ZoZF49.js`/`index-BQreynE4.css`，index sha `b6688239…`）：**126 项检查全部通过 / 0 失败**；报告 `docs/evidence/frontend-acceptance.json`、日志 `docs/evidence/frontend-e2e-live.log`、截图 `frontend/screenshots/live/`（15 张，含 3 分辨率 + 交互 + 回落/错误态）。
 - 同一套 E2E 在契约 mock 上为 124/0；真实数据运行新增校验动态公式条、`fmtScore` 4 位小数与真实数值；不修改生产数据。
 
 ### 6.2 版式与缩放

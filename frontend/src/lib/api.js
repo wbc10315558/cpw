@@ -130,7 +130,7 @@ export function describeCacheKey(key, path = '') {
   const k = String(key || '').replace(/^\/+/, '');
   if (k === 'health') return '健康检查 /health';
   if (k === 'meta') return '口径目录 /meta';
-  if (k === 'kpis') return 'KPI /kpis';
+  if (k === 'kpis' || k.startsWith('kpis:')) return 'KPI /kpis';
   if (k === 'pile-types') return '桩型结构 /pile-types';
   if (k === 'supply-structure') return '供给侧结构 /supply-structure';
   if (k === 'trends/daily') return '7 日趋势 /trends/daily';

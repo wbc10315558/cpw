@@ -133,7 +133,7 @@ useEChart(el, 'forecast', draw, [() => S.forecast.data, () => S.forecast.status]
 </script>
 
 <template>
-  <PanelFrame title="负荷预测" mark="acc" def-key="forecast" testid="panel-forecast">
+  <PanelFrame title="负荷预测" sub="固定 09-07 · 96 时段" mark="acc" def-key="forecast" testid="panel-forecast">
     <template #actions>
       <div v-if="chips.length" class="chips" data-testid="forecast-chips">
         <span v-for="c in chips" :key="c.key" class="chip" :class="'tone-' + c.tone" :title="c.title" :data-testid="'forecast-chip-' + c.key">

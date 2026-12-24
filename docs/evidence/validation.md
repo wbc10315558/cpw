@@ -1,7 +1,7 @@
 # CPW 数据流水线校验报告
 
-- 生成时间：2026-12-24T16:49:45+08:00；耗时 25.5s
-- 结论：**全部通过** — 274 项检查，失败 0 项
+- 生成时间：2026-12-25T01:40:34+08:00；耗时 86.6s
+- 结论：**全部通过** — 285 项检查，失败 0 项
 
 ## 1. 行数
 
@@ -21,8 +21,8 @@
 | MySQL | `ads_district_15min` | 10,752 | 10,752 |
 | MySQL | `ads_pile_type_stats` | 12 | 12 |
 | MySQL | `ads_supply_structure` | 18 | 18 |
-| MySQL | `ads_grid_snapshot` | 28,110 | 28,110 |
-| MySQL | `ads_grid_15min` | 480,000 | 480,000 |
+| MySQL | `ads_grid_snapshot` | 196,770 | 196,770 |
+| MySQL | `ads_grid_15min` | 3,360,000 | 3,360,000 |
 | MySQL | `ads_street_daily` | 1,582 | 1,582 |
 | MySQL | `ads_street_15min` | 151,872 | 151,872 |
 | MySQL | `ads_forecast` | 480,000 | 480,000 |
@@ -45,7 +45,7 @@
 | `dws.dws_city_15min` | 672 |
 | `dws.dws_city_daily` | 7 |
 | `dws.dws_grid_snapshot` | 28,110 |
-| `dws.dws_grid_15min` | 480,000 |
+| `dws.dws_grid_15min` | 3,360,000 |
 | `dws.dws_street_15min` | 151,872 |
 | `dws.dws_street_daily` | 1,582 |
 | `dws.dws_district_15min` | 10,752 |

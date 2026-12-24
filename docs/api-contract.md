@@ -261,7 +261,7 @@
 `slot=0`（或省略）为全天快照；`1..96` 为分时。`metric` 缺省：slot=0 → `energy`；slot>0 → `charge_load`。非法组合 → 422。
 - 全天可用 metric：`energy|load_rate|pile_cnt|vehicle_pile_ratio|traffic`。
 - 分时可用 metric：`charge_load|load_rate|traffic`。
-- 分时仅支持最新 dt（`2026-09-07`）；其它 dt + slot>0 → 422。
+- 分时支持全部 7 个业务日期（`dt=2026-09-01..2026-09-07`，`slot=1..96`）；无数据的 `dt`/`slot` → 404（由数据层返回，不再限制为 422）。`ads_grid_15min` 已扩展为 3,360,000 行（7×96×5,000）；`ads_grid_snapshot` 为 196,770 行（7×28,110）。
 - 无定义值（无桩网格的 `load_rate`/`vehicle_pile_ratio`；分时缺测的 `charge_load`/`load_rate`/`traffic`）**不放进 points**，仅计入 `stats.undefined`；`energy`/`pile_cnt`/`traffic` 的 0 是有效值，必须保留并着最低色。
 
 ```json
@@ -300,7 +300,7 @@
 - `value` 为区聚合原始值；`t` 按区级 p99 映射；区级 `load_rate = Σenergy / (Σcapacity × 24)`；区级车桩比 = Σ日车流 / Σ桩数；无桩区（若有）为 undefined，不参与着色。
 - 前端在区划模式下用 `items` 驱动 ECharts map；点击区名 → 选中区。
 
-## 13. `GET /grids/{grid_id}`
+## 13. `GET /grids/{grid_id}?dt=2026-09-07`
 
 ```json
 {
@@ -319,6 +319,7 @@
 ```
 
 - 数据主体来自 MySQL `ads_grid_snapshot`；`hbase` 通过 HBase REST 读取 `cpw:grid_latest` 行 `grid_id`（真实点查）。
+- `dt` 缺省 `2026-09-07`；支持 `2026-09-01..2026-09-07` 历史日期。**历史日期仅返回 MySQL 快照**：`hbase=null`、`hbase_status="unavailable"`、`sources=["cpw_app.ads_grid_snapshot"]`，`hbase.*` 仍仅代表 09-07 基线。
 - HBase 失败/无行：主体仍返回，`hbase=null`，`hbase_status="unavailable"|"not_found"`；主体不存在且 HBase 无行 → 404。
 - 无桩网格：`load_rate=null`、`vehicle_pile_ratio=null`；其余字段（含 `gap_score`）存在。
 - `hbase.*` 值还原为数字；`veh`/`chg` 为 09-07 全天汇总，`charge_load_sum`/`station_load_sum` 为 96 时段 kW 值之和（非 kWh）。
@@ -494,5 +495,5 @@
 - 前端每个请求 `AbortController` 超时 6000ms（地图/播放帧 4000ms）；单接口失败不阻塞其它面板。
 - 成功响应写入 `sessionStorage`（或内存 LRU）作为同会话缓存；失败时回落到缓存并计入顶栏“N 个接口回落”，无缓存则面板展示错误状态（禁止空白）。
 - 首屏核心优先：`/health`、`/meta`、`/kpis`、`/map/grid?slot=0`、`/districts/ranking`；其余并行后台加载。
-- 顶栏数据时间必须来自 `/health.data`；`updated_at` 显示更新时间（真实流水线运行时间，不是浏览器当前时间）。
+- 顶栏「数据时间」：所选日期为最新日时来自 `/health.data.data_time`；历史日期显示所选日期 `23:45:00`（业务日期切换，非实时）。`updated_at` 始终显示更新时间（真实流水线运行时间，不是浏览器当前时间）。
 - 最终 Web 监听 `0.0.0.0:8000`（所有接口），**UFW 已卸载（无主机防火墙）**；公网 `116.63.111.56:8000`、Tailscale `100.64.0.1:8000`、内网 `192.168.0.168:8000`、回环 `127.0.0.1:8000` 均可达；`/docs`、`/openapi.json`、静态文件同源提供；不要引入外部 CDN/字体/瓦片。当前无登录/TLS，属临时公网演示状态；后端端口也实测公网可达，需云安全组/恢复主机防火墙收紧。

@@ -147,3 +147,11 @@ $env:DASH_URL='http://127.0.0.1:18000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
 - 自动化：`tests/e2e.mjs`（126 项）+ `tests/.artifacts/report.json`、`tests/.artifacts/e2e-mock.log`（mock 126/0）+ `tests/.artifacts/live/report.json`、`tests/.artifacts/live/e2e.log`（live 126/0）。
 - 截图：`frontend/screenshots/`（mock 三档总览 + 交互/弹窗/回落/错误态）；`screenshots/live/`（真实后端同名 15 张）；`screenshots/live-data-not-ready.png`（真实后端 503 错误态）。
 - 最终 dist：`index.html` 900B + `index-D7ZoZF49.js` 210,702B + `index-BQreynE4.css` 59,130B + `vue-CeSP78cX.js` 66,429B + `echarts-BZGC1G0S.js` 1,035,356B；combined sha256 `fb054f1ce2c34afb99a14daef73ec37bc718b1893a7ea3eb7f6c487d683d231b`；16:49:24 构建、16:49:45 部署到 `:18000`（逐文件 sha256 与本地一致）。
+
+## 10. 2026-12-25 增量：7 天业务日期切换
+
+- 顶栏新增「业务日期」下拉（`data-testid="date-select"`，默认 `2026-09-07`，7 个日期来自 `/health.data.range_start/range_end`）；底部「7 日趋势」柱/线可点击切换，当前日期白色描边高亮。
+- `store/dashboard.js` 新增 `S.date`、`setDate(dt)`；所有日期相关请求带 `dt=`（KPI、区排名、街道 Top10、区/街道/市曲线、地图帧、供需双榜、区/网格详情），缓存键含日期，切换时清空相应数据并保留区/街道/网格选择。旧请求按日期/序号丢弃，不覆盖新日期。`mapReady` 同时比对 `mapData.dt`。
+- 历史日期支持 `slot=1..96` 分时地图（5,000 有桩网格 universe，缺测点仍从 points 省略并计入 `stats.undefined`）；历史网格详情 `hbase_status="unavailable"`、只读 MySQL 快照。桩型/供给侧结构为静态全量口径；质量、预测固定 09-07，面板副标题已标注“固定 09-07”。
+- 新增 `tests/date-switch.mjs`（真实后端）：7 个日期逐一切换，断言 KPI/16 区/10 街道/96 点/28,110 地图/供需双榜全部与 `dt` 一致、7 个日电量各不相同、历史日 09-05 与 09-07 的 slot72 地图均加载、回快照恢复、无 console error/warning；实测 **26 passed / 0 failed**（`tests/.artifacts/live/date-switch.json`，截图 `screenshots/live/date-*.png`）。原有完整 live E2E 复跑仍 **126/0**，后端单测 168 passed。
+- 当前 dist（2026-12-25 01:38 部署）：`index.html` 900B `ea68f1e8…`；`assets/index-B5KMeXwc.js` 213,211B `4e44cd35…`；`assets/index-Cz8chQlQ.css` 59,665B `17ac79a5…`；`vue-CeSP78cX.js`/`echarts-BZGC1G0S.js` 未变。

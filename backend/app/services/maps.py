@@ -42,7 +42,7 @@ def resolve_map_request(
     """校验并解析 map 请求；返回 ``(mode, metric_key, spec)``。
 
     * slot=0 → daily，缺省 metric=energy，可用 energy|load_rate|pile_cnt|vehicle_pile_ratio|traffic；
-    * slot=1..96 → slot，缺省 charge_load，可用 charge_load|load_rate|traffic；仅支持最新 dt。
+    * slot=1..96 → slot，缺省 charge_load，可用 charge_load|load_rate|traffic；支持全部有数据的 dt。
     * 非法组合 → :class:`UnprocessableError`（422）。
     """
     mode = "daily" if int(slot) == 0 else "slot"
@@ -53,11 +53,6 @@ def resolve_map_request(
         scope_text = "全天快照(slot=0)" if mode == "daily" else f"分时(slot={slot})"
         raise UnprocessableError(
             f"非法 metric={key!r}：{scope_text} 可用指标为 {options}"
-        )
-    if mode == "slot" and dt != settings.latest_dt:
-        raise UnprocessableError(
-            f"分时地图仅支持最新数据日 {settings.latest_dt}；收到 dt={dt}（slot={slot}），"
-            "历史日期请使用 slot=0 全天快照"
         )
     return mode, key, allowed[key]
 
@@ -134,8 +129,7 @@ def _fetch_map_rows(
         rows = session.query(_DAILY_GRID_SQL.format(column=column), (dt,))
         if not rows:
             raise NotFoundError(
-                f"ads_grid_snapshot 中无 dt={dt} 的网格快照数据"
-                f"（当前仅保留最新数据日；请使用默认 dt）"
+                f"ads_grid_snapshot 中无 dt={dt} 的网格快照数据（请确认日期在 2026-09-01~2026-09-07 内）"
             )
         return rows
     rows = session.query(_SLOT_GRID_SQL.format(column=column), (dt, slot))
@@ -338,7 +332,7 @@ def build_map_districts(
         agg_rows = session.query(_DISTRICT_DAILY_AGG_SQL, (dt,))
         if not agg_rows:
             raise NotFoundError(
-                f"ads_grid_snapshot 中无 dt={dt} 的区级聚合数据（当前仅保留最新数据日 {settings.latest_dt}）"
+            f"ads_grid_snapshot 中无 dt={dt} 的区级聚合数据"
             )
     else:
         agg_rows = session.query(_DISTRICT_SLOT_AGG_SQL, (dt, slot))
@@ -511,22 +505,27 @@ def _grid_from_hbase_only(grid_id: str, hb: dict[str, Any], data_time: str) -> d
 
 
 def get_grid_detail(
-    session: DBLike, settings: Settings, hbase: Any, grid_id: str
+    session: DBLike, settings: Settings, hbase: Any, grid_id: str, dt: str | None = None
 ) -> dict[str, Any]:
-    dt = settings.latest_dt
+    dt = dt or settings.latest_dt
     data_time = default_data_time(settings, dt)
     rows = session.query(_GRID_SQL, (dt, grid_id))
     row = rows[0] if rows else None
 
-    hb, hbase_status = _read_hbase_grid(hbase, grid_id)
+    # cpw:grid_latest is the 2026-09-07 baseline only; historical dates are served from MySQL alone.
+    if dt == settings.latest_dt:
+        hb, hbase_status = _read_hbase_grid(hbase, grid_id)
+    else:
+        hb, hbase_status = None, "unavailable"
 
     if row is None:
         if hb is None:
-            raise NotFoundError(f"未知网格: {grid_id}")
+            raise NotFoundError(f"未知网格: {grid_id}（dt={dt}）")
         return _grid_from_hbase_only(grid_id, hb, data_time)
 
     lon = rnd(row.get("lon"), 6, 0.0)
     lat = rnd(row.get("lat"), 6, 0.0)
+    sources = ["cpw_app.ads_grid_snapshot"] + (["cpw:grid_latest"] if hb is not None else [])
     return {
         "grid_id": as_str(row.get("grid_id")) or grid_id,
         "xzq_name": as_str(row.get("xzq_name")) or None,
@@ -551,7 +550,7 @@ def get_grid_detail(
         "gap_rank": _opt_int(row.get("gap_rank")),
         "idle_rank": _opt_int(row.get("idle_rank")),
         "hbase": hb if hbase_status == "ok" else None,
-        "sources": ["cpw_app.ads_grid_snapshot", "cpw:grid_latest"],
+        "sources": sources,
         "hbase_status": hbase_status,
         "data_time": data_time,
     }

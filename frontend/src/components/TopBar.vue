@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { S, fallbackList, errorList, refreshAll, openFallback } from '../store/dashboard';
+import { S, fallbackList, errorList, refreshAll, openFallback, setDate } from '../store/dashboard';
 import { fmtIso, fmtDateTimeShort } from '../lib/format';
 
 const health = computed(() => S.health.data || null);
@@ -18,7 +18,10 @@ const liveText = computed(() => {
   if (!health.value) return hasError.value ? '链路未知' : '链路检测中';
   return health.value.status === 'ok' ? '实时链路' : '链路降级';
 });
-const dataTime = computed(() => (hd.value ? hd.value.data_time : hasError.value ? '—' : '检测中…'));
+const dataTime = computed(() => {
+  if (!hd.value) return hasError.value ? '—' : '检测中…';
+  return S.date === hd.value.dt ? hd.value.data_time : `${S.date} 23:45:00`;
+});
 const updatedAt = computed(() => (hd.value ? fmtIso(hd.value.updated_at) : hasError.value ? '—' : '检测中…'));
 const rangeText = computed(() => {
   if (hd.value) return `${hd.value.range_start} ~ ${hd.value.range_end}`;
@@ -37,6 +40,23 @@ const sourceTitle = computed(() => sourceList.value.map((s) => `${s.name}${s.on 
 const fallbackTitle = computed(() => fallbackList.value.map((f) => `${f.label}：${f.reason}`).join('\n') || '失败接口已回落到本会话缓存');
 const fallbackCount = computed(() => fallbackList.value.length);
 const errorCount = computed(() => errorList.value.length);
+const dateOptions = computed(() => {
+  const start = hd.value && hd.value.range_start;
+  const end = hd.value && hd.value.range_end;
+  if (!start || !end) {
+    const items = (S.weekly.data && S.weekly.data.items) || [];
+    return items.length ? items.map((i) => i.dt) : [S.date];
+  }
+  const out = [];
+  const d = new Date(`${start}T00:00:00Z`);
+  const e = new Date(`${end}T00:00:00Z`);
+  while (d <= e && out.length < 31) {
+    out.push(d.toISOString().slice(0, 10));
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return out.length ? out : [S.date];
+});
+function onDateChange(evt) { setDate(evt.target.value); }
 </script>
 
 <template>
@@ -71,6 +91,13 @@ const errorCount = computed(() => errorList.value.length);
       <div class="live-badge" :class="healthState" data-testid="live-badge">
         <i class="dot"></i><span>{{ liveText }}</span>
       </div>
+
+      <label class="date-pick" title="切换业务日期（2026-09-01 ~ 2026-09-07；地图、KPI、排名、街道、曲线、供需均随日期切换）">
+        <span class="t-label">业务日期</span>
+        <select class="date-sel mono" data-testid="date-select" :value="S.date" aria-label="切换业务日期" @change="onDateChange">
+          <option v-for="d in dateOptions" :key="d" :value="d">{{ d }}</option>
+        </select>
+      </label>
 
       <div class="time-block">
         <span class="t-label">数据时间</span>
@@ -151,6 +178,11 @@ const errorCount = computed(() => errorList.value.length);
 .live-badge.is-loading { color: var(--text-2); background: rgba(147, 163, 192, 0.08); border-color: var(--line-2); }
 .live-badge.is-down { color: #ffb3b3; background: rgba(255, 107, 107, 0.11); border-color: rgba(255, 107, 107, 0.32); }
 .time-block { display: flex; flex-direction: column; gap: 0; line-height: 1; }
+.date-pick { display: flex; flex-direction: column; gap: 0; line-height: 1; flex: none; }
+.date-pick .t-label { margin-bottom: 2px; }
+.date-sel { height: 19px; padding: 0 2px; border: 1px solid rgba(80, 135, 210, 0.55); border-radius: 4px; background: rgba(10, 20, 40, 0.92); color: #dceaff; font-family: var(--font-num); font-size: 12px; line-height: 18px; outline: none; cursor: pointer; }
+.date-sel:focus { border-color: var(--acc); box-shadow: 0 0 0 2px rgba(77, 163, 255, 0.18); }
+.date-sel option { background: #0d1a30; color: #dceaff; }
 .t-label { font-size: 11px; color: var(--text-3); line-height: 13px; margin-bottom: 3px; }
 .t-val { font-size: 13px; color: var(--text-1); font-weight: 500; letter-spacing: 0.2px; line-height: 16px; white-space: nowrap; }
 .fallback-badge { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid rgba(255, 180, 84, 0.45); background: rgba(255, 180, 84, 0.12); color: #ffd59c; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }

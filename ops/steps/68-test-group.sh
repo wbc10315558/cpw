@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+source /etc/profile.d/bd-env.sh
+B="timeout 150 /data/opt/hive/bin/beeline -u jdbc:hive2://192.168.0.168:10000/default -n root --silent=true --showHeader=true"
+$B -e "select 'grp_filtered' as t, count(*) n, sum(cl) s from (select dt, grid_id, slot, sum(charge_load) cl from cpw_dwd.dwd_power_15min where dt='20260907' and grid_id='108_148' group by dt,grid_id,slot) x; select 'grp_all' as t, count(*) n, sum(cl) s from (select dt, grid_id, slot, sum(charge_load) cl from cpw_dwd.dwd_power_15min where grid_id='108_148' group by dt,grid_id,slot) x where dt='20260907'; select 'join_direct' as t, count(p.cl) n, sum(p.cl) s from (select dt, grid_id, slot, sum(charge_load) cl from cpw_dwd.dwd_power_15min where grid_id='108_148' group by dt,grid_id,slot) p join cpw_dim.dim_date d on d.ymd=p.dt join cpw_dim.dim_slot s on s.slot=p.slot where p.dt='20260907' and p.grid_id='108_148';" 2>&1 | grep -vE 'SLF4J|^$' | tail -22

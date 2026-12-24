@@ -1,0 +1,156 @@
+{
+ "when": "2026-12-24T17:38:42.913Z",
+ "url": "http://127.0.0.1:18000/",
+ "passed": 26,
+ "failed": 0,
+ "dates": [
+  "2026-09-01",
+  "2026-09-02",
+  "2026-09-03",
+  "2026-09-04",
+  "2026-09-05",
+  "2026-09-06",
+  "2026-09-07"
+ ],
+ "dateEnergy": {
+  "2026-09-01": 2566769.07,
+  "2026-09-02": 2569595.97,
+  "2026-09-03": 2545088.13,
+  "2026-09-04": 2565085.6,
+  "2026-09-05": 2100236.15,
+  "2026-09-06": 2089761.45,
+  "2026-09-07": 2465487.45
+ },
+ "results": [
+  {
+   "name": "2026-09-01: selector/value",
+   "pass": true,
+   "detail": "{\"value\":\"2026-09-01\",\"top\":\"2026-09-01 23:45:00\",\"hasDate\":\"日充电量?256.7 万kWh2026-09-01 · 96 时段积分\"}"
+  },
+  {
+   "name": "2026-09-01: KPI/ranking/street/intraday/map/supply",
+   "pass": true,
+   "detail": "{\"date\":\"2026-09-01\",\"kpiDt\":\"2026-09-01\",\"kpiStatus\":\"ready\",\"energy\":2566769.07,\"rankN\":16,\"streetN\":10,\"intraN\":96,\"mapDt\":\"2026-09-01\",\"mapSlot\":0,\"mapPoints\":28110,\"mapUniverse\":28110,\"mapStatus\":\"ready\",\"potDt\":\"2026-09-01\",\"potN\":5,\"idleDt\":\"2026-09-01\",\"idleN\":5,\"slot\":0,\"playTrace\":2}"
+  },
+  {
+   "name": "2026-09-01: topbar data time matches",
+   "pass": true,
+   "detail": "2026-09-01 23:45:00"
+  },
+  {
+   "name": "2026-09-02: selector/value",
+   "pass": true,
+   "detail": "{\"value\":\"2026-09-02\",\"top\":\"2026-09-02 23:45:00\",\"hasDate\":\"日充电量?257.0 万kWh2026-09-02 · 96 时段积分\"}"
+  },
+  {
+   "name": "2026-09-02: KPI/ranking/street/intraday/map/supply",
+   "pass": true,
+   "detail": "{\"date\":\"2026-09-02\",\"kpiDt\":\"2026-09-02\",\"kpiStatus\":\"ready\",\"energy\":2569595.97,\"rankN\":16,\"streetN\":10,\"intraN\":96,\"mapDt\":\"2026-09-02\",\"mapSlot\":0,\"mapPoints\":28110,\"mapUniverse\":28110,\"mapStatus\":\"ready\",\"potDt\":\"2026-09-02\",\"potN\":5,\"idleDt\":\"2026-09-02\",\"idleN\":5,\"slot\":0,\"playTrace\":3}"
+  },
+  {
+   "name": "2026-09-02: topbar data time matches",
+   "pass": true,
+   "detail": "2026-09-02 23:45:00"
+  },
+  {
+   "name": "2026-09-03: selector/value",
+   "pass": true,
+   "detail": "{\"value\":\"2026-09-03\",\"top\":\"2026-09-03 23:45:00\",\"hasDate\":\"日充电量?254.5 万kWh2026-09-03 · 96 时段积分\"}"
+  },
+  {
+   "name": "2026-09-03: KPI/ranking/street/intraday/map/supply",
+   "pass": true,
+   "detail": "{\"date\":\"2026-09-03\",\"kpiDt\":\"2026-09-03\",\"kpiStatus\":\"ready\",\"energy\":2545088.13,\"rankN\":16,\"streetN\":10,\"intraN\":96,\"mapDt\":\"2026-09-03\",\"mapSlot\":0,\"mapPoints\":28110,\"mapUniverse\":28110,\"mapStatus\":\"ready\",\"potDt\":\"2026-09-03\",\"potN\":5,\"idleDt\":\"2026-09-03\",\"idleN\":5,\"slot\":0,\"playTrace\":4}"
+  },
+  {
+   "name": "2026-09-03: topbar data time matches",
+   "pass": true,
+   "detail": "2026-09-03 23:45:00"
+  },
+  {
+   "name": "2026-09-04: selector/value",
+   "pass": true,
+   "detail": "{\"value\":\"2026-09-04\",\"top\":\"2026-09-04 23:45:00\",\"hasDate\":\"日充电量?256.5 万kWh2026-09-04 · 96 时段积分\"}"
+  },
+  {
+   "name": "2026-09-04: KPI/ranking/street/intraday/map/supply",
+   "pass": true,
+   "detail": "{\"date\":\"2026-09-04\",\"kpiDt\":\"2026-09-04\",\"kpiStatus\":\"ready\",\"energy\":2565085.6,\"rankN\":16,\"streetN\":10,\"intraN\":96,\"mapDt\":\"2026-09-04\",\"mapSlot\":0,\"mapPoints\":28110,\"mapUniverse\":28110,\"mapStatus\":\"ready\",\"potDt\":\"2026-09-04\",\"potN\":5,\"idleDt\":\"2026-09-04\",\"idleN\":5,\"slot\":0,\"playTrace\":5}"
+  },
+  {
+   "name": "2026-09-04: topbar data time matches",
+   "pass": true,
+   "detail": "2026-09-04 23:45:00"
+  },
+  {
+   "name": "2026-09-05: selector/value",
+   "pass": true,
+   "detail": "{\"value\":\"2026-09-05\",\"top\":\"2026-09-05 23:45:00\",\"hasDate\":\"日充电量?210.0 万kWh2026-09-05 · 96 时段积分\"}"
+  },
+  {
+   "name": "2026-09-05: KPI/ranking/street/intraday/map/supply",
+   "pass": true,
+   "detail": "{\"date\":\"2026-09-05\",\"kpiDt\":\"2026-09-05\",\"kpiStatus\":\"ready\",\"energy\":2100236.15,\"rankN\":16,\"streetN\":10,\"intraN\":96,\"mapDt\":\"2026-09-05\",\"mapSlot\":0,\"mapPoints\":28110,\"mapUniverse\":28110,\"mapStatus\":\"ready\",\"potDt\":\"2026-09-05\",\"potN\":5,\"idleDt\":\"2026-09-05\",\"idleN\":5,\"slot\":0,\"playTrace\":6}"
+  },
+  {
+   "name": "2026-09-05: topbar data time matches",
+   "pass": true,
+   "detail": "2026-09-05 23:45:00"
+  },
+  {
+   "name": "2026-09-06: selector/value",
+   "pass": true,
+   "detail": "{\"value\":\"2026-09-06\",\"top\":\"2026-09-06 23:45:00\",\"hasDate\":\"日充电量?209.0 万kWh2026-09-06 · 96 时段积分\"}"
+  },
+  {
+   "name": "2026-09-06: KPI/ranking/street/intraday/map/supply",
+   "pass": true,
+   "detail": "{\"date\":\"2026-09-06\",\"kpiDt\":\"2026-09-06\",\"kpiStatus\":\"ready\",\"energy\":2089761.45,\"rankN\":16,\"streetN\":10,\"intraN\":96,\"mapDt\":\"2026-09-06\",\"mapSlot\":0,\"mapPoints\":28110,\"mapUniverse\":28110,\"mapStatus\":\"ready\",\"potDt\":\"2026-09-06\",\"potN\":5,\"idleDt\":\"2026-09-06\",\"idleN\":5,\"slot\":0,\"playTrace\":7}"
+  },
+  {
+   "name": "2026-09-06: topbar data time matches",
+   "pass": true,
+   "detail": "2026-09-06 23:45:00"
+  },
+  {
+   "name": "2026-09-07: selector/value",
+   "pass": true,
+   "detail": "{\"value\":\"2026-09-07\",\"top\":\"2026-09-07 23:45:00\",\"hasDate\":\"日充电量?246.5 万kWh2026-09-07 · 96 时段积分\"}"
+  },
+  {
+   "name": "2026-09-07: KPI/ranking/street/intraday/map/supply",
+   "pass": true,
+   "detail": "{\"date\":\"2026-09-07\",\"kpiDt\":\"2026-09-07\",\"kpiStatus\":\"ready\",\"energy\":2465487.45,\"rankN\":16,\"streetN\":10,\"intraN\":96,\"mapDt\":\"2026-09-07\",\"mapSlot\":0,\"mapPoints\":28110,\"mapUniverse\":28110,\"mapStatus\":\"ready\",\"potDt\":\"2026-09-07\",\"potN\":5,\"idleDt\":\"2026-09-07\",\"idleN\":5,\"slot\":0,\"playTrace\":8}"
+  },
+  {
+   "name": "2026-09-07: topbar data time matches",
+   "pass": true,
+   "detail": "2026-09-07 23:45:00"
+  },
+  {
+   "name": "7 distinct daily energies",
+   "pass": true,
+   "detail": "{\"2026-09-01\":2566769.07,\"2026-09-02\":2569595.97,\"2026-09-03\":2545088.13,\"2026-09-04\":2565085.6,\"2026-09-05\":2100236.15,\"2026-09-06\":2089761.45,\"2026-09-07\":2465487.45}"
+  },
+  {
+   "name": "2026-09-05: historical slot 72 map universe 5,000",
+   "pass": true,
+   "detail": "{\"dt\":\"2026-09-05\",\"slot\":72,\"points\":4923,\"universe\":5000}"
+  },
+  {
+   "name": "2026-09-07: historical slot 72 map universe 5,000",
+   "pass": true,
+   "detail": "{\"dt\":\"2026-09-07\",\"slot\":72,\"points\":4120,\"universe\":5000}"
+  },
+  {
+   "name": "reset snapshot after historical slot",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no console errors/warnings during date switching",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

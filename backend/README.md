@@ -230,7 +230,7 @@ CPW_HOST=127.0.0.1 CPW_PORT=8000 .venv/bin/python run.py
 - 前端 `display` 仅作兜底；原始 `value`/`raw` 字段始终保留原量纲。
 
 ### 4.6 `/grids/{grid_id}`
-- 无 `dt` 参数，固定取最新数据日 `latest_dt`（`ads_grid_snapshot` 仅保留最新日）。主体不存在时尝试 HBase 点查：
+- 可选 `dt` 查询参数（缺省 `latest_dt`）；`ads_grid_snapshot` 已覆盖 2026-09-01..09-07。历史日期只读 MySQL 快照，`hbase=null`、`hbase_status="unavailable"`、`sources=["cpw_app.ads_grid_snapshot"]`。最新日主体不存在时尝试 HBase 点查：
   - 主体有、HBase 有行 → `hbase_status="ok"`，`hbase` 为解码后的数值（`veh/chg/charge_load_sum/station_load_sum/pile_cnt/lon/lat` 还原为 float；`charge_load→charge_load_sum`、`station_load→station_load_sum`）；
   - 主体有、HBase 无行/失败 → `hbase=null`，`hbase_status="not_found"|"unavailable"`，主体仍 200；
   - 主体无、HBase 有行 → 200 的 HBase-only 降级结构：`energy_kwh = charge_load_sum×0.25`、`avg_load_kw=energy/24`、
@@ -415,11 +415,7 @@ python scripts/smoke_live.py --base http://127.0.0.1:8000
    而实测原始 ≈1.04MB（≈38 B/点）。保留契约点结构与全部 28,110 点（数据完整性优先），通过 **GZip（≥1KB，
    compresslevel=6）+ 服务端缓存序列化字节** 把线上体积压到 ≈227KB；`Content-Encoding: gzip`。前端 `fetch` 自动解压，
    无需改动；若需进一步减小原始体积，可调低 `t` 小数位（当前 4 位）、`lon/lat` 5 位、raw 按指标精度（已做）。
-2. **非最新 dt 的快照类端点**：`ads_grid_snapshot` / `ads_grid_15min` 只保留 2026-09-07（最新日）。因此
-   `/map/grid?slot=0&dt≠latest`、`/map/districts?slot=0&dt≠latest`、`/supply-demand?dt≠latest`、`/grids/{id}`（无 dt）
-   对合法但非最新的 dt 返回 **404** 并说明“仅保留最新数据日”；`slot>0` + 非最新 dt 按契约返回 **422**。
-   `/kpis`、`/trends/*`、`/districts/*`、`/streets/top`、`/streets/{code}` 支持 7 天历史 dt（表中有 7 天数据）。
-   `/quality`、`/forecast` 无 dt 参数，固定 `latest_dt`。
+2. **7 天网格数据（2026-12-25 扩展）**：`ads_grid_snapshot` 196,770 行、`ads_grid_15min` 3,360,000 行，覆盖 2026-09-01..09-07；`/map/grid`、`/map/districts`（含 `slot=1..96`）、`/supply-demand`、`/grids/{id}?dt=` 均支持 7 天。历史日期仅 MySQL 快照（无 HBase `cpw:grid_latest`，`hbase_status="unavailable"`）。`/quality`、`/forecast` 仍固定 `latest_dt`（09-07），前端已明确标注“固定 09-07”；桩型结构/供给侧结构为全量静态口径。
 3. **`/streets/top` 的 `xzq` 不存在**：契约同时写“非法/不存在 → 422/404”与“不存在的区返回空列表更合适（200 items=[]）”。
    采用后者：**200 + `items=[]` + `total=0` + `scope={xzq,label}`**；不存在的街道代码（路径参数）仍 404。
 4. **区排名中的 null**：`load_rate` / `vehicle_pile_ratio` 指标下，无桩区（真实数据 16 区均有桩，故通常不触发）的
@@ -440,8 +436,7 @@ python scripts/smoke_live.py --base http://127.0.0.1:8000
    96 个 slot 均有匹配样本，不受影响）。误差带对所有 96 个 slot 套用同一 `±1.28×rmse_city`（故障窗口不特殊调整）。
 10. **`/forecast` 契约 `note`**：保留契约原文“气候化仅为误差诊断带，不是概率置信区间”（疑为“误差带”的笔误）；
     如前端/文档需要可统一修改该字符串。
-11. **`/streets/{code}` 的 `dt`**：契约未列查询参数但示例含 `dt`；实现为可选 `dt`（缺省 latest），便于与区详情一致。
-    `/grids/{id}` 保持无 `dt`（快照仅最新日）。
+11. **`/streets/{code}` 与 `/grids/{id}` 的 `dt`**：均为可选 `dt`（缺省 latest）；`/grids/{id}` 历史日期仅返回 MySQL 快照（无 HBase 行）。
 12. **HBase 街道数据口径**：契约要求优先 HBase；若 HBase 为原始导出基线、与清洗后 MySQL 不一致，可设
     `CPW_STREET_PREFER_HBASE=false` 强制回落 `ads_street_15min`。默认 `true`。仅当 HBase 返回**完整 96 行**才采用；
     部分行/空/异常均回落 MySQL，保证 `slots` 恒为 96 项、`source` 明确。

@@ -34,7 +34,7 @@ const toneOf = (h) => (h && h.tone === 'bad' ? 'is-bad' : h && h.tone === 'warn'
 </script>
 
 <template>
-  <PanelFrame title="数据质量与口径" mark="bad" def-key="quality" testid="panel-quality" :sub="fault ? `故障窗口 slot ${fault.start_slot}–${fault.end_slot}` : '失真必须标注'">
+  <PanelFrame title="数据质量与口径" mark="bad" def-key="quality" testid="panel-quality" :sub="fault ? `故障窗口 slot ${fault.start_slot}–${fault.end_slot} · 固定 09-07 诊断` : '固定 09-07 诊断'">
     <template #actions>
       <button class="link-btn q-link" type="button" data-testid="quality-details" @click="openDefinition('quality')">详情 ›</button>
     </template>

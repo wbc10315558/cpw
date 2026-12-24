@@ -281,11 +281,42 @@ def main() -> int:
         check("forecast band monotonic", all(x["lower_kw"] <= x["pred_kw"] <= x["upper_kw"] for x in fsl))
         check("forecast actual energy near city energy", near(sum(x["actual_kw"] for x in fsl) * 0.25, d7[-1]["energy_kwh"], 5.0), f"{sum(x['actual_kw'] for x in fsl)*0.25:.1f}")
 
+        # All 7 business dates: KPI, ranking, street top, city intraday, map daily/slot, district map, supply-demand.
+        dates7 = ["2026-09-01", "2026-09-02", "2026-09-03", "2026-09-04", "2026-09-05", "2026-09-06", "2026-09-07"]
+        trend_by_dt = {x["dt"]: x for x in d7}
+        report["seven_day"] = {}
+        for dt in dates7:
+            kd, _, _ = get(f"/kpis?dt={dt}")
+            kv = {x["key"]: x["value"] for x in kd.get("items", [])}
+            check(f"7d {dt} kpi dt/energy", kd.get("dt") == dt and near(kv.get("daily_energy", -1), trend_by_dt[dt]["energy_kwh"], 0.02), f"dt={kd.get('dt')} energy={kv.get('daily_energy')} trend={trend_by_dt[dt]['energy_kwh']}")
+            rkd, _, _ = get(f"/districts/ranking?metric=energy&dt={dt}")
+            check(f"7d {dt} district ranking 16", len(rkd.get("items", [])) == 16, str(len(rkd.get("items", []))))
+            std, _, _ = get(f"/streets/top?metric=energy&limit=10&dt={dt}")
+            check(f"7d {dt} street top 10", len(std.get("items", [])) == 10, str(len(std.get("items", []))))
+            ind, _, _ = get(f"/trends/intraday?scope=city&dt={dt}")
+            check(f"7d {dt} city intraday 96", len(ind.get("slots", [])) == 96, str(len(ind.get("slots", []))))
+            mgd, _, _ = get(f"/map/grid?metric=energy&slot=0&dt={dt}", timeout=25)
+            e_sum = sum(p[3] for p in mgd.get("points", []))
+            # map energy is rounded to 0.1 kWh per grid for compact JSON; sum of rounded values may drift a few kWh from KPI
+            check(f"7d {dt} map daily 28110 & energy sum", len(mgd.get("points", [])) == 28110 and mgd.get("dt") == dt and near(e_sum, kv.get("daily_energy", -1), 10.0), f"points={len(mgd.get('points', []))} sum={e_sum:.2f}")
+            msgd, _, _ = get(f"/map/grid?metric=charge_load&slot=72&dt={dt}", timeout=25)
+            # undefined values (missing power rows) are intentionally omitted from points; universe must still be 5,000 pile grids
+            mst = msgd.get("stats", {})
+            check(f"7d {dt} map slot72 universe 5000", msgd.get("dt") == dt and msgd.get("slot") == 72 and mst.get("universe") == 5000 and len(msgd.get("points", [])) > 0 and len(msgd.get("points", [])) + mst.get("undefined", 0) == 5000, f"points={len(msgd.get('points', []))} stats={mst}")
+            mdd, _, _ = get(f"/map/districts?metric=charge_load&slot=72&dt={dt}")
+            check(f"7d {dt} district map slot72 16", len(mdd.get("items", [])) == 16, str(len(mdd.get("items", []))))
+            pd, _, _ = get(f"/supply-demand?direction=potential&limit=5&dt={dt}")
+            idd, _, _ = get(f"/supply-demand?direction=idle&limit=5&dt={dt}")
+            check(f"7d {dt} supply both directions", pd.get("dt") == dt and len(pd.get("items", [])) == 5 and idd.get("dt") == dt and len(idd.get("items", [])) == 5 and all(x["pile_cnt"] == 0 for x in pd.get("items", [])) and all(x["pile_cnt"] > 0 for x in idd.get("items", [])))
+            gdh, _, _ = get(f"/grids/{pile_grid}?dt={dt}")
+            check(f"7d {dt} grid detail (MySQL only for history)", gdh.get("grid_id") == pile_grid and gdh.get("pile_cnt", 0) > 0 and (gdh.get("hbase_status") == "ok" if dt == dates7[-1] else gdh.get("hbase_status") == "unavailable" and gdh.get("hbase") is None), f"hbase_status={gdh.get('hbase_status')}")
+            report["seven_day"][dt] = {"kpi_energy": kv.get("daily_energy"), "map_daily_points": len(mgd.get("points", [])), "map_slot72_points": len(msgd.get("points", [])), "potential_top": [x["grid_id"] for x in pd.get("items", [])], "idle_top": [x["grid_id"] for x in idd.get("items", [])]}
+
         # error semantics
         for path, code, label in [
             ("/map/grid?metric=nope", 422, "invalid metric 422"),
             ("/map/grid?metric=charge_load&slot=0", 422, "slot metric on snapshot 422"),
-            ("/map/grid?metric=energy&dt=2026-09-06", 404, "non-latest snapshot dt 404"),
+            ("/map/grid?metric=energy&dt=2026-09-08", 404, "out-of-range snapshot dt 404"),
             ("/grids/not_a_grid", 404, "unknown grid 404"),
             ("/districts/" + requests.utils.quote("不存在区"), 404, "unknown district 404"),
             ("/streets/S999/intraday", 404, "unknown street 404"),

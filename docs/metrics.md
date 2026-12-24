@@ -278,3 +278,11 @@
 - `data-pipeline/reports/{kpi_actual,score_validation,forecast_validation,hbase_validation,row_counts,data_quality_keys}.json`。
 - 服务器：`/data/cpw/state/{run_meta,map_scales,score_meta,forecast_meta}.json`；`/data/cpw/reports/*`；`/data/cpw/out/{quality,score_stats,forecast_metrics,hbase_counts,hbase_prep}.json`。
 - 运行顺序与命令：`data-pipeline/README.md`；血缘：`docs/data-lineage.md`。
+
+## 14. 2026-12-25 增量：全 7 日网格与日期切换
+
+- **行数更新**：`ads_grid_snapshot` 196,770 行（7×28,110）；`ads_grid_15min` 3,360,000 行（7×96×5,000）；`ads_forecast` 仍为 480,000（仅 09-07）；其余表不变。20 张服务表数量不变。
+- **评分口径**：阈值仍锚定 09-07（`capacity_p95_pile=3750.25` 等）；`gap_score` 在所有日期相同（输入为 7 天平均车流/充电车流与静态容量）；`idle_score` 的 `low_utilization` 使用当日 `load_rate`，`idle_rank` 每日独立重排（5,000 个有桩网格/日）。09-07 的 Top5 与旧结果一致（potential 135_166…；idle 155_102…）。
+- **生成与对账**：Hive map-only 导出 DWD power（18,555,489 行）与 vehicle（36,122,792 行）→ `build_grid_15min_7d.py` 在 pandas 中筛选 5,000 有桩网格并分组拼接 → `build_grid_snapshot_7d.py` 生成日快照基数 → `score_and_format.py` 评分。曾尝试的 Hive 三路 join 在 Hive 3.1.3 下出现匹配率错误（仅约 12%），已弃用并删除错误表/导出目录；Hive 层不保留 7 天网格 DWS，仅保留原始 09-07 `dws_grid_15min`（480,000 行）作为对照，7 天 ADS 在 MySQL 中。最终表与 09-07 原表逐行对账：charge/station/pv/vehicle/charging 最大差 0，load_rate 最大差 8.9e-16；每日逐 slot `Σ charge_load_kw` 与 `ads_city_15min` 最大差 <1e-9 kW；每日快照能量与 KPI 一致（取整误差 <0.02 kWh）。
+- **验证**：`validate.py` 285 项 / 0 失败（2026-12-25 01:40:34）；新增 7 日行数、逐日能量、逐日 `grid15.slot_charge_sum==city15` 检查。API 验收 183/0，UI 日期切换 26/0，完整 live E2E 126/0，后端单测 168 passed。
+- **固定口径**：桩型结构、供给侧结构为全量静态结构；数据质量为 09-07 故障日诊断（含 09-04 正常日对照）；负荷预测仅 09-07。前端已在质量/预测面板标注“固定 09-07”；历史日期的网格详情无 HBase 行（`hbase_status="unavailable"`），只读 MySQL 快照。

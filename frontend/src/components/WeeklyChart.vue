@@ -1,10 +1,10 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, onMounted, nextTick } from 'vue';
 import * as echarts from 'echarts';
 import PanelFrame from './PanelFrame.vue';
 import PanelState from './PanelState.vue';
 import { useEChart } from '../composables/useEChart';
-import { S, ensureWeekly } from '../store/dashboard';
+import { S, ensureWeekly, setDate } from '../store/dashboard';
 import { fmtMetric, nInt } from '../lib/format';
 
 const el = ref(null);
@@ -87,7 +87,7 @@ function draw(chart) {
     series: [
       {
         name: '日充电量', type: 'bar', yAxisIndex: 0, barWidth: 20, z: 2,
-        data: its.map((it) => ({ value: it.energy_kwh, itemStyle: { color: barColor(it), borderRadius: [3, 3, 0, 0] } })),
+        data: its.map((it) => ({ value: it.energy_kwh, itemStyle: { color: barColor(it), borderRadius: [3, 3, 0, 0], ...(it.dt === S.date ? { borderColor: '#eaf6ff', borderWidth: 1.5, shadowBlur: 10, shadowColor: 'rgba(77,163,255,.65)' } : {}) } })),
         emphasis: { itemStyle: { shadowBlur: 12, shadowColor: 'rgba(77, 163, 255, 0.4)' } },
       },
       {
@@ -102,7 +102,17 @@ function draw(chart) {
   chart.setOption(option, { notMerge: true, lazyUpdate: false });
 }
 
-useEChart(el, 'weekly', draw, [() => S.weekly.data, () => S.weekly.status]);
+const { getChart } = useEChart(el, 'weekly', draw, [() => S.weekly.data, () => S.weekly.status, () => S.date]);
+
+onMounted(async () => {
+  await nextTick();
+  const chart = getChart();
+  if (!chart) return;
+  chart.on('click', (p) => {
+    const it = items.value[p && p.dataIndex];
+    if (it && it.dt && it.dt !== S.date) setDate(it.dt);
+  });
+});
 </script>
 
 <template>
@@ -112,7 +122,7 @@ useEChart(el, 'weekly', draw, [() => S.weekly.data, () => S.weekly.status]);
       <span class="legend"><i class="lg-dot"></i>峰值负荷 <span class="lg-unit">kW · 右轴</span></span>
     </template>
     <div class="chart-wrap">
-      <div ref="el" class="chart-box" data-testid="weekly-chart"></div>
+      <div ref="el" class="chart-box" data-testid="weekly-chart" title="点击柱形/折线切换业务日期（也可用右上角「业务日期」下拉）"></div>
       <PanelState v-if="state !== 'ready'" :state="state" :title="state === 'error' ? '7 日趋势加载失败' : state === 'loading' ? '正在载入 7 日趋势…' : '暂无 7 日趋势数据'" :detail="state === 'error' ? errorText : state === 'empty' ? '接口返回 0 天；不使用伪造数据填充。' : ''" @retry="retry" />
     </div>
   </PanelFrame>

@@ -107,7 +107,7 @@ def get_supply_demand(
     total_grids = as_int(counts.get("total"))
     if total_grids <= 0:
         raise NotFoundError(
-            f"ads_grid_snapshot 中无 dt={dt} 的网格评分数据（当前仅保留最新数据日 {settings.latest_dt}）"
+            f"ads_grid_snapshot 中无 dt={dt} 的网格评分数据"
         )
     no_pile = as_int(counts.get("no_pile"))
     with_pile = as_int(counts.get("with_pile"))

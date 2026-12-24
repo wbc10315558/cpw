@@ -11,6 +11,7 @@ const enc = encodeURIComponent;
 export const S = reactive({
   booted: false,
   refreshing: false,
+  date: '2026-09-07',
   view: { scale: 1, left: 0, top: 0 },
   health: R(), meta: R(), kpis: R(), pileTypes: R(), supplyStructure: R(), weekly: R(), forecast: R(), quality: R(), supplyFormula: R(),
   rankingMetric: 'energy', rankingCache: {},
@@ -41,7 +42,7 @@ export const streetTopKey = computed(() => `${S.streetMetric}|${S.topFilter || '
 export const streetTopView = computed(() => S.streetTopCache[streetTopKey.value] || IDLE);
 export const intradayView = computed(() => S.intradayCache[S.intradayKey] || IDLE);
 export const supplyView = computed(() => S.supplyDemand[S.supplyDirection] || IDLE);
-export const mapReady = computed(() => !!S.mapData && S.mapData.mode === S.mapMode && S.mapData.slot === S.slot && S.mapData.metricKey === currentMetricKey.value);
+export const mapReady = computed(() => !!S.mapData && S.mapData.mode === S.mapMode && S.mapData.slot === S.slot && S.mapData.metricKey === currentMetricKey.value && S.mapData.dt === S.date);
 export const mapStale = computed(() => !mapReady.value);
 export const fallbackList = computed(() => Object.entries(apiStatus.fallbacks).map(([key, meta]) => ({ key, label: describeCacheKey(key, meta.path), path: meta.path, reason: meta.reason, at: meta.at })));
 export const errorList = computed(() => Object.entries(apiStatus.errors).map(([key, meta]) => ({ key, label: describeCacheKey(key, meta.path), path: meta.path, reason: meta.reason, at: meta.at })));
@@ -55,15 +56,17 @@ export const currentMetricMeta = computed(() => {
 // ---------------------------------------------------------------------------
 // generic loaders
 // ---------------------------------------------------------------------------
-async function loadRes(res, path, { fresh = false, timeout = 6000, cache = 'session', key = path } = {}) {
+async function loadRes(res, path, { fresh = false, timeout = 6000, cache = 'session', key = path, dated = false } = {}) {
   if (!fresh && res.data) return res.data;
   if (!fresh && res._p) return res._p;
   if (!fresh) { res.status = 'loading'; res.error = null; }
   else if (!res.data) { res.status = 'loading'; res.error = null; }
+  const requestDate = S.date;
   let p;
   p = (async () => {
     try {
       const data = await apiGet(path, { key, fresh, timeout, cache });
+      if (dated && requestDate !== S.date) return null;
       res.data = data; res.status = 'ready'; res.error = null;
       return data;
     } catch (e) {
@@ -81,15 +84,17 @@ function poolRes(pool, key) {
   if (!pool[key]) pool[key] = R();
   return pool[key];
 }
-async function loadPool(pool, key, path, { fresh = false, cacheKey = path, timeout = 6000, cache = 'session' } = {}) {
+async function loadPool(pool, key, path, { fresh = false, cacheKey = path, timeout = 6000, cache = 'session', dated = false } = {}) {
   const res = poolRes(pool, key);
   if (!fresh && res.data) return res.data;
   if (!fresh && res._p) return res._p;
   if (!fresh || !res.data) { res.status = 'loading'; res.error = null; }
+  const requestDate = S.date;
   let p;
   p = (async () => {
     try {
       const data = await apiGet(path, { key: cacheKey, fresh, timeout, cache });
+      if (dated && requestDate !== S.date) return null;
       res.data = data; res.status = 'ready'; res.error = null;
       return data;
     } catch (e) {
@@ -106,7 +111,7 @@ const freshOf = (v) => v === true;
 
 export function ensureHealth(fresh) { return loadRes(S.health, '/health', { fresh: freshOf(fresh), cache: 'session' }); }
 export function ensureMeta(fresh) { return loadRes(S.meta, '/meta', { fresh: freshOf(fresh), cache: 'session' }); }
-export function ensureKpis(fresh) { return loadRes(S.kpis, '/kpis', { fresh: freshOf(fresh), cache: 'session' }); }
+export function ensureKpis(fresh) { return loadRes(S.kpis, `/kpis?dt=${enc(S.date)}`, { fresh: freshOf(fresh), cache: 'session', key: `kpis:${S.date}`, dated: true }); }
 export function ensurePileTypes(fresh) { return loadRes(S.pileTypes, '/pile-types', { fresh: freshOf(fresh), cache: 'session' }); }
 export function ensureSupplyStructure(fresh) { return loadRes(S.supplyStructure, '/supply-structure', { fresh: freshOf(fresh), cache: 'session' }); }
 export function ensureWeekly(fresh) { return loadRes(S.weekly, '/trends/daily', { fresh: freshOf(fresh), cache: 'session' }); }
@@ -116,14 +121,14 @@ export function ensureSupplyFormula(fresh) { return loadRes(S.supplyFormula, '/s
 
 export function ensureRanking(metric, fresh) {
   const m = metric || S.rankingMetric;
-  return loadPool(S.rankingCache, m, `/districts/ranking?metric=${enc(m)}`, { fresh: freshOf(fresh), cacheKey: `ranking:${m}` });
+  return loadPool(S.rankingCache, m, `/districts/ranking?metric=${enc(m)}&dt=${enc(S.date)}`, { fresh: freshOf(fresh), cacheKey: `ranking:${m}:${S.date}`, dated: true });
 }
 export function ensureStreetTopFor(metric, xzq, fresh) {
   const m = metric || S.streetMetric;
   const z = xzq === undefined ? S.topFilter : xzq;
   const key = `${m}|${z || ''}`;
-  const path = `/streets/top?metric=${enc(m)}&limit=10${z ? `&xzq=${enc(z)}` : ''}`;
-  return loadPool(S.streetTopCache, key, path, { fresh: freshOf(fresh), cacheKey: `streetTop:${key}` });
+  const path = `/streets/top?metric=${enc(m)}&limit=10&dt=${enc(S.date)}${z ? `&xzq=${enc(z)}` : ''}`;
+  return loadPool(S.streetTopCache, key, path, { fresh: freshOf(fresh), cacheKey: `streetTop:${key}:${S.date}`, dated: true });
 }
 export function ensureStreetTop(fresh) { return ensureStreetTopFor(S.streetMetric, S.topFilter, fresh); }
 
@@ -132,14 +137,14 @@ export function ensureIntraday(scope = 'city', id = null, fresh) {
   const key = `${scope}|${id || ''}`;
   S.intradayScope = { type: scope, id };
   S.intradayKey = key;
-  const path = scope === 'city' ? '/trends/intraday?scope=city' : `/trends/intraday?scope=${enc(scope)}&id=${enc(id)}`;
-  return loadPool(S.intradayCache, key, path, { fresh: freshOf(fresh), cacheKey: `intraday:${key}` });
+  const path = (scope === 'city' ? '/trends/intraday?scope=city' : `/trends/intraday?scope=${enc(scope)}&id=${enc(id)}`) + `&dt=${enc(S.date)}`;
+  return loadPool(S.intradayCache, key, path, { fresh: freshOf(fresh), cacheKey: `intraday:${key}:${S.date}`, dated: true });
 }
 
 export function ensureSupply(direction, fresh) {
   const d = direction || 'potential';
   const res = S.supplyDemand[d];
-  return loadRes(res, `/supply-demand?direction=${enc(d)}&limit=5`, { fresh: freshOf(fresh), cache: 'session', key: `supply:${d}` });
+  return loadRes(res, `/supply-demand?direction=${enc(d)}&limit=5&dt=${enc(S.date)}`, { fresh: freshOf(fresh), cache: 'session', key: `supply:${d}:${S.date}`, dated: true });
 }
 export function setSupplyDirection(d) {
   if (S.supplyDirection === d) return;
@@ -150,30 +155,31 @@ export function setSupplyDirection(d) {
 // ---------------------------------------------------------------------------
 // map frames & playback
 // ---------------------------------------------------------------------------
-const frameKey = (mode, metric, slot) => `frame:${mode}:${metric}:${slot}`;
-const framePath = (mode, metric, slot) => `/${mode === 'grid' ? 'map/grid' : 'map/districts'}?metric=${enc(metric)}&slot=${slot}`;
-function fetchFrame(mode, metric, slot, { fresh = false } = {}) {
-  return apiGet(framePath(mode, metric, slot), { key: frameKey(mode, metric, slot), timeout: 4000, cache: 'memory', fresh });
+const frameKey = (mode, metric, slot, date = S.date) => `frame:${date}:${mode}:${metric}:${slot}`;
+const framePath = (mode, metric, slot, date = S.date) => `/${mode === 'grid' ? 'map/grid' : 'map/districts'}?metric=${enc(metric)}&slot=${slot}&dt=${enc(date)}`;
+function fetchFrame(mode, metric, slot, { fresh = false, date = S.date } = {}) {
+  return apiGet(framePath(mode, metric, slot, date), { key: frameKey(mode, metric, slot, date), timeout: 4000, cache: 'memory', fresh });
 }
-function peekFrame(mode, metric, slot) { return apiPeek(frameKey(mode, metric, slot)); }
-function prefetchFrame(mode, metric, slot) {
-  if (peekFrame(mode, metric, slot) !== undefined) return Promise.resolve();
-  return fetchFrame(mode, metric, slot).catch(() => null);
+function peekFrame(mode, metric, slot, date = S.date) { return apiPeek(frameKey(mode, metric, slot, date)); }
+function prefetchFrame(mode, metric, slot, date = S.date) {
+  if (peekFrame(mode, metric, slot, date) !== undefined) return Promise.resolve();
+  return fetchFrame(mode, metric, slot, { date }).catch(() => null);
 }
 
 export async function requestMap({ fresh = false } = {}) {
   const mode = S.mapMode;
   const slot = S.slot;
   const metric = slot === 0 ? S.dailyMetric : S.slotMetric;
+  const date = S.date;
   const token = ++S.mapRequestSeq;
   S.mapStatus = 'loading'; S.mapError = null;
   try {
-    const data = await fetchFrame(mode, metric, slot, { fresh });
-    if (token !== S.mapRequestSeq) return null;
-    S.mapData = { ...data, mode, metricKey: metric, slot };
+    const data = await fetchFrame(mode, metric, slot, { fresh, date });
+    if (token !== S.mapRequestSeq || date !== S.date) return null;
+    S.mapData = { ...data, mode, metricKey: metric, slot, dt: date };
     S.mapSeq++;
     S.mapStatus = 'ready';
-    if (slot > 0) prefetchFrame(mode, metric, slot >= 96 ? 1 : slot + 1);
+    if (slot > 0) prefetchFrame(mode, metric, slot >= 96 ? 1 : slot + 1, date);
     return data;
   } catch (e) {
     if (token !== S.mapRequestSeq) return null;
@@ -224,28 +230,29 @@ async function playLoop(token) {
   while (S.playing && token === S.playToken) {
     const mode = S.mapMode;
     const metric = S.slotMetric;
+    const date = S.date;
     const next = S.slot >= 96 ? 1 : S.slot === 0 ? 1 : S.slot + 1;
-    let data = peekFrame(mode, metric, next);
+    let data = peekFrame(mode, metric, next, date);
     if (data === undefined) {
       // Next frame is not prefetched yet: stay on the current slot and wait (no skip, no pile-up).
       S.playWaiting = true;
       try {
-        data = await fetchFrame(mode, metric, next);
+        data = await fetchFrame(mode, metric, next, { date });
       } catch (e) {
-        if (token !== S.playToken) return;
+        if (token !== S.playToken || date !== S.date) return;
         S.playWaiting = false; S.playing = false;
         S.playError = `第 ${next} 帧加载失败：${e && e.message ? e.message : '请求失败'}`;
         return;
       }
-      if (token !== S.playToken || !S.playing) return;
+      if (token !== S.playToken || !S.playing || date !== S.date) return;
     }
     S.playWaiting = false;
     S.slot = next;
-    S.mapData = { ...data, mode, metricKey: metric, slot: next };
+    S.mapData = { ...data, mode, metricKey: metric, slot: next, dt: date };
     S.mapSeq++;
     S.mapStatus = 'ready'; S.mapError = null; S.playError = null;
     S.timings.playTrace.push({ slot: next, t: typeof performance !== 'undefined' ? performance.now() : 0 });
-    prefetchFrame(mode, metric, next >= 96 ? 1 : next + 1);
+    prefetchFrame(mode, metric, next >= 96 ? 1 : next + 1, date);
     await sleep(800);
   }
 }
@@ -279,9 +286,10 @@ async function loadDetail(type, id, { force = false } = {}) {
   if (!force && S.detail.type === type && S.detail.id === id && (S.detail.status === 'ready' || S.detail.status === 'loading')) return;
   const seq = ++detailSeq;
   S.detail = { type, id, status: 'loading', data: null, error: null };
-  const path = type === 'grid' ? `/grids/${enc(id)}` : `/districts/${enc(id)}`;
+  const date = S.date;
+  const path = (type === 'grid' ? `/grids/${enc(id)}` : `/districts/${enc(id)}`) + `?dt=${enc(date)}`;
   try {
-    const data = await apiGet(path, { key: `${type}:${id}`, cache: 'session', timeout: 6000 });
+    const data = await apiGet(path, { key: `${type}:${id}:${date}`, cache: 'session', timeout: 6000 });
     if (seq !== detailSeq) return;
     S.detail = { type, id, status: 'ready', data, error: null };
   } catch (e) {
@@ -322,7 +330,7 @@ export function selectSupplyGrid(row) {
   S.focusGrid = row.grid_id; S.focusDistrict = null; S.focusStreet = null; S.topFilter = null;
   S.slot = 0; S.mapMode = 'grid';
   const metric = S.dailyMetric;
-  const ok = S.mapData && S.mapData.mode === 'grid' && S.mapData.slot === 0 && S.mapData.metricKey === metric;
+  const ok = S.mapData && S.mapData.mode === 'grid' && S.mapData.slot === 0 && S.mapData.metricKey === metric && S.mapData.dt === S.date;
   if (!ok) requestMap();
   loadDetail('grid', row.grid_id);
   ensureStreetTop();
@@ -342,6 +350,35 @@ export function backToDistrict() {
   S.focusDistrict = d;
   ensureIntraday('district', d);
   if (!(S.detail.type === 'district' && S.detail.id === d)) loadDetail('district', d);
+}
+
+// Switch the business date. Selection (district/street/grid) is kept; all date-dependent
+// panels reload from the API for the new date. Static structure/quality/forecast stay pinned.
+export function setDate(dt) {
+  if (!dt || dt === S.date) return Promise.resolve();
+  const previousDetail = { ...S.detail };
+  pause();
+  S.date = String(dt);
+  S.slot = 0;
+  S.rankingCache = {};
+  S.streetTopCache = {};
+  S.intradayCache = {};
+  S.supplyDemand = { potential: R(), idle: R() };
+  S.kpis.data = null; S.kpis.status = 'idle'; S.kpis.error = null; S.kpis._p = null;
+  S.mapData = null; S.mapStatus = 'loading'; S.mapError = null; S.mapRequestSeq++;
+  detailSeq++;
+  S.detail = { type: null, id: null, status: 'idle', data: null, error: null };
+  const tasks = [
+    ensureKpis(),
+    ensureRanking(S.rankingMetric),
+    ensureStreetTop(),
+    ensureIntraday(S.intradayScope.type, S.intradayScope.id),
+    ensureSupply('potential'),
+    ensureSupply('idle'),
+    requestMap(),
+  ];
+  if (previousDetail.type && previousDetail.id) tasks.push(loadDetail(previousDetail.type, previousDetail.id, { force: true }));
+  return Promise.allSettled(tasks);
 }
 
 export function setRankingMetric(metric) {

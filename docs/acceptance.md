@@ -282,7 +282,7 @@
 # 1) 当前所有接口均可达，无需隧道：浏览器直接打开 http://116.63.111.56:8000/（公网）
 #    Tailscale http://100.64.0.1:8000/、内网 http://192.168.0.168:8000/ 同样可用
 
-# 2) API 验收（写入 docs/evidence/api-acceptance.json；当前报告 base 为公网 URL）
+# 2) API 验收（写入 docs/evidence/api-acceptance.json；2026-12-25 7 天增量报告 base 为本地 SSH 隧道 http://127.0.0.1:18000，同一服务）
 python ops/acceptance_api.py --base http://116.63.111.56:8000
 
 # 3) 前端真数据 E2E（先确保已部署最终 dist；前端测试脚本见 frontend/tests）
@@ -295,3 +295,15 @@ Get-Content ops/audit/sync.log -Tail 5
 ```
 
 远程只读证据采集：`python ops/bd.py execf ops/acceptance_infra.sh`。
+
+## 11. 2026-12-25 增量：7 天业务日期切换
+
+- **功能**：顶栏「业务日期」下拉（7 个日期）与「7 日趋势」柱/线点击切换；切换后 KPI、区排名、街道 Top10、地图（全天/分时/区划）、96 点曲线、供需榜和网格/区/街道详情按所选日期加载；结构/质量/预测为固定口径并有「固定 09-07」标识。旧日期数据不回落为 09-07；缺失值保留 undefined/NULL。
+- **数据扩展**：`ads_grid_snapshot` 28,110 → **196,770** 行（7×28,110）；`ads_grid_15min` 480,000 → **3,360,000** 行（7×480,000）。所有日期逐日校验：
+  - 每日 28,110 个快照网格、5,000 有桩；`Σ energy_kwh` 与 `ads_kpi.daily_energy_kwh` 一致（按 0.1 kWh 取整误差 <0.02 kWh）；daily vehicle totals = 43,003,267 / 42,934,533 / 42,783,564 / 42,874,630 / 36,591,992 / 36,403,230 / 42,798,841。
+  - 每日 96 slot × 5,000 有桩网格 = 480,000 行；逐日逐 slot `Σ charge_load_kw` 与 `ads_city_15min` 一致（最大差 <1e-9 kW）；09-07 与扩展前原表逐行对比 `charge_load/station_load/pv/vehicle/charging/load_rate` 最大差 0（load_rate 8.9e-16），NaN 模式一致。
+  - 日期间的日充电量（kWh）：256.68 万 / 256.96 万 / 254.51 万 / 256.51 万 / 210.02 万 / 208.98 万 / 246.55 万；切换时 KPI、排名、街道、曲线、地图、供需均实际变化。
+- **生成说明**：曾尝试用 Hive 三路 cross/left join 直接生成 7 天 DWS，但 Hive 3.1.3 MR 下出现仅 11/92 行匹配的错误结果，已弃用并清理错误表/导出目录；**不保留错误的 Hive DWS 7 天表**。最终 7 天 `ads_grid_15min` 来自 **Hive map-only 投影 DWD power/vehicle（`05k/05l`）+ pandas 分组/拼接**（`build_grid_15min_7d.py`），与原始 09-07 数据逐行对账一致；再以 Hive `05i` 的日车流汇总生成 `grid_snapshot_base_7d.tsv` 并由 `score_and_format.py` 重算评分。每日全量验证通过后入库。原 `cpw_dws.dws_grid_15min`（09-07）保留为对照；Hive 层 7 天网格表未物化，服务层 7 天 ADS 已在 MySQL 中完整验证。
+- **实测**：真实 API 验收 **183 passed / 0 failed**（含每日 KPI→能源、16 区排名、街道 Top10、96 点、地图日快照 28,110、历史 slot72 5,000 universe、区划 16、供需双榜、历史网格详情）；`docs/evidence/api-acceptance.json`。真实 UI 日期切换 **26 passed / 0 failed**（`frontend/tests/date-switch.mjs`，截图 `frontend/screenshots/live/date-*.png`，证据 `docs/evidence/frontend-date-switch.json`）。完整 live E2E 复跑 **126/0**；后端单测 **168 passed**；数据校验 **285 项 / 0 失败**（`data-pipeline/reports/validation.md`，2026-12-25 01:40:34）。
+- **明确固定项**：桩型结构/供给侧结构是全量静态结构；数据质量为 09-07 故障日诊断（09-04 正常日对照）；负荷预测仅 09-07 的 96 时段（480,000 行）。没有为其他日期伪造预测/质量值。
+- **Hive 7 天说明**：Hive 侧保留 ODS/DWD 全 7 天事实与 DWS 城市/区/街道 7 天汇总；网格×时段 7 天层由上述 map-only 提取 + pandas 生成后进入 ADS/MySQL，Hive 只保留原始 09-07 `dws_grid_15min`（480,000 行）。

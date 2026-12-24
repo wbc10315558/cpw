@@ -251,11 +251,12 @@ def test_supply_demand_formula(client):
 
     idle = body["idle_score"]
     assert idle["name"] == "闲置分"
-    assert idle["expression"] == "idle_score = 100 × (0.70 × low_utilization + 0.30 × low_traffic)"
-    assert idle["weights"] == {"low_utilization": 0.70, "low_traffic": 0.30}
-    assert set(idle["normalization"]) == {"low_utilization", "low_traffic"}
+    assert idle["expression"] == "idle_score = 100 × (0.55 × low_utilization + 0.20 × low_traffic + 0.25 × spare_capacity_scale)"
+    assert idle["weights"] == {"low_utilization": 0.55, "low_traffic": 0.20, "spare_capacity_scale": 0.25}
+    assert set(idle["normalization"]) == {"low_utilization", "low_traffic", "spare_capacity_scale"}
     assert "5,000 个有桩网格" in idle["normalization"]["low_utilization"]
     assert "28,110" in idle["normalization"]["low_traffic"]
+    assert "P95" in idle["normalization"]["spare_capacity_scale"]
 
     rules = body["direction_rules"]
     assert "pile_cnt = 0" in rules["potential"] and "gap_score 降序" in rules["potential"]

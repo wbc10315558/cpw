@@ -3,8 +3,8 @@
 """Grid scoring per docs/data-model.md 1.5 + map_scales.json / score_meta.json + ads_grid_snapshot TSVs.
 
 Inputs (Hive exports, already fetched):
-  /data/cpw/export/grid_snapshot_base.tsv  (18 cols, 28,110 rows)
-  /data/cpw/export/grid_15min.tsv          (10 cols, 480,000 rows)
+  /data/cpw/export/grid_snapshot_base_7d.tsv  (18 cols, 7 x 28,110 rows)
+  /data/cpw/export/grid_15min.tsv             (10 cols, 7 x 480,000 rows)
 Outputs:
   /data/cpw/tsv/ads_grid_snapshot.tsv      MySQL LOAD DATA TSV (backslash-N for NULL)
   /data/cpw/stage/ads_grid_snapshot.tsv    Hive external TSV with header
@@ -30,7 +30,7 @@ for d in (TSV, STAGE, STATE, OUT):
 COLS = ["dt", "grid_id", "xzq_name", "jd_name", "lon", "lat", "pile_cnt", "station_cnt", "capacity_kw", "pile_type_cnt",
         "energy_kwh", "avg_load_kw", "load_rate", "daily_vehicle_count", "daily_charging_vehicle_count",
         "avg_daily_traffic", "avg_daily_charging_vehicles", "vehicle_pile_ratio"]
-df = pd.read_csv(os.path.join(EXP, "grid_snapshot_base.tsv"), sep="\t", header=None, names=COLS,
+df = pd.read_csv(os.path.join(EXP, "grid_snapshot_base_7d.tsv"), sep="\t", header=None, names=COLS,
                  na_values=["\\N", ""], keep_default_na=False,
                  dtype={"dt": str, "grid_id": str, "xzq_name": str, "jd_name": str})
 # Hive 3.1.3 vectorized mapjoin returned 0/NULL for the BIGINT COUNT columns in 05d
@@ -47,9 +47,12 @@ df = df.merge(_page, on="grid_id", how="left").merge(_sage, on="grid_id", how="l
 df[["pile_cnt", "station_cnt", "pile_type_cnt"]] = df[["pile_cnt", "station_cnt", "pile_type_cnt"]].fillna(0).astype("int64")
 df["capacity_kw"] = df["capacity_kw"].fillna(0.0)
 df = df[COLS]
-assert len(df) == 28110, len(df)
-assert df["grid_id"].is_unique
-assert df["dt"].eq("2026-09-07").all()
+LATEST = "2026-09-07"
+DATES = ["2026-09-01", "2026-09-02", "2026-09-03", "2026-09-04", "2026-09-05", "2026-09-06", "2026-09-07"]
+assert len(df) == 7 * 28110, len(df)
+assert sorted(df["dt"].unique().tolist()) == DATES
+assert df.groupby("dt").size().eq(28110).all()
+assert df.groupby("dt")["grid_id"].nunique().eq(28110).all()
 for c in ["pile_cnt", "station_cnt", "pile_type_cnt", "daily_vehicle_count", "daily_charging_vehicle_count"]:
     assert df[c].notna().all(), c
     df[c] = df[c].astype("int64")
@@ -63,22 +66,24 @@ energy = df["energy_kwh"].to_numpy(dtype=np.float64)
 ratio = df["vehicle_pile_ratio"].to_numpy(dtype=np.float64)
 n = len(df)
 pile_mask = pile > 0
-assert int(pile_mask.sum()) == 5000, int(pile_mask.sum())
-assert int((~pile_mask).sum()) == 23110
+assert int(pile_mask.sum()) == 7 * 5000, int(pile_mask.sum())
+assert int((~pile_mask).sum()) == 7 * 23110
 assert np.isfinite(traffic).all() and np.isfinite(charging).all() and np.isfinite(cap).all() and np.isfinite(energy).all()
 assert np.isfinite(lr[pile_mask]).all() and np.isfinite(ratio[pile_mask]).all()
 assert np.isnan(lr[~pile_mask]).all() and np.isnan(ratio[~pile_mask]).all()
+LATEST_MASK = (df["dt"].to_numpy() == LATEST)
+assert int(LATEST_MASK.sum()) == 28110 and int((pile_mask & LATEST_MASK).sum()) == 5000
 
 # ---------------- percentile thresholds (numpy linear interpolation; data-model 1.5)
 def pct(a, q):
     return float(np.percentile(a, q, method="linear"))
 
-traffic_p5, traffic_p99 = pct(traffic, 5), pct(traffic, 99)
-charging_p5, charging_p99 = pct(charging, 5), pct(charging, 99)
-capacity_p99 = pct(cap, 99)
-capacity_p95_pile = pct(cap[pile_mask], 95)
-load_rate_p5, load_rate_p95 = pct(lr[pile_mask], 5), pct(lr[pile_mask], 95)
-traffic_low_p5, traffic_low_p95 = pct(traffic, 5), pct(traffic, 95)
+traffic_p5, traffic_p99 = pct(traffic[LATEST_MASK], 5), pct(traffic[LATEST_MASK], 99)
+charging_p5, charging_p99 = pct(charging[LATEST_MASK], 5), pct(charging[LATEST_MASK], 99)
+capacity_p99 = pct(cap[LATEST_MASK], 99)
+capacity_p95_pile = pct(cap[pile_mask & LATEST_MASK], 95)
+load_rate_p5, load_rate_p95 = pct(lr[pile_mask & LATEST_MASK], 5), pct(lr[pile_mask & LATEST_MASK], 95)
+traffic_low_p5, traffic_low_p95 = pct(traffic[LATEST_MASK], 5), pct(traffic[LATEST_MASK], 95)
 for name, v in [("traffic_p5", traffic_p5), ("traffic_p99", traffic_p99), ("charging_p5", charging_p5),
                 ("charging_p99", charging_p99), ("capacity_p99", capacity_p99), ("load_rate_p5", load_rate_p5),
                 ("load_rate_p95", load_rate_p95), ("traffic_low_p5", traffic_low_p5), ("traffic_low_p95", traffic_low_p95)]:
@@ -101,22 +106,24 @@ idle_score = np.where(pile_mask, 100.0 * (0.55 * low_utilization + 0.20 * low_tr
 
 # ---------------- ranks
 gid = df["grid_id"].to_numpy()
-order_gap = np.lexsort((gid, -traffic, -gap_score))            # gap desc, traffic desc, grid_id asc
 gap_rank = np.empty(n, dtype=np.int64)
-gap_rank[order_gap] = np.arange(1, n + 1)
-idx_pile = np.nonzero(pile_mask)[0]
-order_idle = np.lexsort((gid[idx_pile], lr[idx_pile], -idle_score[idx_pile]))  # idle desc, load_rate asc, grid_id asc
 idle_rank = np.full(n, np.nan)
-tmp = np.empty(len(idx_pile), dtype=np.int64)
-tmp[order_idle] = np.arange(1, len(idx_pile) + 1)
-idle_rank[idx_pile] = tmp
-
-# sanity: ranks 1..N unique
-assert len(np.unique(gap_rank)) == n and gap_rank.min() == 1 and gap_rank.max() == n
-assert len(np.unique(idle_rank[pile_mask])) == 5000 and np.nanmin(idle_rank) == 1 and np.nanmax(idle_rank) == 5000
-# rank-1 consistency
-assert int(np.argmax(gap_score)) == int(np.argmin(gap_rank))
-assert np.nanargmax(idle_score) == idx_pile[np.argmin(idle_rank[idx_pile])]
+for dt in DATES:
+    pos = np.nonzero(df["dt"].to_numpy() == dt)[0]
+    assert len(pos) == 28110
+    order_gap = np.lexsort((gid[pos], -traffic[pos], -gap_score[pos]))  # gap desc, traffic desc, grid_id asc
+    gap_rank[pos[order_gap]] = np.arange(1, len(pos) + 1)
+    idx_pile = pos[pile_mask[pos]]
+    assert len(idx_pile) == 5000
+    order_idle = np.lexsort((gid[idx_pile], lr[idx_pile], -idle_score[idx_pile]))  # idle desc, load_rate asc, grid_id asc
+    tmp = np.empty(len(idx_pile), dtype=np.int64)
+    tmp[order_idle] = np.arange(1, len(idx_pile) + 1)
+    idle_rank[idx_pile] = tmp
+    # sanity per date: ranks 1..N unique + rank-1 consistency
+    assert len(np.unique(gap_rank[pos])) == 28110 and gap_rank[pos].min() == 1 and gap_rank[pos].max() == 28110
+    assert len(np.unique(idle_rank[idx_pile])) == 5000 and np.nanmin(idle_rank[idx_pile]) == 1 and np.nanmax(idle_rank[idx_pile]) == 5000
+    assert int(pos[np.argmax(gap_score[pos])]) == int(pos[np.argmin(gap_rank[pos])])
+    assert int(pos[np.nanargmax(idle_score[pos])]) == int(idx_pile[np.argmin(idle_rank[idx_pile])])
 # expose score columns for the stats block below
 df["demand_score"] = demand_score
 df["supply_score"] = supply_score
@@ -172,30 +179,33 @@ with open(p_tsv, "w", encoding="utf-8", newline="\n") as f1, open(p_hive, "w", e
 
 # ---------------- map_scales.json (p99 raw scale; daily from snapshot defined values; slot from 96 frames non-null)
 daily_scale = {
-    "energy": pct(energy, 99),
-    "load_rate": pct(lr[pile_mask], 99),
-    "pile_cnt": pct(pile.astype(float), 99),
-    "vehicle_pile_ratio": pct(ratio[pile_mask], 99),
-    "traffic": pct(traffic, 99),
+    "energy": pct(energy[LATEST_MASK], 99),
+    "load_rate": pct(lr[pile_mask & LATEST_MASK], 99),
+    "pile_cnt": pct(pile[LATEST_MASK].astype(float), 99),
+    "vehicle_pile_ratio": pct(ratio[pile_mask & LATEST_MASK], 99),
+    "traffic": pct(traffic[LATEST_MASK], 99),
 }
 g15 = pd.read_csv(os.path.join(EXP, "grid_15min.tsv"), sep="\t", header=None, na_values=["\\N", ""],
                   keep_default_na=False,
                   names=["dt", "slot", "grid_id", "charge_load_kw", "station_load_kw", "pv_gen_kw",
                          "vehicle_count", "charging_vehicle_count", "load_rate", "is_fault_window"],
                   dtype={"dt": str, "grid_id": str})
-assert len(g15) == 480000, len(g15)
+assert len(g15) == 7 * 480000, len(g15)
+assert sorted(g15["dt"].unique().tolist()) == DATES
 assert g15["slot"].nunique() == 96 and g15["grid_id"].nunique() == 5000
 g15["slot"] = g15["slot"].astype(int)
 g15["is_fault_window"] = g15["is_fault_window"].astype(int)
 for c in ["charge_load_kw", "station_load_kw", "pv_gen_kw", "vehicle_count", "charging_vehicle_count", "load_rate"]:
     g15[c] = pd.to_numeric(g15[c], errors="coerce")
-assert g15.groupby("slot").size().eq(5000).all()
+assert g15.groupby(["dt", "slot"]).size().eq(5000).all()
+g15 = g15[g15["dt"] == LATEST].reset_index(drop=True)
+assert len(g15) == 480000
 slot_scale = {
     "charge_load": pct(g15["charge_load_kw"].dropna().to_numpy(float), 99),
     "load_rate": pct(g15["load_rate"].dropna().to_numpy(float), 99),
     "traffic": pct(g15["vehicle_count"].dropna().to_numpy(float), 99),
 }
-map_scales = {"dt": "2026-09-07", "daily": daily_scale, "slot": slot_scale}
+map_scales = {"dt": LATEST, "daily": daily_scale, "slot": slot_scale}
 with open(os.path.join(STATE, "map_scales.json"), "w", encoding="utf-8") as f:
     json.dump(map_scales, f, ensure_ascii=False, indent=1)
 
@@ -203,7 +213,8 @@ with open(os.path.join(STATE, "map_scales.json"), "w", encoding="utf-8") as f:
 counts = {"all_grids": int(n), "pile_grids": int(pile_mask.sum()), "no_pile_grids": int((~pile_mask).sum()),
           "gap_ranked": int(len(np.unique(gap_rank))), "idle_ranked": int(len(np.unique(idle_rank[pile_mask])))}
 score_meta = {
-    "version": "1.0", "dt": "2026-09-07", "percentile_method": "numpy.percentile linear interpolation",
+    "version": "1.1", "dt": LATEST, "dates": DATES, "row_count_total": n, "latest_row_count": int(LATEST_MASK.sum()),
+    "percentile_method": "numpy.percentile linear interpolation; thresholds anchored on latest day 2026-09-07",
     "traffic_p5": traffic_p5, "traffic_p99": traffic_p99, "charging_p5": charging_p5, "charging_p99": charging_p99,
     "capacity_p99": capacity_p99, "capacity_p95_pile": capacity_p95_pile, "load_rate_p5": load_rate_p5, "load_rate_p95": load_rate_p95,
     "traffic_low_p5": traffic_low_p5, "traffic_low_p95": traffic_low_p95,
@@ -213,7 +224,8 @@ score_meta = {
                 "gap_score": {"traffic_norm": 0.45, "charging_norm": 0.25, "shortage_norm": 0.30},
                 "idle_score": {"low_utilization": 0.55, "low_traffic": 0.20, "spare_capacity_scale": 0.25}},
     "notes": ["P5/P95/P99 are linear-interpolated sample percentiles (numpy.percentile).",
-              "idle_score / idle_rank are defined only for pile_cnt>0 (5,000 grids); gap_score for all 28,110."],
+              "idle_score / idle_rank are defined only for pile_cnt>0 (5,000 grids per date); gap_score for all 28,110 per date.",
+              "Idle ranks are computed independently for each of the 7 dates; thresholds are anchored on the latest date so daily scores are comparable."],
     "computed_at": NOW,
 }
 with open(os.path.join(STATE, "score_meta.json"), "w", encoding="utf-8") as f:
@@ -228,11 +240,21 @@ def dist(a):
             "std": float(a.std())}
 
 
+# latest-day view for the existing API/docs statistics (the full table has 7 dates)
+ldf = df.loc[LATEST_MASK].reset_index(drop=True)
+ldf["gap_rank"] = gap_rank[LATEST_MASK]
+ldf["idle_rank"] = idle_rank[LATEST_MASK]
+lpile = pile[LATEST_MASK]
+lgr = gap_rank[LATEST_MASK]
+lgap = gap_score[LATEST_MASK]
+lidle = idle_score[LATEST_MASK]
+ldemand = demand_score[LATEST_MASK]
+lsupply = supply_score[LATEST_MASK]
+
+
 def top_rows(mask, score_col, k=10):
-    sub = df.loc[mask, ["grid_id", "xzq_name", "jd_name", "pile_cnt", "capacity_kw", "energy_kwh", "load_rate",
-                        "avg_daily_traffic", "gap_score", "idle_score"]].copy()
-    sub["gap_rank"] = gap_rank[mask]
-    sub["idle_rank"] = idle_rank[mask]
+    sub = ldf.loc[mask, ["grid_id", "xzq_name", "jd_name", "pile_cnt", "capacity_kw", "energy_kwh", "load_rate",
+                        "avg_daily_traffic", "gap_score", "idle_score", "gap_rank", "idle_rank"]].copy()
     sub = sub.sort_values(["gap_score", "avg_daily_traffic", "grid_id"], ascending=[False, False, True]) if score_col == "gap_score" \
         else sub.sort_values(["idle_score", "load_rate", "grid_id"], ascending=[False, True, True])
     out = []
@@ -257,12 +279,12 @@ def top_rows(mask, score_col, k=10):
 stats = {
     "computed_at": NOW, "thresholds": {k: score_meta[k] for k in score_meta if k.endswith(("_p5", "_p95", "_p99"))},
     "counts": counts,
-    "gap_score": dist(gap_score), "idle_score": dist(idle_score), "demand_score": dist(demand_score),
-    "supply_score": dist(supply_score),
-    "top_potential": top_rows((pile == 0), "gap_score", 10),
-    "top_potential_unfiltered_top10": top_rows(np.ones(n, dtype=bool) & (gap_rank <= 10), "gap_score", 10),
-    "top_idle": top_rows(pile_mask & (idle_rank <= 10), "idle_score", 10),
-    "gap_top5_all_no_pile": bool((pile[gap_rank <= 5] == 0).all()),
+    "gap_score": dist(lgap), "idle_score": dist(lidle), "demand_score": dist(ldemand),
+    "supply_score": dist(lsupply),
+    "top_potential": top_rows((lpile == 0), "gap_score", 10),
+    "top_potential_unfiltered_top10": top_rows((lgr <= 10), "gap_score", 10),
+    "top_idle": top_rows((lpile > 0) & (ldf["idle_rank"].to_numpy() <= 10), "idle_score", 10),
+    "gap_top5_all_no_pile": bool((lpile[lgr <= 5] == 0).all()),
     "slot_missing": {
         "charge_load_null": int(g15["charge_load_kw"].isna().sum()),
         "load_rate_null": int(g15["load_rate"].isna().sum()),

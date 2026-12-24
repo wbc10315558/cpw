@@ -258,11 +258,13 @@ def get_map_districts(
 @router.get("/grids/{grid_id}", response_model=GridDetailResponse, tags=[TAG_MAP], summary="网格详情（MySQL ads_grid_snapshot + HBase cpw:grid_latest 点查）")
 def get_grid_detail(
     grid_id: str = Path(..., description="网格 ID，如 118_139"),
+    dt: str | None = Query(None, description="业务日期 YYYY-MM-DD，缺省 2026-09-07；历史日期仅 MySQL 快照"),
     session: DBLike = Depends(get_session),
     settings: Settings = Depends(get_app_settings),
     hbase: HBaseClient = Depends(get_hbase),
 ):
-    return maps.get_grid_detail(session, settings, hbase, grid_id)
+    dt_val = parse_dt(dt, settings)
+    return maps.get_grid_detail(session, settings, hbase, grid_id, dt_val)
 
 
 # ==========================================================================

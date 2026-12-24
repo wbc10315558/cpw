@@ -21,8 +21,8 @@
 | 12 | `ads_district_15min` | 日×区×时段；10,752 | `(dt, slot, xzq_name)` |
 | 13 | `ads_pile_type_stats` | 桩型；12 | `pile_type` |
 | 14 | `ads_supply_structure` | 维度×项；18 | `(dimension, item_key)` |
-| 15 | `ads_grid_snapshot` | 最新日网格；28,110 | `(dt, grid_id)` |
-| 16 | `ads_grid_15min` | 最新日×网格×时段；≤480,000 | `(dt, slot, grid_id)` |
+| 15 | `ads_grid_snapshot` | 全 7 日网格；**196,770**（7×28,110） | `(dt, grid_id)` |
+| 16 | `ads_grid_15min` | 全 7 日×有桩网格×时段；**3,360,000**（7×96×5,000） | `(dt, slot, grid_id)` |
 | 17 | `ads_street_daily` | 日×街道；1,582 | `(dt, street_code)` |
 | 18 | `ads_street_15min` | 日×街道×时段；151,872 | `(dt, slot, street_code)` |
 | 19 | `ads_forecast` | 最新日×网格×时段；480,000 | `(dt, slot, grid_id)` |
@@ -166,7 +166,9 @@ ads_grid_snapshot(dt DATE, grid_id VARCHAR(16), xzq_name VARCHAR(32), jd_name VA
 - `idle_rank`：按 `idle_score DESC, load_rate ASC, grid_id ASC` 在 5,000 有桩网格中排名 1..5000。
 - 分位阈值写入 `/data/cpw/state/score_meta.json`（供文档/复算）：`traffic_p5, traffic_p99, charging_p5, charging_p99, capacity_p99, capacity_p95_pile, load_rate_p5, load_rate_p95, traffic_low_p5, traffic_low_p95` 及计数。`/supply-demand/formula` 文案须与此一致。
 
-### 1.6 最新日分时网格
+### 1.6 分时网格（2026-12-25 起全 7 日）
+
+> `ads_grid_snapshot` / `ads_grid_15min` 已扩展为 7 个业务日期。`gap_score` 使用 7 天日均车流/充电车流和静态容量，同一网格 7 日同分；`idle_score` 的负载率按当天计算，`idle_rank` 每日独立排名；阈值统一锚定 2026-09-07，便于跨日比较。`ads_forecast`、`ads_data_quality`、`ads_pile_type_stats`、`ads_supply_structure` 仍为固定/最新口径。
 
 ```sql
 ads_grid_15min(dt DATE, slot TINYINT, grid_id VARCHAR(16),

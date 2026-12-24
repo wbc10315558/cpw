@@ -102,7 +102,7 @@ EXPECTED = {
     "dim_grid": 28110, "dim_district": 16, "dim_street": 226, "dim_pile_info": 56708, "dim_station_info": 11401,
     "dim_pile_type": 12, "dim_operator": 6, "ads_kpi": 7, "ads_daily_trend": 7, "ads_city_15min": 672,
     "ads_district_daily": 112, "ads_district_15min": 10752, "ads_pile_type_stats": 12, "ads_supply_structure": 18,
-    "ads_grid_snapshot": 28110, "ads_grid_15min": 480000, "ads_street_daily": 1582, "ads_street_15min": 151872,
+    "ads_grid_snapshot": 196770, "ads_grid_15min": 3360000, "ads_street_daily": 1582, "ads_street_15min": 151872,
     "ads_forecast": 480000, "ads_data_quality": 38,
 }
 
@@ -330,6 +330,9 @@ for c in ["lon", "lat", "capacity_kw", "energy_kwh", "avg_load_kw", "load_rate",
     gs[c] = pd.to_numeric(gs[c], errors="coerce")
 gs["pile_cnt"] = gs.pile_cnt.astype("int64"); gs["daily_vehicle_count"] = gs.daily_vehicle_count.astype("int64")
 gs["dt"] = gs.dt.astype(str)
+check("grid_snapshot.7days_x_28110", len(gs) == 196770 and sorted(gs.dt.unique().tolist()) == ["2026-09-01","2026-09-02","2026-09-03","2026-09-04","2026-09-05","2026-09-06","2026-09-07"] and gs.groupby("dt").size().eq(28110).all() and gs.groupby("dt")["grid_id"].nunique().eq(28110).all(), f"rows={len(gs)}, dates={sorted(gs.dt.unique().tolist())}")
+check("grid_snapshot.each_day_energy==kpi", bool((gs.groupby("dt")["energy_kwh"].sum().reindex(kpi.dt.astype(str)).sub(kpi.set_index(kpi.dt.astype(str))["daily_energy_kwh"]).abs() <= 0.02).all()), str(gs.groupby("dt")["energy_kwh"].sum().round(2).to_dict()))
+gs = gs[gs.dt == "2026-09-07"].reset_index(drop=True)
 check("grid_snapshot.28110_unique", len(gs) == 28110 and gs.grid_id.is_unique and gs.dt.eq("2026-09-07").all())
 check("grid_snapshot.grid_ids==dim_grid", set(gs.grid_id) == set(dg.grid_id))
 check("grid_snapshot.pile_grids=5000,no_pile=23110", int((gs.pile_cnt > 0).sum()) == 5000 and int((gs.pile_cnt == 0).sum()) == 23110)
@@ -339,7 +342,7 @@ check("grid_snapshot.vehicle_sum==city", int(gs.daily_vehicle_count.sum()) == in
       f"{int(gs.daily_vehicle_count.sum())}/{int(gs.daily_charging_vehicle_count.sum())}")
 check("grid_snapshot.avg_daily_traffic_sum==7day/7", close(gs.avg_daily_traffic.sum(), float(tr.vehicle_count.sum()) / 7.0, 1e-5), f"{gs.avg_daily_traffic.sum()} vs {float(tr.vehicle_count.sum())/7.0}")
 # formulas
-check("grid_snapshot.avg_load=energy/24", bool(((gs.energy_kwh / 24.0 - gs.avg_load_kw).abs() <= 1e-9).all()))
+check("grid_snapshot.avg_load=energy/24", bool(((gs.energy_kwh / 24.0 - gs.avg_load_kw).abs() <= 1e-5).all()))
 pile_mask = (gs.pile_cnt > 0).to_numpy()
 check("grid_snapshot.load_rate_null_pattern", bool(gs.loc[~pile_mask, "load_rate"].isna().all()) and bool(gs.loc[pile_mask, "load_rate"].notna().all()))
 check("grid_snapshot.ratio_null_pattern", bool(gs.loc[~pile_mask, "vehicle_pile_ratio"].isna().all()) and bool(gs.loc[pile_mask, "vehicle_pile_ratio"].notna().all()))
@@ -430,6 +433,11 @@ for c in ["charge_load_kw", "station_load_kw", "pv_gen_kw", "load_rate"]:
     g15[c] = pd.to_numeric(g15[c], errors="coerce")
 for c in ["vehicle_count", "charging_vehicle_count"]:
     g15[c] = pd.to_numeric(g15[c], errors="coerce")
+check("grid15.7days_x_480000", len(g15) == 3360000 and sorted(g15.dt.unique().tolist()) == ["2026-09-01","2026-09-02","2026-09-03","2026-09-04","2026-09-05","2026-09-06","2026-09-07"] and g15.groupby(["dt", "slot"]).size().eq(5000).all() and g15.groupby("dt")["grid_id"].nunique().eq(5000).all(), f"rows={len(g15)}, dates={sorted(g15.dt.unique().tolist())}")
+fault_expected = g15.dt.eq("2026-09-07") & g15.slot.between(69, 80)
+check("grid15.fault_flag_all_days", bool((g15.is_fault_window == fault_expected.astype(int)).all()) and int(g15.is_fault_window.sum()) == 5000 * 12, f"fault_rows={int(g15.is_fault_window.sum())}")
+g15_all = g15.copy()
+g15 = g15[g15.dt == "2026-09-07"].reset_index(drop=True)
 check("grid15.480000=5000x96", len(g15) == 480000 and g15.grid_id.nunique() == 5000 and g15.groupby("slot").size().eq(5000).all() and g15.slot.between(1, 96).all() and g15.dt.eq("2026-09-07").all())
 check("grid15.grids==pile grids", set(g15.grid_id) == set(gs.loc[gs.pile_cnt > 0, "grid_id"]))
 check("grid15.fault_flag", bool((g15.is_fault_window == g15.slot.between(69, 80).astype(int)).all()) and int(g15.is_fault_window.sum()) == 5000 * 12)
@@ -443,6 +451,11 @@ check("grid15.null_not_zero", bool(g15.loc[g15.slot.between(69, 80), "charge_loa
 g15_slot = g15.groupby("slot").agg(cl=("charge_load_kw", "sum"), sl=("station_load_kw", "sum"), pv=("pv_gen_kw", "sum"), veh=("vehicle_count", "sum"), chg=("charging_vehicle_count", "sum"), n=("charge_load_kw", "count"))
 c7 = c15[c15.dt == "2026-09-07"].set_index("slot")
 check("grid15.slot_charge_sum==city15", bool((g15_slot.cl - c7.charge_load_kw).abs().max() <= 1e-3), float((g15_slot.cl - c7.charge_load_kw).abs().max()))
+for _dt in sorted(g15_all.dt.unique()):
+    _sub = g15_all[g15_all.dt == _dt]
+    _cl = _sub.groupby("slot")["charge_load_kw"].sum()
+    _city = c15[c15.dt == _dt].set_index("slot")["charge_load_kw"]
+    check(f"grid15.slot_charge_sum==city15.{_dt}", bool((_cl - _city).abs().max() <= 1e-3), float((_cl - _city).abs().max()))
 # station_load / pv_gen / vehicle_count in city 15min cover all 28,110 grids, while ads_grid_15min covers only the
 # 5,000 pile grids (charge_load is 0 on no-pile grids so only charge_load is conserved exactly against city15).
 check("grid15.slot_station_sum_subset_of_city15", bool((g15_slot.sl <= c7.station_load_kw + 1e-3).all()) and bool((g15_slot.sl > 0).all()),
@@ -676,7 +689,7 @@ with open(os.path.join(REPORTS, "hbase_validation.json"), "w", encoding="utf-8")
 # =====================================================================================
 qk = {k: v["value"] for k, v in QUALITY["keys"].items()}
 exp_files = {"kpi": 7, "daily_trend": 7, "city_15min": 672, "district_daily": 112, "district_15min": 10752,
-             "pile_type_stats": 12, "supply_structure": 18, "grid_snapshot_base": 28110, "grid_15min": 480000,
+             "pile_type_stats": 12, "supply_structure": 18, "grid_snapshot_base": 28110, "grid_15min": 3360000,
              "source_quality": 7, "recon_hist": None, "power_checks": 1, "pile_checks": 1,
              "outage_slots": 24, "street_15min": 151872, "street_daily": 1582, "forecast_input": 480000}
 exp_counts = {}

@@ -282,11 +282,11 @@ def test_map_grid_defaults_and_legacy_metric_combinations(client):
         resp = client.get("/api/v1/map/grid?" + query)
         assert resp.status_code == 422, query
         assert isinstance(resp.json()["detail"], str)
-    # 分时仅最新 dt
+    # 分时支持历史 dt；测试夹具仅保留最新日，因此缺数据返回 404（不再是“仅最新 dt”的 422）
     resp = client.get("/api/v1/map/grid?slot=5&dt=2026-09-06")
-    assert resp.status_code == 422
-    assert "2026-09-07" in resp.json()["detail"]
-    # 日快照非最新 dt：ads_grid_snapshot 仅保留最新日 → 404
+    assert resp.status_code == 404
+    assert "ads_grid_15min" in resp.json()["detail"]
+    # 日快照非最新 dt：测试夹具仅保留最新日 → 404
     resp = client.get("/api/v1/map/grid?slot=0&dt=2026-09-06")
     assert resp.status_code == 404
     assert "ads_grid_snapshot" in resp.json()["detail"]
@@ -569,8 +569,11 @@ def test_map_districts_undefined_and_zero_semantics(client):
 
 
 def test_map_districts_validation_and_cache(client, app):
-    for query in ("slot=0&metric=charge_load", "slot=5&metric=energy", "slot=5&dt=2026-09-06", "slot=0&metric=bogus"):
+    for query in ("slot=0&metric=charge_load", "slot=5&metric=energy", "slot=0&metric=bogus"):
         assert client.get("/api/v1/map/districts?" + query).status_code == 422, query
+    # 分时支持历史 dt；夹具仅含最新日 → 404（不再限制为 422）
+    r = client.get("/api/v1/map/districts?slot=5&dt=2026-09-06")
+    assert r.status_code == 404 and "ads_grid_15min" in r.json()["detail"]
     assert client.get("/api/v1/map/districts?slot=0&dt=2026-09-06").status_code == 404
     assert client.get("/api/v1/map/districts?slot=97").status_code == 422
     assert client.get("/api/v1/map/districts?dt=bad").status_code == 404

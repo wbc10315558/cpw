@@ -1,6 +1,6 @@
 {
- "started_at": "2026-12-24T22:43:32+08:00",
- "base": "http://116.63.111.56:8000",
+ "started_at": "2026-12-25T01:38:13+08:00",
+ "base": "http://127.0.0.1:18000",
  "checks": [
   {
    "check": "health 200/ok",
@@ -563,6 +563,321 @@
    "detail": "2465487.5"
   },
   {
+   "check": "7d 2026-09-01 kpi dt/energy",
+   "ok": true,
+   "detail": "dt=2026-09-01 energy=2566769.07 trend=2566769.074999999"
+  },
+  {
+   "check": "7d 2026-09-01 district ranking 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-01 street top 10",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "check": "7d 2026-09-01 city intraday 96",
+   "ok": true,
+   "detail": "96"
+  },
+  {
+   "check": "7d 2026-09-01 map daily 28110 & energy sum",
+   "ok": true,
+   "detail": "points=28110 sum=2566765.70"
+  },
+  {
+   "check": "7d 2026-09-01 map slot72 universe 5000",
+   "ok": true,
+   "detail": "points=4926 stats={'universe': 5000, 'colored': 4926, 'undefined': 74, 'zero': 1118}"
+  },
+  {
+   "check": "7d 2026-09-01 district map slot72 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-01 supply both directions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7d 2026-09-01 grid detail (MySQL only for history)",
+   "ok": true,
+   "detail": "hbase_status=unavailable"
+  },
+  {
+   "check": "7d 2026-09-02 kpi dt/energy",
+   "ok": true,
+   "detail": "dt=2026-09-02 energy=2569595.97 trend=2569595.9749999987"
+  },
+  {
+   "check": "7d 2026-09-02 district ranking 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-02 street top 10",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "check": "7d 2026-09-02 city intraday 96",
+   "ok": true,
+   "detail": "96"
+  },
+  {
+   "check": "7d 2026-09-02 map daily 28110 & energy sum",
+   "ok": true,
+   "detail": "points=28110 sum=2569596.10"
+  },
+  {
+   "check": "7d 2026-09-02 map slot72 universe 5000",
+   "ok": true,
+   "detail": "points=4916 stats={'universe': 5000, 'colored': 4916, 'undefined': 84, 'zero': 1125}"
+  },
+  {
+   "check": "7d 2026-09-02 district map slot72 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-02 supply both directions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7d 2026-09-02 grid detail (MySQL only for history)",
+   "ok": true,
+   "detail": "hbase_status=unavailable"
+  },
+  {
+   "check": "7d 2026-09-03 kpi dt/energy",
+   "ok": true,
+   "detail": "dt=2026-09-03 energy=2545088.13 trend=2545088.125000001"
+  },
+  {
+   "check": "7d 2026-09-03 district ranking 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-03 street top 10",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "check": "7d 2026-09-03 city intraday 96",
+   "ok": true,
+   "detail": "96"
+  },
+  {
+   "check": "7d 2026-09-03 map daily 28110 & energy sum",
+   "ok": true,
+   "detail": "points=28110 sum=2545090.40"
+  },
+  {
+   "check": "7d 2026-09-03 map slot72 universe 5000",
+   "ok": true,
+   "detail": "points=4920 stats={'universe': 5000, 'colored': 4920, 'undefined': 80, 'zero': 1080}"
+  },
+  {
+   "check": "7d 2026-09-03 district map slot72 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-03 supply both directions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7d 2026-09-03 grid detail (MySQL only for history)",
+   "ok": true,
+   "detail": "hbase_status=unavailable"
+  },
+  {
+   "check": "7d 2026-09-04 kpi dt/energy",
+   "ok": true,
+   "detail": "dt=2026-09-04 energy=2565085.6 trend=2565085.5999999987"
+  },
+  {
+   "check": "7d 2026-09-04 district ranking 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-04 street top 10",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "check": "7d 2026-09-04 city intraday 96",
+   "ok": true,
+   "detail": "96"
+  },
+  {
+   "check": "7d 2026-09-04 map daily 28110 & energy sum",
+   "ok": true,
+   "detail": "points=28110 sum=2565082.70"
+  },
+  {
+   "check": "7d 2026-09-04 map slot72 universe 5000",
+   "ok": true,
+   "detail": "points=4931 stats={'universe': 5000, 'colored': 4931, 'undefined': 69, 'zero': 1101}"
+  },
+  {
+   "check": "7d 2026-09-04 district map slot72 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-04 supply both directions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7d 2026-09-04 grid detail (MySQL only for history)",
+   "ok": true,
+   "detail": "hbase_status=unavailable"
+  },
+  {
+   "check": "7d 2026-09-05 kpi dt/energy",
+   "ok": true,
+   "detail": "dt=2026-09-05 energy=2100236.15 trend=2100236.1499999994"
+  },
+  {
+   "check": "7d 2026-09-05 district ranking 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-05 street top 10",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "check": "7d 2026-09-05 city intraday 96",
+   "ok": true,
+   "detail": "96"
+  },
+  {
+   "check": "7d 2026-09-05 map daily 28110 & energy sum",
+   "ok": true,
+   "detail": "points=28110 sum=2100234.40"
+  },
+  {
+   "check": "7d 2026-09-05 map slot72 universe 5000",
+   "ok": true,
+   "detail": "points=4923 stats={'universe': 5000, 'colored': 4923, 'undefined': 77, 'zero': 1229}"
+  },
+  {
+   "check": "7d 2026-09-05 district map slot72 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-05 supply both directions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7d 2026-09-05 grid detail (MySQL only for history)",
+   "ok": true,
+   "detail": "hbase_status=unavailable"
+  },
+  {
+   "check": "7d 2026-09-06 kpi dt/energy",
+   "ok": true,
+   "detail": "dt=2026-09-06 energy=2089761.45 trend=2089761.4500000004"
+  },
+  {
+   "check": "7d 2026-09-06 district ranking 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-06 street top 10",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "check": "7d 2026-09-06 city intraday 96",
+   "ok": true,
+   "detail": "96"
+  },
+  {
+   "check": "7d 2026-09-06 map daily 28110 & energy sum",
+   "ok": true,
+   "detail": "points=28110 sum=2089758.70"
+  },
+  {
+   "check": "7d 2026-09-06 map slot72 universe 5000",
+   "ok": true,
+   "detail": "points=4927 stats={'universe': 5000, 'colored': 4927, 'undefined': 73, 'zero': 1261}"
+  },
+  {
+   "check": "7d 2026-09-06 district map slot72 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-06 supply both directions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7d 2026-09-06 grid detail (MySQL only for history)",
+   "ok": true,
+   "detail": "hbase_status=unavailable"
+  },
+  {
+   "check": "7d 2026-09-07 kpi dt/energy",
+   "ok": true,
+   "detail": "dt=2026-09-07 energy=2465487.45 trend=2465487.4500000016"
+  },
+  {
+   "check": "7d 2026-09-07 district ranking 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-07 street top 10",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "check": "7d 2026-09-07 city intraday 96",
+   "ok": true,
+   "detail": "96"
+  },
+  {
+   "check": "7d 2026-09-07 map daily 28110 & energy sum",
+   "ok": true,
+   "detail": "points=28110 sum=2465488.80"
+  },
+  {
+   "check": "7d 2026-09-07 map slot72 universe 5000",
+   "ok": true,
+   "detail": "points=4120 stats={'universe': 5000, 'colored': 4120, 'undefined': 880, 'zero': 905}"
+  },
+  {
+   "check": "7d 2026-09-07 district map slot72 16",
+   "ok": true,
+   "detail": "16"
+  },
+  {
+   "check": "7d 2026-09-07 supply both directions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7d 2026-09-07 grid detail (MySQL only for history)",
+   "ok": true,
+   "detail": "hbase_status=ok"
+  },
+  {
    "check": "invalid metric 422",
    "ok": true,
    "detail": "status=422 detail=非法 metric='nope'：全天快照(slot=0) 可用指标为 energy|load_rate|pile_cnt|vehicle_pile_ratio|traffic"
@@ -573,14 +888,14 @@
    "detail": "status=422 detail=非法 metric='charge_load'：全天快照(slot=0) 可用指标为 energy|load_rate|pile_cnt|vehicle_pile_ratio|tr"
   },
   {
-   "check": "non-latest snapshot dt 404",
+   "check": "out-of-range snapshot dt 404",
    "ok": true,
-   "detail": "status=404 detail=ads_grid_snapshot 中无 dt=2026-09-06 的网格快照数据（当前仅保留最新数据日；请使用默认 dt）"
+   "detail": "status=404 detail=日期 dt=2026-09-08 超出数据范围 2026-09-01 ~ 2026-09-07"
   },
   {
    "check": "unknown grid 404",
    "ok": true,
-   "detail": "status=404 detail=未知网格: not_a_grid"
+   "detail": "status=404 detail=未知网格: not_a_grid（dt=2026-09-07）"
   },
   {
    "check": "unknown district 404",
@@ -604,32 +919,32 @@
   }
  ],
  "timings_ms": {
-  "health": 41.9,
-  "meta": 21.6,
-  "kpis": 22.8,
-  "daily": 19.0,
-  "intraday_city": 24.9,
-  "districts_ranking": 17.6,
-  "district_detail": 15.4,
-  "pile_types": 17.8,
-  "supply_structure": 15.3,
-  "map_grid_energy": 554.6,
-  "map_grid_load_rate": 310.4,
-  "map_grid_pile_cnt": 473.8,
-  "map_grid_vehicle_pile_ratio": 299.8,
-  "map_grid_traffic": 537.0,
-  "map_slot_1": 92.8,
-  "map_slot_72": 88.0,
-  "map_slot_96": 96.7,
+  "health": 90.4,
+  "meta": 35.9,
+  "kpis": 96.9,
+  "daily": 92.0,
+  "intraday_city": 38.9,
+  "districts_ranking": 52.6,
+  "district_detail": 99.8,
+  "pile_types": 98.6,
+  "supply_structure": 92.0,
+  "map_grid_energy": 102.9,
+  "map_grid_load_rate": 59.4,
+  "map_grid_pile_cnt": 83.8,
+  "map_grid_vehicle_pile_ratio": 63.3,
+  "map_grid_traffic": 117.5,
+  "map_slot_1": 30.1,
+  "map_slot_72": 25.7,
+  "map_slot_96": 629.3,
   "map_districts": 85.2,
-  "grid_detail": 33.7,
-  "streets_top": 72.4,
-  "street_intraday_hbase": 37.7,
-  "supply_potential": 57.3,
-  "supply_idle": 57.7,
-  "formula": 14.7,
-  "quality": 15.1,
-  "forecast": 14.5
+  "grid_detail": 112.1,
+  "streets_top": 80.7,
+  "street_intraday_hbase": 55.1,
+  "supply_potential": 142.4,
+  "supply_idle": 132.3,
+  "formula": 71.6,
+  "quality": 65.6,
+  "forecast": 56.0
  },
  "notes": [],
  "failures": [],
@@ -1571,7 +1886,142 @@
  },
  "forecast_actual_peak": 204550.6,
  "forecast_pred_peak": 205311.26,
- "finished_at": "2026-12-24T22:43:36+08:00",
- "passed": 120,
+ "seven_day": {
+  "2026-09-01": {
+   "kpi_energy": 2566769.07,
+   "map_daily_points": 28110,
+   "map_slot72_points": 4926,
+   "potential_top": [
+    "135_166",
+    "97_126",
+    "88_132",
+    "74_138",
+    "112_171"
+   ],
+   "idle_top": [
+    "155_102",
+    "152_99",
+    "155_101",
+    "89_247",
+    "87_242"
+   ]
+  },
+  "2026-09-02": {
+   "kpi_energy": 2569595.97,
+   "map_daily_points": 28110,
+   "map_slot72_points": 4916,
+   "potential_top": [
+    "135_166",
+    "97_126",
+    "88_132",
+    "74_138",
+    "112_171"
+   ],
+   "idle_top": [
+    "155_102",
+    "152_99",
+    "155_101",
+    "89_247",
+    "87_242"
+   ]
+  },
+  "2026-09-03": {
+   "kpi_energy": 2545088.13,
+   "map_daily_points": 28110,
+   "map_slot72_points": 4920,
+   "potential_top": [
+    "135_166",
+    "97_126",
+    "88_132",
+    "74_138",
+    "112_171"
+   ],
+   "idle_top": [
+    "155_102",
+    "152_99",
+    "155_101",
+    "89_247",
+    "87_242"
+   ]
+  },
+  "2026-09-04": {
+   "kpi_energy": 2565085.6,
+   "map_daily_points": 28110,
+   "map_slot72_points": 4931,
+   "potential_top": [
+    "135_166",
+    "97_126",
+    "88_132",
+    "74_138",
+    "112_171"
+   ],
+   "idle_top": [
+    "155_102",
+    "152_99",
+    "155_101",
+    "89_247",
+    "87_242"
+   ]
+  },
+  "2026-09-05": {
+   "kpi_energy": 2100236.15,
+   "map_daily_points": 28110,
+   "map_slot72_points": 4923,
+   "potential_top": [
+    "135_166",
+    "97_126",
+    "88_132",
+    "74_138",
+    "112_171"
+   ],
+   "idle_top": [
+    "155_102",
+    "152_99",
+    "155_101",
+    "89_247",
+    "87_242"
+   ]
+  },
+  "2026-09-06": {
+   "kpi_energy": 2089761.45,
+   "map_daily_points": 28110,
+   "map_slot72_points": 4927,
+   "potential_top": [
+    "135_166",
+    "97_126",
+    "88_132",
+    "74_138",
+    "112_171"
+   ],
+   "idle_top": [
+    "155_102",
+    "152_99",
+    "155_101",
+    "89_247",
+    "87_242"
+   ]
+  },
+  "2026-09-07": {
+   "kpi_energy": 2465487.45,
+   "map_daily_points": 28110,
+   "map_slot72_points": 4120,
+   "potential_top": [
+    "135_166",
+    "97_126",
+    "88_132",
+    "74_138",
+    "112_171"
+   ],
+   "idle_top": [
+    "155_102",
+    "152_99",
+    "155_101",
+    "89_247",
+    "87_242"
+   ]
+  }
+ },
+ "finished_at": "2026-12-25T01:38:26+08:00",
+ "passed": 183,
  "failed": 0
 }

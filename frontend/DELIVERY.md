@@ -1,71 +1,67 @@
-# 前端交付说明（最终状态 · 2026-12-24 16:15 +08:00）
+# 前端交付说明（最终状态 · 2026-12-24 16:56 +08:00）
 
 > 详细设计、口径、测试项与已知限制见 [README.md](./README.md)。
 
-## 交付物
+## 交付物与状态
 
 | 项 | 位置 | 状态 |
 |---|---|---|
-| 生产构建 | `frontend/dist/`（5 文件：`index.html` + `index-BItMG7zD.js` + `index-CnoCWqlO.css` + `vue-CeSP78cX.js` + `echarts-BZGC1G0S.js`） | ✅ 已部署到 `:18000` 静态目录，实测哈希与本地一致 |
-| 源码 | `frontend/src/**`（Vue 3.5.48 + Vite 7.3.8 + ECharts 5.6.0，版本精确锁定） | ✅ |
-| 开发夹具 | `frontend/dev/mock-data.mjs` / `mock-api.mjs`（仅 Node 侧；不进 dist） | ✅ |
-| 自动化 E2E | `frontend/tests/e2e.mjs`（Playwright + 系统 Edge，124 项断言） | ✅ mock：**124 passed / 0 failed** |
-| mock 测试产物 | `tests/.artifacts/report.json`、`tests/.artifacts/e2e-mock.log` | ✅ |
-| 截图 | `frontend/screenshots/`（3 档总览 + 11 张交互/弹窗/回落/错误态） | ✅ |
-| 真实链路「数据未就绪」证据 | `screenshots/live-data-not-ready.png`、`tests/.artifacts/live-data-not-ready.log` | ✅ 0 空白面板、布局不破 |
-| 真实数据 E2E | `tests/.artifacts/live/report.json` + `screenshots/live/` | ⏳ 待 lead 完成 MySQL/HBase 装载（截至 16:11 数据接口仍 503：`Table 'cpw_app.ads_*' doesn't exist`） |
+| 生产构建 | `frontend/dist/` 5 文件（`index.html` + `index-D7ZoZF49.js` + `index-BQreynE4.css` + `vue-CeSP78cX.js` + `echarts-BZGC1G0S.js`） | ✅ 16:49:45 部署到 `:18000`；逐文件 sha256 与本地一致 |
+| 源码 | `frontend/src/**`（Vue 3.5.48 + Vite 7.3.8 + ECharts 5.6.0，精确锁定） | ✅ |
+| 开发夹具 | `frontend/dev/mock-data.mjs` / `mock-api.mjs`（仅 Node 侧，不进 dist） | ✅ |
+| 自动化 E2E | `frontend/tests/e2e.mjs`（Playwright + 系统 Edge，126 项断言） | ✅ |
+| **live 验收** | `http://127.0.0.1:18000/`，16:50–16:52 全新浏览器上下文 | ✅ **126 passed / 0 failed** |
+| mock 验收 | 本地 `:4173` mock + 同一 dist | ✅ **126 passed / 0 failed** |
+| live 测试产物 | `tests/.artifacts/live/report.json`、`tests/.artifacts/live/e2e.log`、`screenshots/live/`（15 张） | ✅ |
+| mock 测试产物 | `tests/.artifacts/report.json`、`tests/.artifacts/e2e-mock.log`、`screenshots/`（15 张） | ✅ |
+| 真实链路错误态证据 | `screenshots/live-data-not-ready.png`、`tests/.artifacts/live-data-not-ready.log` | ✅ 数据未就绪时 0 空白面板 |
 
-## 最终 dist 哈希（15:49:33 构建；部署后未再改 dist）
+## 最终 dist 哈希（16:49:24 构建，16:49:45 部署，之后未再改）
 
 ```
-dist/index.html                  900 B    sha256 c7e082ac8c058c17…
-dist/assets/index-BItMG7zD.js    210085 B sha256 e13768ea7b19ca86…
-dist/assets/index-CnoCWqlO.css   59130 B  sha256 9f3757de4406393b…
-dist/assets/vue-CeSP78cX.js      66429 B  sha256 b445d3c60a1c16de…
-dist/assets/echarts-BZGC1G0S.js  1035356 B sha256 1e1bb0ef0bb5cee9…
-combined sha256 36e8e68b904b16e5f1e532176079152fd741b26bf1d10b03096140f96aa4bf7f
+dist/index.html                  900 B      sha256 b6688239366c8eee…
+dist/assets/index-D7ZoZF49.js   210702 B    sha256 3f682cd18ff95fe0…
+dist/assets/index-BQreynE4.css   59130 B    sha256 17cb33ec6e94b691…
+dist/assets/vue-CeSP78cX.js      66429 B    sha256 b445d3c60a1c16de…
+dist/assets/echarts-BZGC1G0S.js 1035356 B   sha256 1e1bb0ef0bb5cee9…
+combined sha256 fb054f1ce2c34afb99a14daef73ec37bc718b1893a7ea3eb7f6c487d683d231b
 ```
 
-`:18000` 实测：`/` 200（900B, c7e082ac…），4 个 assets 200 且哈希逐一相同。
+`:18000` 实测：`/` 200（900B, `b6688239…`）、`index-D7ZoZF49.js` 200（210,702B, `3f682cd1…`）、`index-BQreynE4.css` 200（59,130B, `17cb33ec…`）、两个 vendor 200 且 `1e1bb0ef…` / `b445d3c6…`——全部与本地 `dist` 逐字节一致。
 
-## 自动化验收结果（mock；dist `index-BItMG7zD.js`；headless Edge）
+## 最终验收结果
 
-**124 passed / 0 failed**，覆盖：
+### live（真实 API + 真实 HBase / 全部 20 张 MySQL 表）：126 / 0
 
-- **三档分辨率** 1920×1080 / 1366×768 / 2560×1440：`scrollWidth×scrollHeight == viewport`；舞台等比缩放（1366→1365.33×768、2560→2560×1440）；全部面板/浮层无内部裁切；无 <11px 文本；0 console error / warning；0 回落；全部请求同源（无 CDN / 瓦片 / 外链字体）。
-- **地图**：28,110 散点 + 5 指标；`load_rate` 5,000 着色 / 23,110 无定义不入 points；区划 choropleth 16 区同色带；滚动缩放后切指标（网格 & 区划）、切时段、rank 高亮前后 zoom/center 一致；模式切换 notMerge 重建；复位视图还原 zoom=1。
-- **联动**：散点→`/grids/{id}` 详情（含 HBase 核验/来源）；区划点击黄浦→区详情 + Top10 过滤 10 条 + 曲线切区 + 选中描边；街道行→曲线切街道 + drill 注记 + 返回区级；rank 普陀→高亮 + Top10 过滤 + 曲线切区 + 保留缩放；供需潜在/闲置行→网格模式 + slot 0 + 网格详情 + 城市曲线；清除选择回全市。
-- **时间轴/播放**：slot 72/73 帧、vmax 固定、游标 markLine、故障 markArea、回快照；正常播放 1→2→3→4 顺序、应用间隔 802/801/805ms、等待期间不推进；人为延迟 1350ms 帧时仍 1→2→3 且等待态保持旧 slot、不跳帧不堆帧；暂停后 slot 不变。
-- **口径弹窗**：8 张 KPI 卡（指标级 + 通用 KPI 口径）、10 个面板 `?`；公式/来源表/note 全部与运行时 API 原文一致（期望值从 `/meta`、`/kpis`、`/supply-demand/formula`、`/quality`、`/forecast` 动态推导）；供需弹窗含两条公式、权重百分比、归一化原文、方向规则、notes；质量弹窗含三侧缺测表、故障窗口、outage、对账（配对 3,106,482 / 网侧 18,555,489 行，不混淆）、来源；预测弹窗含模型/基线/误差带/指标/声明；Esc/遮罩/× 关闭。
-- **回落与错误隔离**：刷新时 `/trends/daily` 失败→回落到 session 缓存、周图仍 7 柱、徽标「N 个接口回落」+ 明细弹窗（接口/原因/时间）、恢复后徽标清除；注入 `/kpis`、`/pile-types`、`/map/grid` 失败→对应面板/地图显示错误态与重试，其余面板正常，重试恢复且无 console error。
-- **性能（headless 软件 Canvas，mock 本地 API）**：核心就绪 0.82–1.06s；全部就绪 1.15–1.55s；首次 28k setOption ≈0.75s、复切 ≈0.5s；5k 播放帧预热后 ≈72ms；指标/时段切换 <1s。**28k 单帧 <100ms 目标在 headless 下未达成**（约 0.5s），已在 README §8 如实说明。
+- 三档 1920×1080 / 1366×768 / 2560×1440：`scroll == viewport`、舞台等比（1366→1365.33×768；2560→2560×1440）、无裁切、无 <11px 文本、0 console error/warning、0 回落、全同源。
+- 时序（live，headless 软件 Canvas）：核心就绪 0.89–1.38s、全部就绪 1.22–2.30s（<5s）；首次 28k `setOption` 0.51–0.63s；指标/时段切换 <1s；5k 播放帧预热后 ≈72ms，应用间隔 802/801/802ms；慢帧测试 1840/1495ms 等待不跳帧。
+- 交互全部通过：scatter 网格 100_145 → 详情（HBase `ok`）；区划黄浦区 → 区详情 + 10 条街道 + 曲线切区 + 选中描边；街道 S221 小东门 → 曲线切街道 + drill 注记 + 返回区级；rank 普陀区 → 高亮 + Top10 过滤 + 曲线切区 + 保留缩放；idle/potential 行 → 网格模式 + slot 0 + 详情 + 全市曲线；时间轴 72/73、vmax 稳定、游标、回快照；8 KPI + 10 面板口径弹窗（全部与 live 的 `/meta`、`/kpis`、`/formula`、`/quality`、`/forecast` 原文一致）；Escape；桩型/散点 tooltip；刷新失败回落 + 明细 + 恢复；三接口故障注入 + 重试隔离。
+- 真实数据核对：KPI 28,110 / 5,000 / 11,401 / 56,708 / 717.6 万 / 246.5 万 / 1.43% / 226；16 区日电量排序 = 杨浦 39.2 万 → 崇明 139；负载率 普陀 3.91% / 长宁 3.56% / 徐汇 3.36%；郊区桩 9.58% / 电量 0.42%；投运年份极差 0.43pp（12.22–12.65%）；ac 数量 41.92% / 容量 2.32%、dc_480 6.5% / 24.7%；故障窗口桩侧 18.24–18.62%、网侧 16.78–17.02%、峰值 204,551 vs 基线均值 242,283、drop 15.57%；对账 配对 3,216,159 / 网侧 18,555,489 行；预测 WAPE 46.86% / MAE 9.98 / RMSE 30.47 / 基线 53.53% / 改善 6.68pp。
+- 供需：live 后端 4 位小数得分——潜在 39.7428 / 39.4067 / 39.405 / 39.3403 / 39.3398；闲置 98.2719 / 98.2426 / 98.0195 / 97.9013 / 97.7691；`06-supply-idle.png` 显示 `闲置分=100×(0.55·util+0.20·traffic+0.25·spare)`，`05-rank-linked.png` 为缩放保留下的普陀区联动。
 
-## 首轮 12 个失败项的定位
+### live 过程中发现并修复的问题
 
-**真实修复**：① 区划分时视图头部缺「分时」→ `viewSub` 补上；② mock 闲置榜前 5 因 `low_utilization`/`low_traffic` 同时饱和全部 100.0 → 给有桩网格加交通底噪 + 得分保留 2 位（潜在 62.53/62.47/61.95/61.35/61.14；闲置 99.29/99.26/99.22/99.07/99.01），前端 `fmtScore` 兼容 1–2 位；③ KPI 卡伪元素与地图图例 nowrap 造成 `scrollWidth` 溢出 → 消除。
+1. **`SupplyDemand` 短公式条硬编码**（真实产品问题）：`闲置分=100×(0.70·low_util+0.30·low_traffic)` 与后端新公式 `0.55/0.20/0.25 + spare_capacity_scale` 不一致（弹窗早已动态）。修复：短公式条改由 `/supply-demand/formula` 的 `weights` 动态生成（缺口=0.45/0.25/0.30；闲置=0.55/0.20/0.25），新增 2 条 E2E 断言校验权重。重建 `index-D7ZoZF49.js`（+ `index-BQreynE4.css`），lead 16:49:45 重新部署；旧的 `index-BItMG7zD.js`（2 位得分 + 旧公式条）已不再服务。
+2. **`fmtScore` 精度**：lead 改为最多 4 位小数去尾零；live 4 位得分不再并列；mock 2 位得分仍分别显示 62.53/62.47/61.95/61.35/61.14 与 99.29/99.26/99.22/99.07/99.01。
+3. **首次 live 截图陈旧**：第一次 live 运行（16:47 前启动）加载了旧 dist；已用全新浏览器上下文重跑（16:50–16:52），`screenshots/live/` 与 `tests/.artifacts/live/` 全部覆盖为新 dist + 真实数据。
 
-**测试假设修正（非产品缺陷）**：canvas 为 5 个（地图 2 层 + 3 图，chart 实例仍 4 个）；`geo.regions` 始终列出 16 区 → 改为断言自定义高亮描边；intraday 定义本身含公式/来源（正文没有字面 “96”）；回落原因被 api 层统一包装为「网络异常或接口不可达」；播放首帧采样被首次渲染阻塞 → 增加应用内 `playTrace` 在应用时刻打点；地图样例行点击坐标改走 `mapZoom→convertToPixel` 调试钩子。
+### 首轮 12 个失败项（已在 mock 阶段定位）
 
-## 真实数据联调（交接）
+真实修复：区划分时头部补「分时」；mock 闲置榜饱和并列 + 交通底噪；KPI/图例 nowrap 溢出。测试假设修正：canvas 数 5（地图 2 层 + 3 图；chart 实例 4）；`geo.regions` 恒列 16 区 → 断言自定义高亮描边；intraday 定义正文没有字面 “96”；回落原因被统一包装为「网络异常或接口不可达」；播放首帧采样阻塞 → 应用内 `playTrace`；地图点击坐标走 `mapToPixel` 调试钩子。
 
-数据表就绪后执行：
+## live 数据侧小注记（非前端问题，不改代码）
 
-```powershell
-cd F:\bd\frontend
-$env:DASH_URL='http://127.0.0.1:18000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
-# 产物：tests/.artifacts/live/report.json、screenshots/live/*.png
-```
+- `/quality.highlights[0]` 原文为“低估 15.6%”，`highlights[1]` 为“= 15.57%”；面板原样展示 API 字符串，详情弹窗两条均在。红/蓝 callout 核心数字 18.24–18.62%、16.78–17.02% 完整可见；较长 info 行在面板 2 行截断带 `title`，完整内容在「详情」弹窗。
+- 黄浦区街道数在 live 为 10；街道 intraday `scope` 为 `{type:'street', id:'S221', label:'小东门街道'}`；HBase 网格详情 status=ok。
 
-或使用本机反代（不改部署机静态目录）：`$env:API_UPSTREAM='http://127.0.0.1:18000'; $env:PORT='4180'; node dev/mock-api.mjs`，再 `DASH_URL=http://127.0.0.1:4180/ RUN_TAG=live node tests/e2e.mjs`。
+## 已知限制（保留）
 
-E2E 的数据相关期望已全部改为运行时从 API 取值（质量 18.24–18.62% / 16.78–17.02% / 15.57% 与对账行数、地图 vmax/零值/无定义、桩型 tooltip 占比、定义标题/公式/来源/note、预测 metrics/chips、回落计数等），mock 与真实后端均可直接跑。若真实数据出现下列情况，测试会如实报出（属数据/后端口径而非前端缺陷）：供需 Top5 得分在 1 位小数下并列；黄浦区街道数不等于 10；某区无桩（界面已有 0/无定义渲染）；HBase 不可用（界面显示 `unavailable`，已放宽为契约允许的三种状态）；个别接口超过 6s / 4000ms。
+1. headless 软件 Canvas 下 28k 点单帧 `setOption` ≈0.51–0.69s，未达任务书 `<100ms`；`visualMap` 需 `large:false`，未以 `large` 换速度；5k 播放帧预热后 ≈72ms、800ms 节奏稳定。未在目标拼接屏 GPU 上实测。
+2. ECharts 全量 chunk ≈1.04MB / gzip 343KB（本地打包，无 CDN）。
+3. 仅在 Chromium/Edge 验证（验收用 Playwright + 系统 Edge）；Firefox/Safari 未测。
+4. mock 仅为开发夹具（旧 idle 0.70/0.30 仅存在于 mock 夹具；界面短公式条与弹窗动态读取各自 `/formula`）；真实截图见 `screenshots/live/`。
 
-## 截图清单（mock，1920×1080 基准）
+## 截图
 
-`01-overview-1920x1080.png`、`01-overview-1366x768.png`、`01-overview-2560x1440.png`、`02-grid-detail.png`、`03-district-huangpu.png`、`04-street-drilldown.png`、`05-rank-linked.png`、`06-supply-idle.png`、`07-slot72-grid.png`、`08-slot73-district.png`、`09-playback.png`、`10-modal-supply-formula.png`、`11-modal-quality.png`、`12-fallback.png`、`13-error-states.png`、`live-data-not-ready.png`（真实 :18000，数据未就绪错误态）。
-
-## 未决 / 需 lead 侧完成
-
-- MySQL/HBase 表装载 → 真实数据 API 200 → 复跑 live E2E 并生成 `tests/.artifacts/live/report.json`、`screenshots/live/`（前端侧命令已就绪；截至 16:11 仍 503）。
-- 真实 `meta.definitions` 文案若与契约示例差异较大：弹窗仍原样展示后端文本；E2E 已按 API 动态断言，无需前端改动。
-- 真实大屏/常规 GPU 下的 28k 渲染耗时未实测；headless 数据见上。
+- mock：`frontend/screenshots/`：`01-overview-1920x1080.png`、`01-overview-1366x768.png`、`01-overview-2560x1440.png`、`02-grid-detail.png`、`03-district-huangpu.png`、`04-street-drilldown.png`、`05-rank-linked.png`、`06-supply-idle.png`、`07-slot72-grid.png`、`08-slot73-district.png`、`09-playback.png`、`10-modal-supply-formula.png`、`11-modal-quality.png`、`12-fallback.png`、`13-error-states.png`。
+- live：`frontend/screenshots/live/` 同上 15 张（真实后端 + 真实数据）；另有 `frontend/screenshots/live-data-not-ready.png`（数据未就绪错误态）。

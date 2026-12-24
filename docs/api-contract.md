@@ -412,20 +412,20 @@
 {
   "dt": "2026-09-07",
   "fault_window": {"start_slot": 69, "end_slot": 80, "start_time": "17:00", "end_time": "19:45", "label": "平台采集故障"},
-  "outage": {"pile_missing_min": 0.1568, "pile_missing_max": 0.1591, "power_missing_min": 0.156, "power_missing_max": 0.159,
-             "peak_drop_pct": 0.078, "peak_0907_kw": 0.0, "peak_baseline_kw": 0.0, "baseline_days": ["2026-09-01", "2026-09-04"]},
+  "outage": {"pile_missing_min": 0.1824, "pile_missing_max": 0.1862, "power_missing_min": 0.167805, "power_missing_max": 0.170153,
+             "peak_drop_pct": 0.155738, "peak_0907_kw": 204550.6, "peak_baseline_kw": 242283.425, "baseline_days": ["2026-09-01", "2026-09-02", "2026-09-03", "2026-09-04"]},
   "missing": [
     {"side": "vehicle", "label": "车侧", "rate": 0.0, "normal_rate": 0.0, "expected": 0, "observed": 0, "definition": "有效 grid_id 的 网格×时段 覆盖率：1 - 实际网格时段数/(28,110×96)"},
     {"side": "pile", "label": "桩侧", "rate": 0.0, "normal_rate": 0.0, "expected": 480000, "observed": 458400, "definition": "1 - 实际行数/(5,000×96)，09-07 含故障窗口"},
     {"side": "power", "label": "网侧", "rate": 0.0, "normal_rate": 0.0, "expected": 2698560, "observed": 2606433, "definition": "1 - 实际行数/(28,110×96)，09-07 含故障窗口"}
   ],
   "reconciliation": {
-    "load_vs_pile": {"checked_rows": 18555489, "matched_rows": 3200000, "median_abs_diff_kw": 0.0, "max_abs_diff_kw": 0.2, "mismatch_gt_1kw": 0},
+    "load_vs_pile": {"checked_rows": 18555489, "matched_rows": 3216159, "median_abs_diff_kw": 0.0, "max_abs_diff_kw": 0.0, "mismatch_gt_1kw": 0},
     "station_ge_charge": {"violations": 0, "checked_rows": 18555489},
     "night_pv": {"violations": 0, "definition": "22:00–06:00 pv_gen>0 的行数"}
   },
   "highlights": [
-    {"tone": "bad", "text": "slot 69–80 桩侧缺测 15.68%–15.91%，覆盖晚高峰；09-07 观测峰值较前几个工作日均值低估 7.8%"},
+    {"tone": "bad", "text": "slot 69–80 桩侧缺测 18.24%–18.62%、网侧缺测 16.78%–17.02%，覆盖晚高峰；09-07 观测峰值较前 4 个工作日均值低估 15.6%"},
     {"tone": "info", "text": "charge_load 为 15 分钟瞬时功率（kW）；日充电量 = Σ(charge_load)×0.25；与桩侧 Σ_p 对账中位差 0.000 kW"}
   ],
   "sources": ["cpw_ods.vehicle_15min", "cpw_ods.pile_15min", "cpw_ods.power_15min", "cpw_app.ads_data_quality"]

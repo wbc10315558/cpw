@@ -202,3 +202,20 @@ systemctl reboot   # 仅在维护窗口；本机无 HA，重启期间数据链�
 ```
 
 开机后自动启动顺序：MySQL（系统） → HDFS NameNode/DataNode → YARN → HBase ZK/Master/RS/REST → Hive Metastore/HS2 → Web。验证清单见 `docs/acceptance.md`。
+
+## 10. 全新机器克隆后的部署现状（2026-12-25 核对：未达到一键式）
+
+**结论：目前 git 仓库不是“克隆后运行一个脚本即可完整部署”的状态。** 仓库包含生产环境实际用过的安装步骤、配置文件与 systemd 单元，但它们是一次次手工按场景执行的脚本集合，且依赖若干未入库的输入。不能把当前服务器可运行当作全新机器可一键重现。
+
+已知阻断项：
+
+1. **没有总入口/顺序编排**：`ops/steps/` 混有探测、失败诊断、临时修复（如 10/15/20–24/30–38/41–44/56/58/71 等），没有 `install-all.sh`/`bootstrap.sh` 按依赖串起安装、初始化、数据装载、启动与验收。需手工按经验顺序执行，且未在干净虚机验证。
+2. **密钥文件不会生成**：`/etc/cpw/secrets.env`（`MYSQL_HIVE_PASSWORD`, `MYSQL_PIPE_PASSWORD`, `MYSQL_API_PASSWORD`）被 `07-install-mysql.sh`、`14-install-hive.sh`、`deploy-web.sh` 等直接 `source`，但仓库没有任何脚本创建该文件；本地 `ops/secrets/secrets.env` 也被 `.gitignore` 排除。新机器第一步即失败。
+3. **原始数据与运行时不入库**：3.4 GB 原始 CSV 不入库；`cpw/00-数据构造` 生成脚本在库中，但 `cpw/run_all.sh` 依赖未入库的 `cpw/runtime/python/bin/python3.10`（含 numpy/pandas/shapely）。`data-pipeline` 的多个 remote 脚本硬编码 `/data/src/cpw/runtime/python/bin/python3.10`；没有任何 tracked 脚本安装该运行时或其 Python 依赖。
+4. **软件下载脚本版本已过期且相互覆盖**：`05-download-components.sh` 下载 HBase 2.4.18 和未使用的 Tez；实际使用的是 `12-install-hbase-hadoop3.sh` 另行下载的 HBase 2.5.10-hadoop3；`08-extract-hive-tez-hbase.sh` 仍解压 2.4.18。没有统一版本清单/校验和/重试入口；Huawei 镜像可用性也未在干净网络复验。
+5. **预打包产物需手工生成/上传**：`install-systemd.sh` 需要先上传 `/data/src/cpw-systemd.tar.gz`；`deploy-web.sh` 需要先上传 `/data/src/backend.tar.gz`、`/data/src/frontend-dist.tar.gz`；`deploy_pkg.sh` 需要先手工打 `data-pipeline/pkg/pipeline.tar.gz`（README 给的是手工 tar 命令）。这些 tar 均被 `.gitignore` 忽略，没有一个发布脚本从仓库一键构建并上传全部产物。
+6. **硬编码环境**：本机名/地址假定 `bigdata`、`192.168.0.168`、`/data`、`/data/opt`、`/data/cpw`、Ubuntu 22.04 + apt；`ops/bd.py` 假定 SSH 别名 `bigdata` 与免密；`deploy-web.sh` 还硬编码公网/Tailscale 检查地址。换机器需先改这些或建立同名环境，没有参数化/预检脚本。
+7. **配置初始化依赖执行顺序且含手工修补**：Hadoop/Hive/HBase 的配置、HDFS 目录/格式化、MySQL 用户与 metastore schema、HBase 的 `-Dmapreduce.framework.name=local` ImportTsv、05c/05d/05e 的 Hive 3.1.3 COUNT 缺陷修正、服务层计数修正（`47/49/fix_street_energy`）等散落在步骤脚本与文档记录中；没有可重复的幂等“新机→验证通过”路径。
+8. **systemd 单元入库不等于自动安装全部服务**：`deploy/systemd/` 的单元存在，但 `install-systemd.sh` 只安装/启用 11 个 Hadoop/YARN/HBase/Hive 单元（且依赖 `/data/src/cpw-systemd.tar.gz` 和 `bd-env.sh`）；`cpw-web.service` 由 `deploy-web.sh` 另行安装，MySQL 由 apt 系统单元管理，Hive metastore schema 初始化不在该脚本中。
+
+若要达到真正的一键式，需要新增并实际在**干净虚机**验证一个 `deploy/bootstrap.sh`（加参数化 host/IP/密码）负责：预检→生成 secrets→统一下载/校验/安装 Java/MySQL/Hadoop/Hive/HBase→生成配置与目录/格式化→初始化 metastore/服务用户→安装并启用全部 systemd→准备/生成数据→按序跑 pipeline 并装载→构建上传 Web→健康/验收。当前仓库尚未提供这条路径，也未在干净机器验证。

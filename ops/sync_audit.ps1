@@ -1,5 +1,6 @@
 # Pull the server-side /var/log/bd-ops transcripts into ops/audit/remote.
-# Installed once as Windows Scheduled Task "CPW-BD-Audit-Mirror" (every 5 minutes).
+# Optional restore script: the delivery-time scheduled task "CPW-BD-Audit-Mirror"
+# was removed after delivery; re-register only if you want continuous mirroring.
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
 $remoteParent = Join-Path $root 'ops\audit\remote'

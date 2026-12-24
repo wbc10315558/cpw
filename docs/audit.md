@@ -22,13 +22,13 @@ ops/bd.py 本地网关
   ├─ ops/audit/raw/YYYYMMDD/HHMMSS-<id>-<op>.log   单次操作原文记录
   └─ put/get：记录本地/远程路径、字节数、文件数、sha256（不记录文件内容）
   ▼
-Windows 计划任务 CPW-BD-Audit-Mirror       每 5 分钟
+Windows 计划任务 CPW-BD-Audit-Mirror       交付期每 5 分钟（交付后已清理）
   └─ ops/sync_audit.ps1 → scp 服务器 /var/log/bd-ops → ops/audit/remote/bd-ops/
       运行结果追加 ops/audit/sync.log
 ```
 
-- **一次性设置**：已执行 `ops/steps/00-bootstrap-audit.sh` 安装服务端网关、`/etc/logrotate.d/bd-ops` 与 `/etc/cpw` 权限；已注册 Windows 计划任务。之后只要经 `ops/bd.py` 访问服务器，转存全自动。
-- **本地为主、服务端为副本**：`audit.jsonl` 与 `raw/` 由本地网关在每次调用结束时立即落盘，不依赖网络回传；服务端 `/var/log/bd-ops` 保留独立原件；计划任务负责持续镜像到本地，断网期间也不丢本地记录。
+- **一次性设置**：已执行 `ops/steps/00-bootstrap-audit.sh` 安装服务端网关、`/etc/logrotate.d/bd-ops` 与 `/etc/cpw` 权限；之后只要经 `ops/bd.py` 访问服务器，转存全自动。交付期间曾注册 Windows 计划任务做持续镜像；**该计划任务已于 2026-12-24 17:09 按用户要求清理**，仓库保留 `ops/sync_audit.ps1` 以便按需重建。
+- **本地为主、服务端为副本**：`audit.jsonl` 与 `raw/` 由本地网关在每次调用结束时立即落盘，不依赖网络回传；服务端 `/var/log/bd-ops` 保留独立原件；交付期计划任务负责持续镜像到本地，断网期间也不丢本地记录。任务清理后，可用 `python ops/bd.py sync-audit` 手工补齐服务端副本。
 - **适用操作**：`exec`（内联命令）、`execf`（脚本文件）、`put`/`get`（传输元数据与哈希）、`sync-audit`。`exec`/`execf` 全部经服务端 `bd-audit-run`；`put/get` 为 scp 传输，服务端网关无法记录文件字节，本地记录路径/大小/sha256。
 - **不记录**：通过其他通道（非 `ops/bd.py`）直接建立的 SSH/控制台操作、SCP 文件内容、二进制传输内容。交付期间所有正式环境操作均走网关；初始化前仅做过一次只读环境探测（未改动机器），其命令与结果见本节附录/对话记录。
 
@@ -52,17 +52,24 @@ Windows 计划任务 CPW-BD-Audit-Mirror       每 5 分钟
  "op":"exec","command":"#!/usr/bin/env bash\n...","argv":["ssh","bigdata","..."],"exit_code":0,"stdout":"...","stderr":"...","extra":{"label":"execf:06-install-hadoop.sh"}}
 ```
 
-## 3. 计划任务
+## 3. 计划任务（交付期启用，已清理）
 
-已注册（当前用户，每 5 分钟）：
+交付期间注册过当前用户计划任务 `CPW-BD-Audit-Mirror`（每 5 分钟，执行 `ops/sync_audit.ps1`）；交付结束后的清理动作：
 
 ```powershell
-schtasks /Query /TN "CPW-BD-Audit-Mirror" /V /FO LIST
-schtasks /Run   /TN "CPW-BD-Audit-Mirror"     # 立即拉取一次
-Get-Content F:\bd\ops\audit\sync.log -Tail 5
+schtasks /Delete /TN "CPW-BD-Audit-Mirror" /F
+# 已验证：schtasks /Query /TN "CPW-BD-Audit-Mirror" 返回“系统找不到指定的文件”，计划任务列表无 CPW/sync_audit 残留
 ```
 
-任务动作：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File F:\bd\ops\sync_audit.ps1`。脚本只做 `scp -r -q bigdata:/var/log/bd-ops F:\bd\ops\audit\remote` 并将 `mirror_rc`/文件数追加到 `sync.log`；不会向 `audit.jsonl` 写入额外噪声。若本机未登录或网络不可达，任务失败会在 `sync.log` 记录返回码；本地 `audit.jsonl`/`raw` 不受影响，恢复后手工执行 `schtasks /Run` 或 `python ops/bd.py sync-audit` 即可补齐服务端副本。
+历史记录：任务在 15:23–17:09 期间每 5 分钟运行，`ops/audit/sync.log` 最新记录为 16:53:06（`mirror_rc=0 files=616`）；`ops/audit/remote/bd-ops/` 保留 308 组服务端副本。任务清理后**不会再有后台 PowerShell/schtasks 运行**；`ops/bd.py` 本地落盘逻辑不受影响，服务端副本可随时手工 `python ops/bd.py sync-audit` 或 `schtasks /Run` 前先重建任务。
+
+如需恢复自动镜像（可选，交付后默认不再启用）：
+
+```powershell
+schtasks /Create /TN "CPW-BD-Audit-Mirror" /SC MINUTE /MO 5 /TR 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "F:\bd\ops\sync_audit.ps1"' /F
+```
+
+脚本只做 `scp -r -q bigdata:/var/log/bd-ops F:\bd\ops\audit\remote` 并将 `mirror_rc`/文件数追加到 `sync.log`；不会向 `audit.jsonl` 写入额外噪声。
 
 ## 4. 检查方式
 
@@ -95,9 +102,10 @@ Get-Content .\ops\audit\audit.jsonl | ForEach-Object { $e = $_ | ConvertFrom-Jso
 | 14:55:46 | 首次经网关执行并生成服务端 `.cmd/.log`；本地 `audit.jsonl` 同步开始 |
 | 15:23 | 注册 Windows 计划任务 `CPW-BD-Audit-Mirror`（每 5 分钟）并首次拉取 |
 | 交付前 | 全量 `sync-audit`，核对本地/服务端记录数与密钥扫描 |
+| 17:09 | 按用户要求删除 `CPW-BD-Audit-Mirror`；验证无相关计划任务残留；保留 `sync_audit.ps1` 作为可选重建脚本 |
 
 ## 7. 已知边界
 
-- 计划任务在本机用户未登录/关机期间不会运行；服务端记录仍在 `/var/log/bd-ops`，下次运行或手工 `python ops/bd.py sync-audit` 会补齐。真正“离开本机也自动”的异地归档不在本任务范围（本机为唯一工作区）。
+- 交付后已清理计划任务，不再有后台定时镜像；本地 `ops/audit/audit.jsonl`、`ops/audit/raw/` 与已同步的 `ops/audit/remote/bd-ops/` 保留。新增操作仍由 `ops/bd.py` 自动写入本地；服务端副本可用 `python ops/bd.py sync-audit` 手工补齐。真正“离开本机也自动”的异地归档不在本任务范围（本机为唯一工作区）。
 - 审计记录包含命令输出，可能含路径、表名、验收数字等运行信息；不含口令。审计日志不纳入 Git，避免随源码分发；工作区目录保留供检查。
 - 服务端 `bd-audit-run` 只覆盖经 SSH 送入的 `exec/execf` 流；若有人绕过网关直接登录服务器，其操作不在本方案内。当前仅 root 密钥持有者可登录；交付后建议改为堡垒机/强制命令（ForceCommand）以强制全量审计。

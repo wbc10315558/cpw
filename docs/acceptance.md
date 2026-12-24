@@ -14,7 +14,7 @@
 | 后端/API | 168 项单元测试通过；19 个业务路径 + OpenAPI/docs；真实 MySQL/HBase/状态文件联调 | §5、`docs/evidence/api-acceptance.json` |
 | 前端/大屏 | 三分辨率无滚动/等比缩放；28,110 点、区划聚合、96 帧播放、三级联动、口径浮层、容错；真实数据 E2E | §6、`docs/evidence/frontend-acceptance.json`、截图 |
 | 安全 | 仅私网/SSH 隧道访问；UFW 默认拒绝；公网 8000/8085 探测超时；无密钥入库 | §7 |
-| 审计 | 远程操作自动留痕（本地 + 服务器副本 + 5 分钟计划任务镜像）；日志密钥扫描 0 命中 | §8、`ops/audit/` |
+| 审计 | 远程操作自动留痕（本地 + 服务器副本；交付期 5 分钟计划任务镜像已清理）；日志密钥扫描 0 命中 | §8、`ops/audit/` |
 | 已知差异 | 任务书示例 7.8%/15.68–15.91、郊区口径、部分资产行数；按实测与生成数据如实记录 | §9 |
 | 未执行 | 未生成 PDF/录屏（用户明确指示）；未执行整机 reboot（已完成 systemd 全停→启动冷启动验证） | §9 |
 
@@ -204,7 +204,7 @@
 | 本地结构化索引 | `ops/audit/audit.jsonl`：388 条（369 成功、19 非零；非零均为已诊断并修复的安装/联调失败尝试，如 YARN shuffle、05g 配置、HBase ImportTsv YARN 冲突） |
 | 本地原文 | `ops/audit/raw/`：388 份单次操作全文（命令原文 + stdout/stderr + exit_code） |
 | 服务端副本 | `/var/log/bd-ops` 同步到 `ops/audit/remote/bd-ops/`：308 个 `.cmd` + 308 个 `.log`（服务端网关建立后的全部 exec；bootstrap 自身的本地记录在 raw） |
-| 自动镜像 | Windows 计划任务 `CPW-BD-Audit-Mirror` 每 5 分钟执行；`ops/audit/sync.log` 最新 `mirror_rc=0`；计划任务 `Last Result: 0`；最近文件数 600+ |
+| 交付期自动镜像 | Windows 计划任务 `CPW-BD-Audit-Mirror` 每 5 分钟执行；`ops/audit/sync.log` 最新 `mirror_rc=0`（16:53:06，files=616）；交付后 **17:09 已删除**，`schtasks /Query` 确认无残留；`sync_audit.ps1` 保留为可选重建脚本 |
 | 密钥扫描 | 对 `ops/audit/**` 及同步日志 1,006 个文件扫描 3 个 MySQL 口令明文：**0 命中**；`git ls-files` 无密钥/环境文件 |
 | 覆盖范围 | 所有正式环境操作（安装、配置、数据生成/上传、Hive/HBase/MySQL、前端/后端部署、验证、安全加固）均经 `python ops/bd.py` 执行；SCP 传输记录路径/字节数/sha256，不记录内容；初始化前只读探测未改动机器 |
 

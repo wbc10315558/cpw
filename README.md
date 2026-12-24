@@ -17,7 +17,7 @@
 | 演示录屏（5 分钟） | **按用户要求不录制**；交互说明与可复现验收脚本见 `docs/acceptance.md`、`frontend/tests/` | 未生成视频 |
 | 分工说明 | `docs/team.md`（实际交付角色与文件归属；课程签名栏保留） | 已提供 |
 | 源码仓库 | 本目录 `git` 仓库；`.gitignore` 排除密钥/大数据/依赖/审计原文 | 见 `git log` |
-| 运维与审计 | `docs/operations.md`、`docs/audit.md`、`ops/`、`deploy/`、`ops/audit/` 本地记录 | 审计网关 + 定时镜像已启用 |
+| 运维与审计 | `docs/operations.md`、`docs/audit.md`、`ops/`、`deploy/`、`ops/audit/` 本地记录 | 审计网关自动落盘；交付期定时镜像已清理（脚本保留） |
 
 > 用户明确“只关注代码和文档，不需要 PDF/图片等仅提高观赏性的操作”，因此 D4 以设计/口径 Markdown 交付，D5 不生成录屏；可运行系统、源码、文档与实测证据齐全。
 
@@ -121,7 +121,7 @@ npm run dev          # 本地开发，/api 代理到 http://127.0.0.1:18000（SS
 
 ## 7. 审计与可追溯
 
-- 所有远程操作经 `ops/bd.py` 自动落盘：`ops/audit/audit.jsonl`、`ops/audit/raw/`；服务器 `/var/log/bd-ops` 独立副本；Windows 计划任务 `CPW-BD-Audit-Mirror` 每 5 分钟拉取到 `ops/audit/remote/`。详见 `docs/audit.md`。
+- 所有远程操作经 `ops/bd.py` 自动落盘：`ops/audit/audit.jsonl`、`ops/audit/raw/`；服务器 `/var/log/bd-ops` 独立副本；交付期 Windows 计划任务 `CPW-BD-Audit-Mirror` 每 5 分钟拉取到 `ops/audit/remote/`，**已在交付后清理**（`sync_audit.ps1` 保留以便按需重建）。详见 `docs/audit.md`。
 - 每个页面数字可按 `ads_*` → Hive `dws_*`/`dwd_*` → `cpw_ods` → `/cpw/ods/dt=...` 倒查；每个口径浮层包含来源表名。
 - 旧版参考截图仅作为任务书输入保存在 `cpw/02-大屏任务书/图/`，不参与运行时。
 

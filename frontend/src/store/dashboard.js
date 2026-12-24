@@ -22,6 +22,8 @@ export const S = reactive({
   mapData: null, mapSeq: 0, mapStatus: 'idle', mapError: null, mapRequestSeq: 0, mapResetSeq: 0,
   playing: false, playWaiting: false, playToken: 0, playError: null,
   focusGrid: null, focusDistrict: null, focusStreet: null,
+  // Set only by a supply-demand row click: asks the map to center/zoom on this grid and highlight it.
+  mapLocate: null,
   detail: { type: null, id: null, status: 'idle', data: null, error: null },
   modal: { open: false, kind: null, key: null, kpi: null },
   tip: { show: false, x: 0, y: 0, title: '', rows: [] },
@@ -275,7 +277,7 @@ export function retryMap() {
   S.mapStatus = 'idle'; S.mapError = null;
   requestMap();
 }
-export function resetMapZoom() { S.mapResetSeq++; }
+export function resetMapZoom() { S.mapLocate = null; S.mapResetSeq++; }
 
 // ---------------------------------------------------------------------------
 // selection & linkage
@@ -303,6 +305,7 @@ export function retryDetail() {
 
 export function selectDistrict(name) {
   if (!name) return;
+  S.mapLocate = null;
   S.focusGrid = null; S.focusStreet = null; S.focusDistrict = name; S.topFilter = name;
   ensureStreetTop();
   ensureIntraday('district', name);
@@ -310,6 +313,7 @@ export function selectDistrict(name) {
 }
 export function selectStreet(row) {
   if (!row) return;
+  S.mapLocate = null;
   S.focusGrid = null;
   S.focusStreet = { street_code: row.street_code, street: row.street, xzq_name: row.xzq_name };
   S.focusDistrict = row.xzq_name;
@@ -319,6 +323,7 @@ export function selectStreet(row) {
 }
 export function selectGrid(id) {
   if (!id) return;
+  S.mapLocate = null;
   S.focusGrid = id; S.focusDistrict = null; S.focusStreet = null; S.topFilter = null;
   loadDetail('grid', id);
   ensureStreetTop();
@@ -328,7 +333,12 @@ export function selectSupplyGrid(row) {
   if (!row || !row.grid_id) return;
   pause();
   S.focusGrid = row.grid_id; S.focusDistrict = null; S.focusStreet = null; S.topFilter = null;
+  // Keep the grid id, coordinates and a monotonically increasing token so SpaceMap
+  // can center/zoom even when the daily map data is already loaded (no mapSeq change).
+  S.mapLocate = { grid_id: row.grid_id, lon: Number(row.lon) || 0, lat: Number(row.lat) || 0, seq: ((S.mapLocate && S.mapLocate.seq) || 0) + 1 };
   S.slot = 0; S.mapMode = 'grid';
+  // energy is defined for all 28,110 grids, including the no-pile potential candidates.
+  S.dailyMetric = 'energy';
   const metric = S.dailyMetric;
   const ok = S.mapData && S.mapData.mode === 'grid' && S.mapData.slot === 0 && S.mapData.metricKey === metric && S.mapData.dt === S.date;
   if (!ok) requestMap();
@@ -338,6 +348,7 @@ export function selectSupplyGrid(row) {
 }
 export function clearFocus() {
   detailSeq++;
+  S.mapLocate = null;
   S.focusGrid = null; S.focusDistrict = null; S.focusStreet = null; S.topFilter = null;
   S.detail = { type: null, id: null, status: 'idle', data: null, error: null };
   ensureStreetTop();
@@ -346,6 +357,7 @@ export function clearFocus() {
 export function backToDistrict() {
   if (!S.focusStreet) return;
   const d = S.focusStreet.xzq_name;
+  S.mapLocate = null;
   S.focusStreet = null;
   S.focusDistrict = d;
   ensureIntraday('district', d);

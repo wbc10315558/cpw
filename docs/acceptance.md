@@ -308,3 +308,10 @@ Get-Content ops/audit/sync.log -Tail 5
 - **故障窗口显示条件修正（2026-12-25）**：仅 09-07 显示；其它 6 天时间轴不渲染 `.fault` 红带与 `[data-testid="fault-chip"]`「故障窗口」标签，`IntradayChart` 不设置 `markArea`。日内曲线改为**按当日各 slot 的 `is_fault_window` 真实标记**决定是否绘制阴影与窗口起止（`d.fault_window` 仅作为辅助配置）；如果浏览器 `sessionStorage` 仍缓存旧响应（非故障日也带 `fault_window` 对象，但 slots 全 false），新前端仍不会绘制。后端 `/trends/intraday` 在非故障日 `fault_window=null` 且全部 `is_fault_window=false`；09-07 仍为 69–80 窗口、12 个 slot 为 true。Date-switch 测试逐日断言（7 项，并实际读取 ECharts `series[0].markArea`）全部通过；另用注入旧缓存的 Playwright 检查验证：`fault_window` 非空但 faultSlots=0 → `markArea=false`、`faultChip=false`。见截图 `frontend/screenshots/live/date-2026-09-05.png`（无故障字样/红带）、`_stale-cache-0905.png` 与默认 09-07（保留）。
 - **明确固定项**：桩型结构/供给侧结构是全量静态结构；数据质量为 09-07 故障日诊断（09-04 正常日对照）；负荷预测仅 09-07 的 96 时段（480,000 行）。没有为其他日期伪造预测/质量值。
 - **Hive 7 天说明**：Hive 侧保留 ODS/DWD 全 7 天事实与 DWS 城市/区/街道 7 天汇总；网格×时段 7 天层由上述 map-only 提取 + pandas 生成后进入 ADS/MySQL，Hive 只保留原始 09-07 `dws_grid_15min`（480,000 行）。
+
+## 12. 2026-12-25 增量：供需匹配行点击定位地图
+
+- **此前缺口**：供需行有 `@click`，旧实现仅切换 `slot=0/mapMode=grid`、加载详情并高亮行；没有让地图中心/缩放移动到目标网格，也没有地图上的目标标记，所以用户感觉“找不到行定位地图”。现已在 `store/dashboard.js` 新增 `mapLocate{grid_id,lon,lat,seq}`，在 `SpaceMap.vue` 中实现定位。
+- **点击后行为**：① 切回网格散点、`slot=0`、日充电量 `energy` 指标（保证无桩候选也包含在 28,110 个点中）；② `geo.center=[lon,lat]`、`geo.zoom=8`（在 `scaleLimit.max=8` 内）；③ 第二个散点系列「定位网格」在目标坐标绘制金色光环；④ 打开 `/grids/{id}` 详情浮层；⑤ 供需行显示 `.is-selected` 选中态。目标点 `convertToPixel` 落在图表的 `layoutCenter`（横向 39.5%、纵向 51%）。
+- **边界**：从区划模式或分时状态点击供需行，会切回网格快照并重新放大定位（修复了切换模式后 geo 组件被旧 series 合并覆盖的问题）；点击「复位视图」清除定位并恢复全市视图；切换日期后选中网格/定位保持并按新日期重新加载详情；点击地图散点仍可打开详情但不强制重置全景视角（仅行点击触发 center/zoom）；快照 slot0 下被点选的散点也会显示光环，分时状态不显示光环。
+- **实测**：新增 `frontend/tests/supply-locate.mjs`，真实后端 **12 passed / 0 failed**：潜在需求行 135_166（无桩）与设施闲置行 155_102（有桩，且先切换到区划模式再点击）均验证：详情浮层、选中行、切回 grid/slot0/energy、geo center 等于目标经纬度、zoom=8、定位系列恰有 1 个目标点、目标投影在图内中心；无 console error/warning。证据 `docs/evidence/frontend-supply-locate.json`，截图 `frontend/screenshots/live/supply-locate-135_166.png`、`supply-locate-155_102.png`。完整 live E2E 复跑 **126/0**（E2E 的散点系列断言更新为允许多个 scatter 系列：主散点 + 定位光环），日期切换仍 **33/0**。

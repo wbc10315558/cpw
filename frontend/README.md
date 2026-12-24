@@ -156,3 +156,10 @@ $env:DASH_URL='http://127.0.0.1:18000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
 - 新增 `tests/date-switch.mjs`（真实后端）：7 个日期逐一切换，断言 KPI/16 区/10 街道/96 点/28,110 地图/供需双榜全部与 `dt` 一致、7 个日电量各不相同、历史日 09-05 与 09-07 的 slot72 地图均加载、回快照恢复、无 console error/warning；实测 **33 passed / 0 failed**（`tests/.artifacts/live/date-switch.json`，截图 `screenshots/live/date-*.png`）。原有完整 live E2E 复跑仍 **126/0**，后端单测 168 passed。
 - **故障窗口条件显示**：仅 `2026-09-07` 在时间轴显示红带与「故障窗口 slot 69–80」标签、日内曲线绘制故障窗口阴影；其它 6 天不显示故障带/文字，曲线不设 `markArea`。实现见 `TimelineBar.vue` 的 `isFaultDate`（优先取 `/trends/daily.is_fault_day`）与 `IntradayChart.vue`：**按当日 `slots.filter(is_fault_window)` 的真实标记决定是否绘制阴影及窗口起止**；即使 `sessionStorage` 旧缓存响应仍带 `fault_window` 配置，只要当日所有 slot=false 就不绘制。后端非故障日 `fault_window=null`。日期切换测试逐日断言 7 项（含实际 ECharts `markArea` 检查）通过；注入旧缓存的检查也通过。
 - 当前 dist（2026-12-25 日内曲线真实标记修正后部署）：`index.html` 900B `4f7a60a9…`；`assets/index-D1vHTxms.js` 213,546B `13a1dcc6…`；`assets/index-Dv7zUHB2.css` 59,665B `6134f4ab…`；`vue-CeSP78cX.js`/`echarts-BZGC1G0S.js` 未变。
+
+## 11. 2026-12-25 增量：供需匹配行定位地图
+
+- `selectSupplyGrid(row)` 现在写入 `S.mapLocate = {grid_id, lon, lat, seq}`（递增 token），并切回 `mapMode='grid'`、`slot=0`、`dailyMetric='energy'`；`SpaceMap.vue` 通过 `applyLocate()` 设置 `geo.center=[lon,lat]`、`geo.zoom=8`，并通过第二个散点系列「定位网格」绘制金色光环；详情浮层与行选中态同步出现。行点击是唯一强制 center/zoom 的入口；地图散点点击只打开详情（快照 slot0 下也绘制光环），不改变用户当前视角。
+- 关键修复：从区划模式切回网格时，`focusGrid`/`mapLocate` 的 watch 可能早于 `fullOption` 重建，仅合并 series 会把区划 map 系列替换成散点但缺少 `geo/visualMap`，导致地图空白。现在 `refreshFocusOverlay` 只在 `geo` 与 `visualMap` 已存在时合并 series，`applyLocate` 只在 `geo` 存在后合并 center/zoom；整图重建后的定位用 `nextTick` 延后应用，`resetMapZoom()` 清除 `mapLocate`。
+- 新增 `tests/supply-locate.mjs`（真实后端）验证潜在需求行 135_166 与设施闲置行 155_102（从区划模式点击）共 **12 passed / 0 failed**；E2E 的 `seriesTypes.join()==='scatter'` 断言改为允许主散点+定位光环两个 scatter 系列；完整 live E2E **126/0**、日期切换 **33/0**。
+- 当前 dist（2026-12-25 定位功能部署）：`index.html` 900B `1b8b2d01…`；`assets/index-BTCoQTQm.js` 215,354B `09a1620c…`；`assets/index-C9gwGWgM.css` 59,665B `cddc6dc9…`；`vue-CeSP78cX.js`/`echarts-BZGC1G0S.js` 未变。

@@ -1,0 +1,68 @@
+{
+ "when": "2026-12-24T18:21:07.796Z",
+ "url": "http://127.0.0.1:18000/",
+ "passed": 12,
+ "failed": 0,
+ "results": [
+  {
+   "name": "potential row click opens grid detail overlay",
+   "pass": true,
+   "detail": "{\"detailId\":\"135_166\",\"detailStatus\":\"ready\",\"visible\":true}"
+  },
+  {
+   "name": "row is marked selected",
+   "pass": true,
+   "detail": "[\"135_166\"]"
+  },
+  {
+   "name": "map switched to grid/slot0/energy snapshot",
+   "pass": true,
+   "detail": "{\"mode\":\"grid\",\"slot\":0,\"metric\":\"energy\",\"points\":28110}"
+  },
+  {
+   "name": "map geo center/zoom = selected grid / zoom 8",
+   "pass": true,
+   "detail": "{\"center\":[121.568876,31.116471],\"zoom\":8,\"target\":[121.568876,31.116471]}"
+  },
+  {
+   "name": "map highlight ring series has exactly the target",
+   "pass": true,
+   "detail": "[[121.56888,31.11647,\"135_166\"]]"
+  },
+  {
+   "name": "target projects to the map center (inside chart)",
+   "pass": true,
+   "detail": "{\"pixel\":[425.8099999999977,348.8399999999965],\"size\":[1078,684]}"
+  },
+  {
+   "name": "idle row (from district mode) opens detail",
+   "pass": true,
+   "detail": "{\"detailId\":\"155_102\",\"detailStatus\":\"ready\"}"
+  },
+  {
+   "name": "idle row switches district→grid/slot0/energy",
+   "pass": true,
+   "detail": "{\"mode\":\"grid\",\"slot\":0,\"metric\":\"energy\",\"points\":28110}"
+  },
+  {
+   "name": "idle row re-centers map on 155_102 at zoom 8",
+   "pass": true,
+   "detail": "{\"center\":[121.67398,31.40587],\"zoom\":8,\"target\":[121.67398,31.40587]}"
+  },
+  {
+   "name": "idle highlight ring has exactly 155_102",
+   "pass": true,
+   "detail": "[[121.67398,31.40587,\"155_102\"]]"
+  },
+  {
+   "name": "idle target projects to the map center (inside chart)",
+   "pass": true,
+   "detail": "{\"pixel\":[425.8099999999977,348.8399999999965],\"size\":[1078,684]}"
+  },
+  {
+   "name": "no console errors/warnings during locate flow",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

@@ -200,7 +200,7 @@ for (const [w, h, name] of [[1920, 1080, '01-overview-1920x1080.png'], [1366, 76
 const { ctx, page, bag } = await newPage({ width: 1920, height: 1080 });
 await waitAll(page);
 let st = await ms(page);
-check('initial: grid scatter on 28,110 points, snapshot slot 0', st.mode === 'grid' && st.points === 28110 && st.seriesTypes.join() === 'scatter' && st.stats.colored === 28110 && st.stats.universe === 28110, JSON.stringify({ points: st.points, stats: st.stats }));
+check('initial: grid scatter on 28,110 points, snapshot slot 0', st.mode === 'grid' && st.points === 28110 && st.seriesTypes.every((t) => t === 'scatter') && st.stats.colored === 28110 && st.stats.universe === 28110, JSON.stringify({ points: st.points, stats: st.stats }));
 check('initial: legend has 5 ticks + p99 vmax note', (await page.locator('[data-testid="map-legend"] .ml-ticks span').count()) === 5 && (await page.locator('[data-testid="map-legend"]').innerText()).includes('p99'), 'ticks=' + await page.locator('[data-testid="map-legend"] .ml-ticks span').count());
 check('initial: metric tabs 5 daily and 4 intraday series incl. markArea', (await page.locator('.mt-seg [data-testid^="map-metric-"]').count()) === 5 && st.intradaySeries.some((s) => s.markArea) && st.weeklyBars === 7, JSON.stringify(st.intradaySeries));
 check('initial: supply top5 scores distinct, potential = no-pile', await page.evaluate(() => { const S = window.__CPW_DEBUG__.state; const it = S.supplyDemand.potential.data.items; return it.length === 5 && new Set(it.map((x) => x.score)).size === 5 && it.every((x) => x.pile_cnt === 0); }), '');
@@ -323,7 +323,7 @@ await page.waitForTimeout(500);
 await wheelZoom(page, 3);
 st = await ms(page);
 const gz = st.zoom, gc = st.center;
-check('grid mode after district switch: 28,110 scatter, roam state', st.points === 28110 && st.seriesTypes.join() === 'scatter' && gz > 1.03, `zoom=${gz}`);
+check('grid mode after district switch: 28,110 scatter, roam state', st.points === 28110 && st.seriesTypes.every((t) => t === 'scatter') && gz > 1.03, `zoom=${gz}`);
 await page.locator('[data-testid="rank-row-普陀区"]').click();
 await page.waitForFunction(() => { const S = window.__CPW_DEBUG__.state; return S.focusDistrict === '普陀区' && S.detail.type === 'district' && S.detail.status === 'ready' && S.intradayKey === 'district|普陀区' && S.intradayCache[S.intradayKey]?.status === 'ready'; }, null, { timeout: 8000 });
 await page.waitForTimeout(650);
@@ -421,7 +421,7 @@ await page.waitForTimeout(350);
 await page.locator('[data-testid="reset-snapshot"]').click();
 await waitSlot(page, 0);
 st = await ms(page);
-check('回到快照: slot 0, 28,110 points, daily metric restored, cursor cleared', st.slot === 0 && st.points === 28110 && st.metricKey === 'energy' && st.seriesTypes.join() === 'scatter' && st.intradayCursor === null && (await page.locator('[data-testid="current-slot"]').innerText()).includes('全天快照') && (await page.locator('.mt-seg [data-testid^="map-metric-"]').count()) === 5, `slot=${st.slot}, metric=${st.metricKey}, cursor=${st.intradayCursor}`);
+check('回到快照: slot 0, 28,110 points, daily metric restored, cursor cleared', st.slot === 0 && st.points === 28110 && st.metricKey === 'energy' && st.seriesTypes.every((t) => t === 'scatter') && st.intradayCursor === null && (await page.locator('[data-testid="current-slot"]').innerText()).includes('全天快照') && (await page.locator('.mt-seg [data-testid^="map-metric-"]').count()) === 5, `slot=${st.slot}, metric=${st.metricKey}, cursor=${st.intradayCursor}`);
 check('回到快照: intraday cursor markLine removed', st.intradayCursor === null, String(st.intradayCursor));
 
 // --- B8. playback: advances one-by-one only when frames are ready ----------

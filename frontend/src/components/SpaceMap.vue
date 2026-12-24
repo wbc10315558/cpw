@@ -15,6 +15,7 @@ echarts.registerMap('shanghai', shanghaiGeo);
 const chartEl = ref(null);
 let chart = null;
 let appliedMode = null;
+let lastLocateSeq = 0;
 let ro = null;
 let tipCtx = { metric: null, mode: 'grid', format: 'energy', unit: '', label: '' };
 const optionMs = ref(null);
@@ -149,6 +150,24 @@ function scatterSeries(data) {
   };
 }
 
+// A bright ring on the selected grid. Empty when there is no visible selection
+// in slot 0; kept as series #2 in both full and merge options so stale rings are cleared.
+function locateSeries(data) {
+  const empty = { name: '定位网格', type: 'scatter', coordinateSystem: 'geo', geoIndex: 0, silent: true, data: [], z: 12, tooltip: { show: false }, emphasis: { disabled: true } };
+  if (!S.focusGrid || S.slot !== 0) return empty;
+  const f = S.focusGrid;
+  const pt = (data.points || []).find((p) => p[4] === f);
+  let xy = pt ? [pt[0], pt[1]] : null;
+  if (!xy && S.mapLocate && S.mapLocate.grid_id === f) xy = [S.mapLocate.lon, S.mapLocate.lat];
+  if (!xy) return empty;
+  return {
+    ...empty,
+    data: [[xy[0], xy[1], f]],
+    symbol: 'circle', symbolSize: 20,
+    itemStyle: { color: 'rgba(255,214,140,0.18)', borderColor: '#ffd27a', borderWidth: 2.4, shadowColor: 'rgba(255,180,84,0.95)', shadowBlur: 18 },
+  };
+}
+
 function districtSeries(data, focus, full = false) {
   const items = data.items || [];
   return {
@@ -191,7 +210,7 @@ function fullOption(data, mode, focus) {
         show: false, type: 'continuous', min: 0, max: 1, dimension: 2, seriesIndex: 0,
         inRange: { color: PALETTE }, calculable: false, hoverLink: false,
       },
-      series: [scatterSeries(data)],
+      series: [scatterSeries(data), locateSeries(data)],
     };
   }
   // District choropleth: the map series owns its own geo coordinate system (no separate
@@ -212,6 +231,7 @@ function draw() {
   const focus = S.focusDistrict;
   setTipCtx(raw);
   const t0 = performance.now();
+  const modeChanged = mode !== appliedMode;
   try {
     if (mode !== appliedMode) {
       chart.setOption(fullOption(raw, mode, focus), { notMerge: true, lazyUpdate: false });
@@ -219,7 +239,7 @@ function draw() {
     } else {
       // Same geo mode: merge ONLY the series (no geo/visualMap) → user zoom/pan state is preserved.
       if (mode === 'grid') {
-        chart.setOption({ series: [scatterSeries(raw)] }, { notMerge: false, lazyUpdate: false });
+        chart.setOption({ series: [scatterSeries(raw), locateSeries(raw)] }, { notMerge: false, lazyUpdate: false });
       } else {
         chart.setOption({ series: [districtSeriesMerge(raw, focus)] }, { notMerge: false, lazyUpdate: false });
       }
@@ -230,6 +250,15 @@ function draw() {
     if (S.timings.mapReadyAt == null) {
       S.timings.mapReadyAt = typeof performance !== 'undefined' ? performance.now() : null;
       performance.mark && performance.mark('cpw-map-first-frame');
+    }
+    // Re-apply the locate after a full rebuild (mode switch) even if a watcher applied it just before
+    // this draw: fullOption resets geo.zoom to 1, and only the post-draw apply will stick.
+    if (S.mapLocate && (modeChanged || S.mapLocate.seq !== lastLocateSeq) && S.mapMode === 'grid' && S.slot === 0 && mapReady.value) {
+      // Do not issue a second setOption in the same tick as a notMerge fullOption rebuild:
+      // let ECharts finish creating the geo component first, then merge center/zoom.
+      nextTick(() => {
+        if (S.mapLocate && S.mapMode === 'grid' && S.slot === 0 && mapReady.value) applyLocate();
+      });
     }
   } catch (e) {
     // Never let a chart error blank the dashboard.
@@ -265,6 +294,32 @@ function applyHighlight() {
     } else {
       chart.setOption({ series: [districtSeriesMerge(toRaw(S.mapData), focus)] }, { notMerge: false });
     }
+  } catch (e) { /* non-fatal */ }
+}
+
+// Center/zoom the geo view on the grid requested by a supply-demand row click.
+// Only geo.center/zoom are sent (no layout props), so existing roam handling keeps working.
+function applyLocate() {
+  const loc = S.mapLocate;
+  if (!chart || !loc || S.mapMode !== 'grid' || S.slot !== 0 || !mapReady.value) return;
+  const lon = Number(loc.lon), lat = Number(loc.lat);
+  if (!Number.isFinite(lon) || !Number.isFinite(lat) || (lon === 0 && lat === 0)) { lastLocateSeq = loc.seq; return; }
+  try {
+    // Only merge center/zoom once the grid option (geo + visualMap) has actually been applied.
+    if (!(chart.getOption().geo || []).length) return;
+    chart.setOption({ geo: { center: [lon, lat], zoom: 8 } }, { notMerge: false, lazyUpdate: false });
+    lastLocateSeq = loc.seq;
+  } catch (e) { /* non-fatal: map remains usable */ }
+}
+
+function refreshFocusOverlay() {
+  if (!chart || !S.mapData || !mapReady.value || S.mapMode !== 'grid') return;
+  try {
+    // Never merge scatter-only series over a district(map-series) option: without geo/visualMap
+    // the points would have no coordinate system. Let draw() do the notMerge full rebuild first.
+    const opt = chart.getOption();
+    if (!(opt.geo || []).length || !(opt.visualMap || []).length) return;
+    chart.setOption({ series: [scatterSeries(toRaw(S.mapData)), locateSeries(toRaw(S.mapData))] }, { notMerge: false, lazyUpdate: false });
   } catch (e) { /* non-fatal */ }
 }
 
@@ -304,6 +359,14 @@ watch(() => S.mapSeq, () => { nextTick(draw); }, { flush: 'post' });
 watch(() => S.mapMode, () => { nextTick(draw); }, { flush: 'post' });
 watch(() => S.mapResetSeq, () => { appliedMode = null; nextTick(() => { if (mapReady.value) draw(); else resetView(); }); }, { flush: 'post' });
 watch(() => S.focusDistrict, () => { nextTick(applyHighlight); }, { flush: 'post' });
+watch(() => S.focusGrid, () => { nextTick(refreshFocusOverlay); }, { flush: 'post' });
+watch(() => (S.mapLocate && S.mapLocate.seq) || 0, () => {
+  nextTick(() => {
+    if (!S.mapLocate) return;
+    if (mapReady.value && S.mapMode === 'grid' && S.slot === 0) { refreshFocusOverlay(); applyLocate(); }
+    else if (!mapReady.value && S.mapMode === 'grid' && S.slot === 0) { /* requestMap will draw then applyLocate */ }
+  });
+}, { flush: 'post' });
 
 onBeforeUnmount(() => {
   if (ro) { ro.disconnect(); ro = null; }

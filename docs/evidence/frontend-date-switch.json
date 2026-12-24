@@ -1,5 +1,5 @@
 {
- "when": "2026-12-24T17:49:55.535Z",
+ "when": "2026-12-24T17:55:56.465Z",
  "url": "http://127.0.0.1:18000/",
  "passed": 33,
  "failed": 0,
@@ -40,7 +40,7 @@
   {
    "name": "2026-09-01: fault window only on 09-07",
    "pass": true,
-   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0}"
+   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0,\"intraMarkArea\":false}"
   },
   {
    "name": "2026-09-02: selector/value",
@@ -60,7 +60,7 @@
   {
    "name": "2026-09-02: fault window only on 09-07",
    "pass": true,
-   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0}"
+   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0,\"intraMarkArea\":false}"
   },
   {
    "name": "2026-09-03: selector/value",
@@ -80,7 +80,7 @@
   {
    "name": "2026-09-03: fault window only on 09-07",
    "pass": true,
-   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0}"
+   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0,\"intraMarkArea\":false}"
   },
   {
    "name": "2026-09-04: selector/value",
@@ -100,7 +100,7 @@
   {
    "name": "2026-09-04: fault window only on 09-07",
    "pass": true,
-   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0}"
+   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0,\"intraMarkArea\":false}"
   },
   {
    "name": "2026-09-05: selector/value",
@@ -120,7 +120,7 @@
   {
    "name": "2026-09-05: fault window only on 09-07",
    "pass": true,
-   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0}"
+   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0,\"intraMarkArea\":false}"
   },
   {
    "name": "2026-09-06: selector/value",
@@ -140,7 +140,7 @@
   {
    "name": "2026-09-06: fault window only on 09-07",
    "pass": true,
-   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0}"
+   "detail": "{\"faultChip\":false,\"timelineHasFault\":false,\"intraFaultWindow\":null,\"intraFaultSlots\":0,\"intraMarkArea\":false}"
   },
   {
    "name": "2026-09-07: selector/value",
@@ -160,7 +160,7 @@
   {
    "name": "2026-09-07: fault window only on 09-07",
    "pass": true,
-   "detail": "{\"faultChip\":true,\"timelineHasFault\":true,\"intraFaultWindow\":{\"start_slot\":69,\"end_slot\":80,\"start_time\":\"17:00\",\"end_time\":\"19:45\"},\"intraFaultSlots\":12}"
+   "detail": "{\"faultChip\":true,\"timelineHasFault\":true,\"intraFaultWindow\":{\"start_slot\":69,\"end_slot\":80,\"start_time\":\"17:00\",\"end_time\":\"19:45\"},\"intraFaultSlots\":12,\"intraMarkArea\":true}"
   },
   {
    "name": "7 distinct daily energies",

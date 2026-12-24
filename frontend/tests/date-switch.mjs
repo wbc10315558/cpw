@@ -34,6 +34,7 @@ const store = () => page.evaluate(() => {
     timelineText: document.querySelector('[data-testid="timeline"]')?.innerText || '',
     intraFaultWindow: intra?.data?.fault_window ?? null,
     intraFaultSlots: (intra?.data?.slots || []).filter((x) => x.is_fault_window).length,
+    intraMarkArea: !!window.__CPW_DEBUG__.charts?.intraday?.getOption()?.series?.[0]?.markArea,
     slot: S.slot, playTrace: S.timings.mapFrames };
 });
 const waitDate = (dt) => page.waitForFunction((d) => {
@@ -41,9 +42,13 @@ const waitDate = (dt) => page.waitForFunction((d) => {
   const rank = S.rankingCache[S.rankingMetric];
   const street = S.streetTopCache[`${S.streetMetric}|${S.topFilter || ''}`];
   const intra = S.intradayCache[S.intradayKey];
+  const chart = window.__CPW_DEBUG__.charts?.intraday;
+  const markArea = !!chart?.getOption()?.series?.[0]?.markArea;
+  const hasFaultSlots = (intra?.data?.slots || []).some((x) => x.is_fault_window);
   return S.date === d && S.kpis.data?.dt === d && rank?.data?.items?.length === 16 && street?.data?.items?.length === 10 && intra?.data?.slots?.length === 96
     && S.mapData?.dt === d && S.mapData?.slot === 0 && S.mapData?.points?.length === 28110
-    && S.supplyDemand.potential.data?.dt === d && S.supplyDemand.idle.data?.dt === d;
+    && S.supplyDemand.potential.data?.dt === d && S.supplyDemand.idle.data?.dt === d
+    && (hasFaultSlots ? markArea : !markArea);
 }, dt, { timeout: 30000 });
 const shots = path.resolve('screenshots/live');
 fs.mkdirSync(shots, { recursive: true });
@@ -65,9 +70,9 @@ for (const dt of dates) {
   check(`${dt}: topbar data time matches`, String(dow.top).includes(dt), dow.top);
   const isFaultDay = dt === '2026-09-07';
   check(`${dt}: fault window only on 09-07`, isFaultDay
-    ? (s.faultChip && s.timelineText.includes('故障窗口') && s.intraFaultWindow && s.intraFaultSlots === 12)
-    : (!s.faultChip && !s.timelineText.includes('故障窗口') && s.intraFaultWindow === null && s.intraFaultSlots === 0),
-    JSON.stringify({ faultChip: s.faultChip, timelineHasFault: s.timelineText.includes('故障窗口'), intraFaultWindow: s.intraFaultWindow, intraFaultSlots: s.intraFaultSlots }));
+    ? (s.faultChip && s.timelineText.includes('故障窗口') && s.intraFaultWindow && s.intraFaultSlots === 12 && s.intraMarkArea)
+    : (!s.faultChip && !s.timelineText.includes('故障窗口') && s.intraFaultSlots === 0 && !s.intraMarkArea),
+    JSON.stringify({ faultChip: s.faultChip, timelineHasFault: s.timelineText.includes('故障窗口'), intraFaultWindow: s.intraFaultWindow, intraFaultSlots: s.intraFaultSlots, intraMarkArea: s.intraMarkArea }));
   dateEnergy[dt] = s.energy;
   if (dt === '2026-09-01' || dt === '2026-09-05') await page.screenshot({ path: path.join(shots, `date-${dt}.png`) });
 }

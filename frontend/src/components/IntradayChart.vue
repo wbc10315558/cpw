@@ -35,7 +35,14 @@ function draw(chart) {
   const d = data.value;
   if (!d || !d.slots || !d.slots.length) return;
   const ss = d.slots;
-  const fw = d.fault_window || null;
+  // Decide from the day's actual slot flags, not from a configuration object alone.
+  // This keeps old sessionStorage-cached responses (which may still carry a fault_window
+  // config on a non-fault day) from shading a normal day. Only slots with is_fault_window=true
+  // produce a markArea; the window is the real flagged span.
+  const faultSlots = ss.filter((s) => s && s.is_fault_window);
+  const fw = faultSlots.length
+    ? (d.fault_window || { start_slot: faultSlots[0].slot, end_slot: faultSlots[faultSlots.length - 1].slot })
+    : null;
   const cursorIdx = S.slot > 0 ? S.slot - 1 : null;
   const loadData = ss.map((s) => [s.slot - 1, s.charge_load_kw]);
   const vehData = ss.map((s) => [s.slot - 1, s.vehicle_count]);

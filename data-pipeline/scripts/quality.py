@@ -30,8 +30,9 @@ for d in (TSV, STAGE, OUT):
 
 sq = pd.read_csv(os.path.join(EXP, "source_quality.tsv"), sep="\t", header=None,
                  names=["dt", "rows_vehicle", "rows_pile", "rows_power", "vehicle_valid_raw", "vehicle_clean",
-                        "vehicle_grid_slots", "vehicle_bad_grid", "vehicle_dup_rows"])
-for c in sq.columns:
+                        "vehicle_grid_slots", "vehicle_bad_grid", "vehicle_dup_rows"],
+                 dtype={"dt": str})
+for c in sq.columns[1:]:
     sq[c] = sq[c].astype("int64")
 sq = sq.set_index("dt")
 assert len(sq) == 7 and set(sq.index) == {"20260901", "20260902", "20260903", "20260904", "20260905", "20260906", "20260907"}, sq.index.tolist()
@@ -138,7 +139,7 @@ K += [("recon_matched_rows", float(matched), "全 7 天按 (dt,grid_id,slot) 内
       ("recon_max_abs_diff_kw", max_diff, "matched 样本上 ABS(charge_load - Σ48桩型_p) 的最大值"),
       ("recon_mismatch_gt_1kw", float(mismatch), "matched 样本上 ABS(charge_load - Σ48桩型_p) > 1 kW 的配对数"),
       ("station_ge_charge_violations", float(pc["station_ge_charge_violations"]), "网侧全行中 station_load < charge_load - 0.01 的行数（全 7 天）"),
-      ("station_ge_charge_checked", float(pc["station_ge_charge_checked"]), "station_load>=charge_load 检查的网侧总行数（全 7 天）"),
+      ("station_ge_charge_checked", float(pc["checked_rows"]), "station_load>=charge_load 检查的网侧总行数（全 7 天）"),
       ("night_pv_violations", float(pc["night_pv_violations"]), "pv_gen > 0.01 且 slot 属于 22:00–06:00（slot 89..96 与 1..24）的网侧行数（全 7 天）")]
 K += [("rows_vehicle", float(int_rows_vehicle), "7 天车侧原始 CSV 行数（含坏 grid_id 与重复行；不含表头）"),
       ("rows_pile", float(int_rows_pile), "7 天桩侧原始 CSV 行数（55 列宽表；不含表头）"),

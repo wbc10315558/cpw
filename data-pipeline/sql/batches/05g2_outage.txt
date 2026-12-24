@@ -1,0 +1,2 @@
+# resume 05g: outage slots only
+05g2_outage_slots

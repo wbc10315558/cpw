@@ -34,7 +34,8 @@ SELECT c.dt, d.weekday, d.is_weekend, d.is_fault_day,
        c.energy_kwh, pk.peak_load_kw, pk.peak_slot, c.energy_kwh / 24.0 AS avg_load_kw,
        c.energy_kwh / (cap.capacity_total_kw * 24.0) AS load_rate,
        c.vehicle_count, c.charging_vehicle_count,
-       1.0 - q.rows_power / (28110.0 * 96.0) AS missing_rate,
+       -- DOUBLE arithmetic (1.0 is DECIMAL in Hive; DECIMAL subtraction truncated to 8 decimals in the materialized run)
+       CAST(1.0 AS DOUBLE) - CAST(q.rows_power AS DOUBLE) / CAST(28110.0 * 96.0 AS DOUBLE) AS missing_rate,
        q.rows_vehicle, q.rows_pile, q.rows_power,
        cap.capacity_total_kw, cap.capacity_normal_kw
 FROM (

@@ -1,0 +1,46 @@
+{
+ "version": "1.0",
+ "dt": "2026-09-07",
+ "percentile_method": "numpy.percentile linear interpolation",
+ "traffic_p5": 164.42857142857142,
+ "traffic_p99": 11697.598571428573,
+ "charging_p5": 0.0,
+ "charging_p99": 571.4028571428571,
+ "capacity_p99": 3657.8199999999997,
+ "capacity_p95_pile": 3750.250000000001,
+ "load_rate_p5": 0.0,
+ "load_rate_p95": 0.1049625302837238,
+ "traffic_low_p5": 164.42857142857142,
+ "traffic_low_p95": 2956.3142857142852,
+ "counts": {
+  "all_grids": 28110,
+  "pile_grids": 5000,
+  "no_pile_grids": 23110,
+  "gap_ranked": 28110,
+  "idle_ranked": 5000
+ },
+ "weights": {
+  "demand_score": {
+   "traffic_norm": 0.6,
+   "charging_norm": 0.4
+  },
+  "supply_score": {
+   "capacity_ratio": 1.0
+  },
+  "gap_score": {
+   "traffic_norm": 0.45,
+   "charging_norm": 0.25,
+   "shortage_norm": 0.3
+  },
+  "idle_score": {
+   "low_utilization": 0.55,
+   "low_traffic": 0.2,
+   "spare_capacity_scale": 0.25
+  }
+ },
+ "notes": [
+  "P5/P95/P99 are linear-interpolated sample percentiles (numpy.percentile).",
+  "idle_score / idle_rank are defined only for pile_cnt>0 (5,000 grids); gap_score for all 28,110."
+ ],
+ "computed_at": "2026-12-24T16:45:31+08:00"
+}

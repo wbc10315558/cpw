@@ -15,8 +15,10 @@ set hive.map.aggr=true;
 set hive.compute.query.using.stats=false;
 set hive.stats.autogather=false;
 set hive.strict.checks.cartesian.product=false;
-set hive.vectorized.execution.enabled=true;
-set hive.vectorized.execution.reduce.enabled=true;
+-- REPRODUCIBILITY FIX (2026-12-24): Hive 3.1.3 vectorized mapjoin + COALESCE(BIGINT COUNT(*),0) zeroed
+-- tmp_district_static.pile_cnt / station_cnt (capacity & energy were fine). Disable vectorization + CAST counts.
+set hive.vectorized.execution.enabled=false;
+set hive.vectorized.execution.reduce.enabled=false;
 set mapreduce.map.memory.mb=1536;
 set mapreduce.reduce.memory.mb=3072;
 set mapreduce.map.java.opts=-Xmx1126m;
@@ -132,12 +134,12 @@ INSERT OVERWRITE TABLE cpw_dws.tmp_district_static
 SELECT d.xzq_name, d.grid_cnt, d.street_cnt, COALESCE(pl.pile_cnt, 0), COALESCE(st.station_cnt, 0), COALESCE(pl.cap, 0.0)
 FROM cpw_dim.dim_district d
 LEFT JOIN (
-  SELECT g.xzq_name, COUNT(*) AS pile_cnt, SUM(p.rated_power_kw) AS cap
+  SELECT g.xzq_name, CAST(COUNT(*) AS INT) AS pile_cnt, CAST(SUM(p.rated_power_kw) AS DOUBLE) AS cap
   FROM cpw_dim.dim_pile_info p JOIN cpw_dim.dim_grid g ON p.grid_id = g.grid_id
   GROUP BY g.xzq_name
 ) pl ON d.xzq_name = pl.xzq_name
 LEFT JOIN (
-  SELECT xzq_name, COUNT(*) AS station_cnt FROM cpw_dim.dim_station_info GROUP BY xzq_name
+  SELECT xzq_name, CAST(COUNT(*) AS INT) AS station_cnt FROM cpw_dim.dim_station_info GROUP BY xzq_name
 ) st ON d.xzq_name = st.xzq_name;
 
 CREATE TABLE IF NOT EXISTS cpw_dws.tmp_district_energy_daily (

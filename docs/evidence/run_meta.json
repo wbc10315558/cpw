@@ -1,0 +1,87 @@
+{
+ "pipeline_version": "1.0",
+ "generated_at": "2026-12-24T15:26:00+08:00",
+ "updated_at": "2026-12-24T16:49:45+08:00",
+ "dt": "2026-09-07",
+ "data_time": "2026-09-07 23:45:00",
+ "range_start": "2026-09-01",
+ "range_end": "2026-09-07",
+ "rows": {
+  "vehicle": 36151694,
+  "pile": 3265025,
+  "power": 18555489
+ },
+ "mysql_tables": 20,
+ "hbase_tables": 3,
+ "checks": {
+  "kpi": {
+   "daily_energy_kwh": 2465487.45,
+   "avg_load_rate": 0.014315298543340276,
+   "piles_total": 56708,
+   "piles_normal": 54987,
+   "peak_0907_kw": 204550.5999999996,
+   "peak_drop_pct": 0.15573836716234504,
+   "energy_raw_observed_includes_dirty_rows": true
+  },
+  "forecast": {
+   "wape": 0.4685510127578742,
+   "mae_kw": 9.975683906308632,
+   "rmse_kw": 30.473069052031807,
+   "baseline_wape": 0.5353237976992481,
+   "baseline_mae_kw": 11.394117208747813,
+   "baseline_rmse_kw": 35.49762646528606,
+   "wape_improvement_pp": 6.67727849413739,
+   "n_grid_slot": 463209,
+   "n_baseline_pairs": 456297,
+   "rmse_city_kw": 4425.229844270472
+  },
+  "hbase": {
+   "tables": 3,
+   "counts": {
+    "street_15min": 151872,
+    "street_daily": 1582,
+    "grid_latest": 28110
+   },
+   "rest_version": "2.5.10-hadoop3",
+   "raw_export_baseline": true,
+   "raw_vs_clean_vehicle_diff_0907": 16209
+  },
+  "hive": {
+   "databases": [
+    "cpw_ods",
+    "cpw_dim",
+    "cpw_dwd",
+    "cpw_dws",
+    "cpw_ads"
+   ],
+   "dwd_vehicle": 36122792,
+   "dwd_pile": 3265025,
+   "dwd_power": 18555489,
+   "dws_tables": 17,
+   "exports": 17
+  },
+  "validation": {
+   "total_checks": 274,
+   "failed_checks": 0,
+   "all_passed": true
+  },
+  "score": {
+   "idle_formula": "100*(0.55*low_utilization+0.20*low_traffic+0.25*spare_capacity_scale)",
+   "capacity_p95_pile": 3750.250000000001,
+   "potential_top5_ids": [
+    "135_166",
+    "97_126",
+    "88_132",
+    "74_138",
+    "112_171"
+   ],
+   "global_gap_top5_pile_cnts": [
+    25,
+    25,
+    17,
+    18,
+    12
+   ]
+  }
+ }
+}

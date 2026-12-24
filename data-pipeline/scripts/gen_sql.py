@@ -153,7 +153,7 @@ EXP = {
  "exp_recon_hist": "SELECT diff_kw, n FROM cpw_dws.dws_recon_hist",
  "exp_power_checks": "SELECT checked_rows, station_ge_charge_violations, night_pv_violations FROM cpw_dws.dws_power_checks",
  "exp_pile_checks": "SELECT rows_total, neg_rows, neg_cells, inv_violations FROM cpw_dws.dws_pile_checks",
- "exp_outage_slots": "SELECT side, slot, rows FROM cpw_dws.dws_outage_slots",
+ "exp_outage_slots": "SELECT side, slot, row_cnt FROM cpw_dws.dws_outage_slots",
  "exp_street_15min": "SELECT dt, slot, street_code, street, xzq_name, vehicle_count, charging_vehicle_count, charge_load_kw, station_load_kw, pv_gen_kw, pile_cnt, pile_occupied, is_fault_window FROM cpw_dws.dws_street_15min",
  "exp_street_daily": "SELECT dt, street_code, street, xzq_name, grid_cnt, pile_cnt, capacity_kw, energy_kwh, load_peak_kw, load_avg_kw, load_rate, vehicle_count, charging_vehicle_count, avg_daily_traffic, vehicle_pile_ratio FROM cpw_dws.dws_street_daily",
  "exp_forecast_input": "SELECT grid_id, slot, l01, l02, l03, l04, l06, l07 FROM cpw_dws.dws_forecast_input",

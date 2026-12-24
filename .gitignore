@@ -31,7 +31,6 @@ ops/audit/audit.jsonl
 ops/audit/sync.log
 
 # --- screenshots / test artifacts ---
-frontend/screenshots/*.png
-!frontend/screenshots/.gitkeep
+frontend/screenshots/
 frontend/test-results/
 frontend/playwright-report/

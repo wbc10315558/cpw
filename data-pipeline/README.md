@@ -194,3 +194,15 @@ Hive 引擎固定 `mr`（未安装/未启用 Tez）；MR 关键调优：8 reduce
 5. `grid_pile_profile.csv` 实际 24,416 行（任务书旧文档写 21,709）；`dim_pile_profile` 24,416 行，pile_cnt 合计 56,708，与 pile_info 一致。
 6. `ads_data_quality` 38 键 = 数据模型必需 32 键 + 6 个补充键（`recon_checked_rows`, `rows_vehicle_clean`, `vehicle_bad_grid_rows`, `vehicle_dup_rows`, `pile_neg_power_rows`, `pile_invariant_violations`）。
 7. 对账 `recon_matched_rows` 为网侧与桩侧宽表 inner join 的配对数；`recon_checked_rows` = 全部网侧行（18,555,489）。无桩网格/桩侧缺测行不按 0 参与差值统计。
+
+## 10. 最终交付修订（v1.1，2026-12-24 16:50 校验通过）
+
+- **当前状态**：MySQL `cpw_app` 20 表已装载；HBase `cpw` 3 表已装载（151,872 / 1,582 / 28,110）；`/api/v1/health=ok`；独立校验 `reports/validation.md` **274 项检查 / 0 失败**；`run_meta.updated_at` = 校验完成时间（`/data/cpw/state/run_meta.json`，同时回传 `reports/server/state/`）。
+- **HBase ImportTsv 本地模式**：本集群 HBase 2.5.10 自带 Hadoop 3.2.4/protobuf 与集群 Hadoop 3.3.6 YARN MRAppMaster 不兼容，走 YARN 会 `ClassCastException`；实际由 lead 以 `-Dmapreduce.framework.name=local` 的 ImportTsv 装载成功（`ops/steps/36,37`），不经 YARN。`remote/hbase_load.sh` 已带该参数与注释，**不要重载 HBase**。`hbase_counts.sh` 只读 count + REST 探测。
+- **Hive 3.1.3 向量化 COUNT 缺陷**：`05c/05d/05e` 物化时 `pile_count/pile_cnt/station_cnt/pile_type_cnt` 被写成 0（capacity/share 正确）。服务层修正：`score_and_format.py` 从 dim CSV 重算 grid 静态计数/容量；MySQL district 计数/比、pile_type 计数由 lead `ops/steps/47,49` SQL 修正。`05c_structure.sql`/`05d_grid.sql`/`05e_street.sql` 已改为**关闭向量化 + CAST COUNT INT + DOUBLE 运算**以便复跑；已物化 Hive DWS 的该 3 处计数保留旧值，以 MySQL 为准（详见 `docs/metrics.md §11`）。
+- **闲置分 v1.1**：`idle_score=100×(0.55×low_utilization+0.20×low_traffic+0.25×spare_capacity_scale)`，`spare_capacity_scale=clip(capacity_kw/capacity_p95_pile,0,1)`（`capacity_p95_pile=3750.25`）；`score_meta.json`/`formula`/`data-model`/`api-contract` 已同步；`plot` 阈值新增 `capacity_p95_pile`。
+- **街道日电量**：经 lead 同意，`remote/fix_street_energy.sh` 将 MySQL `ads_street_daily.energy_kwh` 置为 `SUM(ads_street_15min.charge_load_kw)×0.25`（未舍入）并重算 `load_rate`，Σ街道=Σ区=全市（误差<1e-6）；HBase/CSV 保留 0.1 kWh 舍入基线；已重启 `cpw-web` 清缓存。`ads_street_daily` 的 Hive 导出（`exp_street_daily`）仍为 ROUND(…,1) 版本，服务表以修正后 MySQL 为准。
+- **missing_rate**：当前趋势表值为 Hive DECIMAL 8 位截断（误差<5e-9）；SQL 已改 DOUBLE；校验容差 1e-8。`ads_data_quality` 的车侧缺测用 valid-grid distinct（6.3957%/6.2806%）。
+- **行数证据**：17 个 Hive 导出 + `dws_source_quality`（Hive COUNT）+ MySQL `COUNT(*)` 断言；`09_counts.sql`/`10_export_counts.sql` 为可选审计脚本，未在关键路径执行（`dws_table_counts` 未物化）。
+- **导出/报告**：`reports/`（validation.*、kpi_actual、score_validation、forecast_validation、hbase_validation、row_counts、data_quality_keys）；`reports/server/{reports,state,out,logs,hive_status.tsv}` 为服务器快照。
+- **最终实测摘要**：KPI 09-07 energy 2,465,487.45 kWh；avg_load_rate 0.0143153；vehicles 42,798,841；capacity 7,176,144；peak 204,550.6 kW；peak_drop 15.57%；recon matched 3,216,159 / checked 18,555,489（全 0 差）；forecast WAPE 0.468551 vs baseline 0.535324（+6.6773pp），MAE 9.9757 vs 11.3941，RMSE 30.4731 vs 35.4976，n=463,209/456,297；gap P50 31.23 / P99 83.49 / max 96.42；idle P50 62.73 / max 98.27；year_range 0.43pp；normal_share 0.969652。

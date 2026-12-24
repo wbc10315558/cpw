@@ -1,0 +1,818 @@
+{
+  "when": "2026-12-24T08:51:22.581Z",
+  "url": "http://127.0.0.1:18000/",
+  "browser": "msedge (playwright-core)",
+  "passed": 126,
+  "failed": 0,
+  "results": [
+    {
+      "name": "1920x1080: scrollHeight <= innerHeight + 2",
+      "pass": true,
+      "detail": "scroll 1920x1080 / viewport 1920x1080"
+    },
+    {
+      "name": "1920x1080: stage scaled to 1.0000 (no reflow)",
+      "pass": true,
+      "detail": "{\"x\":0,\"y\":0,\"w\":1920,\"h\":1080}"
+    },
+    {
+      "name": "1920x1080: 8 KPI + 16 rank + 10 street + 5 supply + 4 chart canvases",
+      "pass": true,
+      "detail": "kpi 8, rank 16, street 10, supply 5, canvas 5, instances 4"
+    },
+    {
+      "name": "1920x1080: no clipped panels/overlays",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "1920x1080: minimum font size >= 11px",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "1920x1080: no fallback/error at healthy load",
+      "pass": true,
+      "detail": "fallbacks 0, errors 0"
+    },
+    {
+      "name": "1920x1080: data time comes from /health",
+      "pass": true,
+      "detail": "2026-09-07 23:45:00"
+    },
+    {
+      "name": "1920x1080: all requests are same-origin (no CDN/tiles)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920x1080: no console errors / page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920x1080: no console warnings",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1366x768: scrollHeight <= innerHeight + 2",
+      "pass": true,
+      "detail": "scroll 1366x768 / viewport 1366x768"
+    },
+    {
+      "name": "1366x768: stage scaled to 0.7111 (no reflow)",
+      "pass": true,
+      "detail": "{\"x\":0.33,\"y\":0,\"w\":1365.33,\"h\":768}"
+    },
+    {
+      "name": "1366x768: 8 KPI + 16 rank + 10 street + 5 supply + 4 chart canvases",
+      "pass": true,
+      "detail": "kpi 8, rank 16, street 10, supply 5, canvas 5, instances 4"
+    },
+    {
+      "name": "1366x768: no clipped panels/overlays",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "1366x768: minimum font size >= 11px",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "1366x768: no fallback/error at healthy load",
+      "pass": true,
+      "detail": "fallbacks 0, errors 0"
+    },
+    {
+      "name": "1366x768: data time comes from /health",
+      "pass": true,
+      "detail": "2026-09-07 23:45:00"
+    },
+    {
+      "name": "1366x768: all requests are same-origin (no CDN/tiles)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1366x768: no console errors / page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1366x768: no console warnings",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "2560x1440: scrollHeight <= innerHeight + 2",
+      "pass": true,
+      "detail": "scroll 2560x1440 / viewport 2560x1440"
+    },
+    {
+      "name": "2560x1440: stage scaled to 1.3333 (no reflow)",
+      "pass": true,
+      "detail": "{\"x\":0,\"y\":0,\"w\":2560,\"h\":1440}"
+    },
+    {
+      "name": "2560x1440: 8 KPI + 16 rank + 10 street + 5 supply + 4 chart canvases",
+      "pass": true,
+      "detail": "kpi 8, rank 16, street 10, supply 5, canvas 5, instances 4"
+    },
+    {
+      "name": "2560x1440: no clipped panels/overlays",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "2560x1440: minimum font size >= 11px",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "2560x1440: no fallback/error at healthy load",
+      "pass": true,
+      "detail": "fallbacks 0, errors 0"
+    },
+    {
+      "name": "2560x1440: data time comes from /health",
+      "pass": true,
+      "detail": "2026-09-07 23:45:00"
+    },
+    {
+      "name": "2560x1440: all requests are same-origin (no CDN/tiles)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "2560x1440: no console errors / page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "2560x1440: no console warnings",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "initial: grid scatter on 28,110 points, snapshot slot 0",
+      "pass": true,
+      "detail": "{\"points\":28110,\"stats\":{\"universe\":28110,\"colored\":28110,\"undefined\":0,\"zero\":23383}}"
+    },
+    {
+      "name": "initial: legend has 5 ticks + p99 vmax note",
+      "pass": true,
+      "detail": "ticks=5"
+    },
+    {
+      "name": "initial: metric tabs 5 daily and 4 intraday series incl. markArea",
+      "pass": true,
+      "detail": "[{\"name\":\"充电负荷\",\"markArea\":true},{\"name\":\"车辆数\",\"markArea\":false}]"
+    },
+    {
+      "name": "initial: supply top5 scores distinct, potential = no-pile",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "initial: forecast chips & band series present",
+      "pass": true,
+      "detail": "下界,误差带,实际,预测"
+    },
+    {
+      "name": "scatter click opens grid detail overlay via /grids/{id}",
+      "pass": true,
+      "detail": "100_145 -> 100_145"
+    },
+    {
+      "name": "grid detail overlay shows fields + HBase cpw:grid_latest verification + sources",
+      "pass": true,
+      "detail": "网格详情 100_145 × 长宁区 · 仙霞新村街道 充电桩 15根 充电站 2座 装机容量 1,426 kW 平均负载率 5.71% 日充电量 1,955 kWh 日均功率 81 kW 日均车流 11,689辆/日 日均充电车次 591"
+    },
+    {
+      "name": "grid detail payload matches contract fields",
+      "pass": true,
+      "detail": "{\"xzq\":\"长宁区\",\"jd\":\"仙霞新村街道\",\"hbase\":\"ok\"}"
+    },
+    {
+      "name": "closing detail clears selection back to city",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "wheel zoom changes geo zoom",
+      "pass": true,
+      "detail": "zoom=1.4641000000000006"
+    },
+    {
+      "name": "metric switch energy→load_rate keeps zoom & center",
+      "pass": true,
+      "detail": "zoom 1.4641000000000006 -> 1.4641000000000006"
+    },
+    {
+      "name": "load_rate: 5,000 colored, 23,110 undefined omitted, zeros shown",
+      "pass": true,
+      "detail": "{\"universe\":28110,\"colored\":5000,\"undefined\":23110,\"zero\":273}"
+    },
+    {
+      "name": "load_rate legend labels %, p99 vmax, zero/undefined notes",
+      "pass": true,
+      "detail": "平均负载率 | % | 0 | 2.06% | 8.24% | 18.5% | 33.0% | 着色 5,000/28,110 | · | 零值 273 | · | 无定义 23,110 | 色域上限 = p99（33.0%），超出钳至最深色；色带按 t=√(v/vmax) 分布 | 零值不隐藏：最低色阶即「无桩 / "
+    },
+    {
+      "name": "metric switch back load_rate→energy keeps zoom & center",
+      "pass": true,
+      "detail": "zoom 1.4641000000000006"
+    },
+    {
+      "name": "district mode rebuilds chart to choropleth (16 regions)",
+      "pass": true,
+      "detail": "series=map"
+    },
+    {
+      "name": "district choropleth uses palette colors (no undefined)",
+      "pass": true,
+      "detail": "rgb(176,28,44),rgb(189,40,47)"
+    },
+    {
+      "name": "district map is roamable",
+      "pass": true,
+      "detail": "zoom=1.2100000000000002"
+    },
+    {
+      "name": "district metric switch keeps zoom & center",
+      "pass": true,
+      "detail": "zoom 1.2100000000000002 -> 1.2100000000000002"
+    },
+    {
+      "name": "reset view restores district zoom to 1",
+      "pass": true,
+      "detail": "zoom=1"
+    },
+    {
+      "name": "choropleth click selects 黄浦区 and loads /districts/{name}",
+      "pass": true,
+      "detail": "黄浦区/ready"
+    },
+    {
+      "name": "district detail shows aggregate fields",
+      "pass": true,
+      "detail": "行政区详情 黄浦区 × 陆域网格 79格 街道 / 镇 10个 充电桩 2,628根 充电站 209座 装机容量 24.7 万 kW 平均负载率 2.63% 日充电量 15.6 万"
+    },
+    {
+      "name": "selected district highlighted on choropleth",
+      "pass": true,
+      "detail": "#f4faff"
+    },
+    {
+      "name": "district selection filters street Top10 to 黄浦区 (10 streets)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "street panel scope pill shows 黄浦区 ×",
+      "pass": true,
+      "detail": "黄浦区 ×"
+    },
+    {
+      "name": "intraday chart switches to 黄浦区 curve",
+      "pass": true,
+      "detail": "黄浦区"
+    },
+    {
+      "name": "rank row shows selected state for 黄浦区",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "street click drills bottom intraday curve to that street",
+      "pass": true,
+      "detail": "小东门街道 (S221)"
+    },
+    {
+      "name": "street click keeps Top10 scope (黄浦区) and filters the 10 rows",
+      "pass": true,
+      "detail": "topFilter=黄浦区"
+    },
+    {
+      "name": "street row shows selected state + district detail drill note",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "street intraday response scope = street with code & street label",
+      "pass": true,
+      "detail": "{\"type\":\"street\",\"id\":\"S221\",\"label\":\"小东门街道\"}"
+    },
+    {
+      "name": "「返回区级曲线」returns to district curve",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "clearing focus returns Top10 and intraday to 全市",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "grid mode after district switch: 28,110 scatter, roam state",
+      "pass": true,
+      "detail": "zoom=1.3310000000000004"
+    },
+    {
+      "name": "rank row click selects district in grid mode: geo region highlight + links",
+      "pass": true,
+      "detail": "{\"highlighted\":[\"普陀区\"],\"mode\":\"grid\"}"
+    },
+    {
+      "name": "rank click preserves geo zoom & center while highlighting",
+      "pass": true,
+      "detail": "zoom 1.3310000000000004 -> 1.3310000000000004"
+    },
+    {
+      "name": "rank click filters Top10 to 普陀区 & switches intraday",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "clearFocus clears highlight but keeps zoom",
+      "pass": true,
+      "detail": "highlight=[] zoom=1.3310000000000004"
+    },
+    {
+      "name": "idle direction: callout, 桩数/负载率 columns, 闲置分",
+      "pass": true,
+      "detail": "i | Top5 全部为有桩网格；平均负载率 0.01%；按闲置分 idle_score 降序（同分负载率升序）。 | 闲置分=100×(0.55·util+0.20·traffic+0.25·spare) | 评分口径 › | 网格 | "
+    },
+    {
+      "name": "idle rows: 5 items, all pile grids, distinct scores, callout present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "supply-demand idle short formula strip is derived from /supply-demand/formula weights (not hardcoded)",
+      "pass": true,
+      "detail": "strip=\"闲置分=100×(0.55·util+0.20·traffic+0.25·spare)\" weights=0.55,0.20,0.25"
+    },
+    {
+      "name": "idle row click: grid mode + slot 0 + selected grid detail opened",
+      "pass": true,
+      "detail": "155_102"
+    },
+    {
+      "name": "supply row selected state in table & detail grid id matches",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "supply-demand potential short formula strip is derived from /supply-demand/formula weights",
+      "pass": true,
+      "detail": "strip=\"缺口分=100×(0.45·traffic+0.25·charging+0.30·shortage)\" weights=0.45,0.25,0.30"
+    },
+    {
+      "name": "potential row click selects no-pile grid, returns Top10/intraday to 全市",
+      "pass": true,
+      "detail": "{\"id\":\"135_166\",\"pile\":0}"
+    },
+    {
+      "name": "reset view restores grid zoom to 1",
+      "pass": true,
+      "detail": "zoom=1"
+    },
+    {
+      "name": "slot 72: time mode 3 metrics, charge_load default, ~5,000 frame",
+      "pass": true,
+      "detail": "{\"points\":4120,\"stats\":{\"universe\":5000,\"colored\":4120,\"undefined\":880,\"zero\":905}}"
+    },
+    {
+      "name": "slot 72: metric tabs swap to 3 slot metrics",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "slot 72 legend: 充电负荷 kW, fixed p99 vmax, zero/undefined/fault-missing notes",
+      "pass": true,
+      "detail": "充电负荷 | kW | 0 | 14 | 57 | 128 | 228 | 着色 4,120/5,000 | · | 零值 905 | · | 无定义 880 | 色域上限 = p99（228 kW），超出钳至最深色；色带按 t=√(v/vmax) 分布 | 零值不隐藏：最低色阶即「无桩 / 无电量」，是有效值；分时缺测不参与着色"
+    },
+    {
+      "name": "slot 72: current slot label 17:45 & slot 72 / 96; intraday cursor at 71 & markArea",
+      "pass": true,
+      "detail": "cursor=71, label=17:45–18:00 slot 72 / 96 · 分时"
+    },
+    {
+      "name": "slot 72: map zoom preserved across time change",
+      "pass": true,
+      "detail": "zoom=1"
+    },
+    {
+      "name": "vmax fixed across slots 72→73 (legend scale stable)",
+      "pass": true,
+      "detail": "vmax 228 -> 228"
+    },
+    {
+      "name": "slot mode map is roamable",
+      "pass": true,
+      "detail": "zoom=1.2100000000000002"
+    },
+    {
+      "name": "slot-mode metric switch keeps zoom",
+      "pass": true,
+      "detail": "zoom 1.2100000000000002 -> 1.2100000000000002"
+    },
+    {
+      "name": "district mode works at slot 73 (16 aggregated regions, time label)",
+      "pass": true,
+      "detail": "slot=73"
+    },
+    {
+      "name": "district slot legend shows 充电负荷 & slot time label",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "回到快照: slot 0, 28,110 points, daily metric restored, cursor cleared",
+      "pass": true,
+      "detail": "slot=0, metric=energy, cursor=null"
+    },
+    {
+      "name": "回到快照: intraday cursor markLine removed",
+      "pass": true,
+      "detail": "null"
+    },
+    {
+      "name": "playback: slots advance sequentially 1,2,3,4… (no skips)",
+      "pass": true,
+      "detail": "seq=1,2,3,4"
+    },
+    {
+      "name": "playback: every displayed frame is ready & is a 5,000-pile-grid slot frame",
+      "pass": true,
+      "detail": "seen=4, points=4913/4928/4926/4913"
+    },
+    {
+      "name": "playback: cadence ≈ 800ms/frame (measured at frame-apply time in the app)",
+      "pass": true,
+      "detail": "gaps=802,801,802"
+    },
+    {
+      "name": "pause stops playback (slot unchanged after 1.1s)",
+      "pass": true,
+      "detail": "slot 4 -> 4"
+    },
+    {
+      "name": "slow frames: playback still advances sequentially 1,2,3 (no skip, no pile-up)",
+      "pass": true,
+      "detail": "trace=1,2,3 seen=1,2,3"
+    },
+    {
+      "name": "slow frames: UI shows waiting state while holding the previous slot",
+      "pass": true,
+      "detail": "waiting=true, held=true, trace=1 1w 2 2w 3"
+    },
+    {
+      "name": "slow frames: advances wait for delayed frame (>1.25s) instead of skipping",
+      "pass": true,
+      "detail": "applyGaps=1840,1495ms"
+    },
+    {
+      "name": "slow frames: no console errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "avg_load_rate modal calls out 全量 & 正常口径 without mixing",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "avg_load_rate modal shows real source tables from /meta & /kpis",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "all 8 KPI cards open definition modal with formula + source tables (+ general KPI definition)",
+      "pass": true,
+      "detail": "8/8"
+    },
+    {
+      "name": "map modal shows live legend snapshot (colored / universe / zero / undefined from current map response)",
+      "pass": true,
+      "detail": "{\"zero\":\"23,383\",\"colored\":\"28,110\",\"universe\":\"28,110\",\"undefined\":\"0\"}"
+    },
+    {
+      "name": "supply-demand modal includes /supply-demand/formula expressions, weights, normalization, direction rules & notes",
+      "pass": true,
+      "detail": "weights=true norms=true rules=true"
+    },
+    {
+      "name": "quality modal: three-side missingness + fault-window outage + peak drop + reconciliation (API-derived values)",
+      "pass": true,
+      "detail": "expected pile 18.24%-18.62%, power≥16.78%, drop 15.57%, matched 3,216,159/18,555,489"
+    },
+    {
+      "name": "quality modal distinguishes matched pairs from checked power rows (no \"all matched\" claim)",
+      "pass": true,
+      "detail": "matched=3,216,159, checked=18,555,489"
+    },
+    {
+      "name": "forecast modal shows model name/formula, band method, metrics vs baseline, disclaimer (API-derived)",
+      "pass": true,
+      "detail": "model=星期感知的历史同时段加权模型"
+    },
+    {
+      "name": "all 10 panel definition modals show formulas + real source tables from /meta (API-derived)",
+      "pass": true,
+      "detail": "10/10"
+    },
+    {
+      "name": "Escape closes the definition modal",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "pile-type segment hover tooltip shows type/rated power/count/capacity shares (API-derived)",
+      "pass": true,
+      "detail": "expect ac 7kW 41.92%/2.32% | ac · 交流 AC | 额定功率 | 7 kW | 桩数 | 23,772 根 | 数量占比 | 41.92% | 容量 | 166,404 kW（16.6 万） | 容量占比 | 2.32%"
+    },
+    {
+      "name": "floating tooltip hides on mouse leave",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "scatter hover tooltip shows grid id + formatted raw value",
+      "pass": true,
+      "detail": "网格 100_145 | 日充电量 | 1,955 kWh | t = 1.00 · 点击查看该网格详情"
+    },
+    {
+      "name": "refresh failure: /trends/daily falls back to session cache, panel stays ready",
+      "pass": true,
+      "detail": "{\"status\":\"ready\",\"n\":7,\"fb\":[\"/trends/daily\"],\"errs\":[]}"
+    },
+    {
+      "name": "refresh failure: topbar shows 「N 个接口回落」 badge whose count matches the fallback list",
+      "pass": true,
+      "detail": "badge=\"1 个接口回落\", list=/trends/daily"
+    },
+    {
+      "name": "refresh failure: weekly bars still rendered from cache (7)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "fallback badge opens detail modal listing the interface & reason",
+      "pass": true,
+      "detail": "FALLBACK & ERRORS | 接口回落与异常明细 | × | 接口失败时优先回落到本会话缓存（sessionStorage / 内存 LRU），同一接口按 key 去重计入顶栏「N 个接口回落」；无缓存时对应面板显示错误状态并允许重试。不使用伪造数据填充。 | 回落接口"
+    },
+    {
+      "name": "successful refresh clears fallback badge",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "normal interaction flow: no console errors / page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "normal interaction flow: no console warnings",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "all interaction-flow requests same-origin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "error isolation: failing /kpis shows KPI error state (not blank)",
+      "pass": true,
+      "detail": "KPI 指标暂不可用 GET /kpis 请求失败且本会话无缓存 · 网络异常或接口不可达；其余面板独立加载，不使用伪造数据填充。 重新加载"
+    },
+    {
+      "name": "error isolation: failing /pile-types shows panel error state",
+      "pass": true,
+      "detail": "桩型结构加载失败 网络异常或接口不可达 重新加载"
+    },
+    {
+      "name": "error isolation: failing map shows map error overlay with retry",
+      "pass": true,
+      "detail": "空间数据加载失败 网络异常或接口不可达 · 接口异常且本会话无缓存，不使用伪造数据填充 重新加载 查看空间口径"
+    },
+    {
+      "name": "error isolation: other panels still load (ranking 16, street 10, supply 5, weekly 7, intraday 96)",
+      "pass": true,
+      "detail": "{\"rank\":16,\"street\":10,\"supply\":5,\"weekly\":7}"
+    },
+    {
+      "name": "error isolation: retry recovers KPI, pile-types and map without reload",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "error isolation: no console errors from handled failures",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "dist: index.html references only local ./assets files",
+      "pass": true,
+      "detail": "<!doctype html> <html lang=\"zh-CN\">   <head>     <meta charset=\"UTF-8\" />     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />     <meta name=\"color-scheme\" content=\"dark\" />     <link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='h"
+    },
+    {
+      "name": "dist: calls relative /api/v1 (no 127.0.0.1/18000/4173 or localhost baked)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "dist: no mock fixture data / probe literals baked into JS/CSS",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "screenshots produced for 3 resolutions + interactions",
+      "pass": true,
+      "detail": "01-overview-1366x768.png, 01-overview-1920x1080.png, 01-overview-2560x1440.png, 02-grid-detail.png, 03-district-huangpu.png, 04-street-drilldown.png, 05-rank-linked.png, 06-supply-idle.png, 07-slot72-grid.png, 08-slot73-district.png, 09-playback.png, 10-modal-supply-formula.png, 11-modal-quality.png, 12-fallback.png, 13-error-states.png"
+    }
+  ],
+  "layout": {
+    "1920x1080": {
+      "innerW": 1920,
+      "innerH": 1080,
+      "scrollH": 1080,
+      "scrollW": 1920,
+      "bodyScrollH": 1080,
+      "stage": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 1080
+      },
+      "topbar": {
+        "x": 10,
+        "y": 10,
+        "w": 1900,
+        "h": 56
+      },
+      "kpiStrip": {
+        "x": 10,
+        "y": 76,
+        "w": 1900,
+        "h": 88
+      },
+      "map": {
+        "x": 420,
+        "y": 174,
+        "w": 1080,
+        "h": 686
+      },
+      "bottom": {
+        "x": 10,
+        "y": 870,
+        "w": 1900,
+        "h": 200
+      },
+      "timeline": {
+        "x": 10,
+        "y": 870,
+        "w": 1900,
+        "h": 34
+      },
+      "overflow": [],
+      "small": [],
+      "kpiCount": 8,
+      "rankRows": 16,
+      "streetRows": 10,
+      "supplyRows": 5,
+      "canvases": 5,
+      "debugCharts": 4,
+      "fallbacks": 0,
+      "errors": 0,
+      "dataTime": "2026-09-07 23:45:00",
+      "timings": {
+        "core": 1384,
+        "ready": 2296,
+        "mapSetOptionMs": 632.4
+      }
+    },
+    "1366x768": {
+      "innerW": 1366,
+      "innerH": 768,
+      "scrollH": 768,
+      "scrollW": 1366,
+      "bodyScrollH": 768,
+      "stage": {
+        "x": 0.33,
+        "y": 0,
+        "w": 1365.33,
+        "h": 768
+      },
+      "topbar": {
+        "x": 7.44,
+        "y": 7.11,
+        "w": 1351.11,
+        "h": 39.82
+      },
+      "kpiStrip": {
+        "x": 7.44,
+        "y": 54.04,
+        "w": 1351.11,
+        "h": 62.58
+      },
+      "map": {
+        "x": 298.99,
+        "y": 123.73,
+        "w": 768,
+        "h": 487.82
+      },
+      "bottom": {
+        "x": 7.44,
+        "y": 618.67,
+        "w": 1351.11,
+        "h": 142.22
+      },
+      "timeline": {
+        "x": 7.44,
+        "y": 618.67,
+        "w": 1351.11,
+        "h": 24.18
+      },
+      "overflow": [],
+      "small": [],
+      "kpiCount": 8,
+      "rankRows": 16,
+      "streetRows": 10,
+      "supplyRows": 5,
+      "canvases": 5,
+      "debugCharts": 4,
+      "fallbacks": 0,
+      "errors": 0,
+      "dataTime": "2026-09-07 23:45:00",
+      "timings": {
+        "core": 1348,
+        "ready": 1575,
+        "mapSetOptionMs": 511.4
+      }
+    },
+    "2560x1440": {
+      "innerW": 2560,
+      "innerH": 1440,
+      "scrollH": 1440,
+      "scrollW": 2560,
+      "bodyScrollH": 1440,
+      "stage": {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 1440
+      },
+      "topbar": {
+        "x": 13.33,
+        "y": 13.33,
+        "w": 2533.33,
+        "h": 74.67
+      },
+      "kpiStrip": {
+        "x": 13.33,
+        "y": 101.33,
+        "w": 2533.33,
+        "h": 117.33
+      },
+      "map": {
+        "x": 560,
+        "y": 232,
+        "w": 1440,
+        "h": 914.67
+      },
+      "bottom": {
+        "x": 13.33,
+        "y": 1160,
+        "w": 2533.33,
+        "h": 266.67
+      },
+      "timeline": {
+        "x": 13.33,
+        "y": 1160,
+        "w": 2533.33,
+        "h": 45.33
+      },
+      "overflow": [],
+      "small": [],
+      "kpiCount": 8,
+      "rankRows": 16,
+      "streetRows": 10,
+      "supplyRows": 5,
+      "canvases": 5,
+      "debugCharts": 4,
+      "fallbacks": 0,
+      "errors": 0,
+      "dataTime": "2026-09-07 23:45:00",
+      "timings": {
+        "core": 887,
+        "ready": 1221,
+        "mapSetOptionMs": 579.9
+      }
+    }
+  }
+}

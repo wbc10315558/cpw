@@ -110,7 +110,7 @@
     {"key": "land_grids", "label": "陆域网格", "value": 28110, "display": "28,110", "unit": "格", "sub": "16 区 · 226 街道", "tone": "default", "definition": {"formula": "COUNT(*)", "source": "cpw_dim.dim_grid", "note": "..."}},
     {"key": "pile_grids", "label": "有桩网格", "value": 5000, "display": "5,000", "unit": "格", "sub": "占陆域网格 17.79%", "tone": "default", "definition": {}},
     {"key": "stations", "label": "充电站", "value": 11401, "display": "11,401", "unit": "座", "sub": "V2G 站 3,995 座", "tone": "default", "definition": {}},
-    {"key": "piles", "label": "充电桩", "value": 56708, "display": "56,708", "unit": "根", "sub": "正常 54,987 根 · 96.96%", "tone": "default", "definition": {}},
+    {"key": "piles", "label": "充电桩", "value": 56708, "display": "56,708", "unit": "根", "sub": "正常 54,987 根 · 96.97%", "tone": "default", "definition": {}},
     {"key": "capacity", "label": "装机容量", "value": 7176144, "display": "717.6 万", "unit": "kW", "sub": "正常 697.3 万 kW", "tone": "default", "definition": {}},
     {"key": "daily_energy", "label": "日充电量", "value": 2465487, "display": "246.5 万", "unit": "kWh", "sub": "2026-09-07 · 96 时段积分", "tone": "default", "definition": {}},
     {"key": "avg_load_rate", "label": "日均负载率", "value": 0.014316, "display": "1.43%", "unit": "%", "sub": "全量装机口径 · 峰值 3.46%", "tone": "warn", "definition": {}},
@@ -247,14 +247,14 @@
   "statuses": [
     {"status": "正常", "pile_count": 54987, "share": 0.9696}
   ],
-  "summary": {"operator_min_share": 0.1653, "operator_max_share": 0.1677, "operator_range_pp": 0.24,
-              "year_min_share": 0.117, "year_max_share": 0.152, "year_range_pct": 3.52,
+  "summary": {"operator_min_share": 0.16525, "operator_max_share": 0.16768, "operator_range_pp": 0.24,
+              "year_min_share": 0.1222, "year_max_share": 0.1265, "year_range_pct": 0.43,
               "normal_share": 0.9696}
 }
 ```
 
 - `operators` 6 行（按份额降序）；`years` 8 行（2019–2026 升序）；`statuses` 4 行（正常/检修/离线/故障，按份额降序或固定顺序均可，前端按给定顺序）。
-- `share` 为 0–1；`operator_range_pp` 为百分点（max-min 再 ×100）；`year_range_pct` 同为百分点。数值区间须如实反映数据，不做视觉夸大。
+- `share` 为 0–1；`operator_range_pp` 为百分点（max-min 再 ×100）；`year_range_pct` 同为百分点。数值区间须如实反映数据，不做视觉夸大。实测投运年份占比 12.22%~12.65%，极差 **0.43pp**（任务书示例 3.52pp 在当前生成数据上不可复现；不得硬编码）。
 
 ## 11. `GET /map/grid?metric=energy&dt=2026-09-07&slot=0`
 
@@ -388,11 +388,12 @@
     }
   },
   "idle_score": {
-    "name": "闲置分", "expression": "idle_score = 100 × (0.70 × low_utilization + 0.30 × low_traffic)",
-    "weights": {"low_utilization": 0.70, "low_traffic": 0.30},
+    "name": "闲置分", "expression": "idle_score = 100 × (0.55 × low_utilization + 0.20 × low_traffic + 0.25 × spare_capacity_scale)",
+    "weights": {"low_utilization": 0.55, "low_traffic": 0.20, "spare_capacity_scale": 0.25},
     "normalization": {
       "low_utilization": "1 - clip((load_rate - P5)/(P95 - P5), 0, 1)，P5/P95 取 5,000 个有桩网格",
-      "low_traffic": "1 - clip((avg_daily_traffic - P5)/(P95 - P5), 0, 1)，P5/P95 取全部 28,110 网格"
+      "low_traffic": "1 - clip((avg_daily_traffic - P5)/(P95 - P5), 0, 1)，P5/P95 取全部 28,110 网格",
+      "spare_capacity_scale": "clip(capacity_kw / P95(capacity_kw), 0, 1)，P95 取 5,000 个有桩网格"
     }
   },
   "direction_rules": {

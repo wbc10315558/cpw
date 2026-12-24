@@ -1,0 +1,2 @@
+# recon/invariant checks only (independent of street/grid core; run concurrently with 05e)
+05g_recon_checks

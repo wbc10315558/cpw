@@ -148,7 +148,7 @@ ads_grid_snapshot(dt DATE, grid_id VARCHAR(16), xzq_name VARCHAR(32), jd_name VA
   - `traffic_p5, traffic_p99`：全部 28,110 网格的 `avg_daily_traffic`
   - `charging_p5, charging_p99`：全部 28,110 网格的 `avg_daily_charging_vehicles`
   - `capacity_p99`：全部 28,110 网格的 `capacity_kw`
-  - 有桩网格（5,000）的 `load_rate_p5, load_rate_p95`
+  - 有桩网格（5,000）的 `load_rate_p5, load_rate_p95` 与 `capacity_p95_pile`
   - 全部 28,110 的 `traffic_low_p5, traffic_low_p95`（与上面同一 `avg_daily_traffic` 分位）
 - 归一化（`clip(x,a,b)=min(max(x,a),b)`）：
   - `traffic_norm = clip((avg_daily_traffic - traffic_p5)/(traffic_p99 - traffic_p5), 0, 1)`
@@ -156,14 +156,15 @@ ads_grid_snapshot(dt DATE, grid_id VARCHAR(16), xzq_name VARCHAR(32), jd_name VA
   - `shortage_norm = clip(1 - capacity_kw/capacity_p99, 0, 1)`（capacity_p99>0；无桩=1）
   - `low_utilization = 1 - clip((load_rate - load_rate_p5)/(load_rate_p95 - load_rate_p5), 0, 1)`（仅对 `pile_cnt>0` 且 `load_rate` 非空）
   - `low_traffic = 1 - clip((avg_daily_traffic - traffic_low_p5)/(traffic_low_p95 - traffic_low_p5), 0, 1)`
+  - `spare_capacity_scale = clip(capacity_kw/capacity_p95_pile, 0, 1)`（有桩网格；闲置容量越大越高）
 - 评分：
   - `demand_score = 100 × (0.60×traffic_norm + 0.40×charging_norm)`
   - `supply_score = 100 × clip(capacity_kw/capacity_p99, 0, 1)`
   - `gap_score = 100 × (0.45×traffic_norm + 0.25×charging_norm + 0.30×shortage_norm)`（全部 28,110 有定义）
-  - `idle_score = 100 × (0.70×low_utilization + 0.30×low_traffic)`（仅 `pile_cnt>0`；否则 NULL）
+  - `idle_score = 100 × (0.55×low_utilization + 0.20×low_traffic + 0.25×spare_capacity_scale)`（仅 `pile_cnt>0`；否则 NULL；引入闲置容量项避免大量 0 负载网格在 100 分饱和、失去区分度）
 - `gap_rank`：按 `gap_score DESC, avg_daily_traffic DESC, grid_id ASC` 在 28,110 中排名 1..28110。
 - `idle_rank`：按 `idle_score DESC, load_rate ASC, grid_id ASC` 在 5,000 有桩网格中排名 1..5000。
-- 分位阈值写入 `/data/cpw/state/score_meta.json`（供文档/复算）：`traffic_p5, traffic_p99, charging_p5, charging_p99, capacity_p99, load_rate_p5, load_rate_p95, traffic_low_p5, traffic_low_p95` 及计数。`/supply-demand/formula` 文案须与此一致。
+- 分位阈值写入 `/data/cpw/state/score_meta.json`（供文档/复算）：`traffic_p5, traffic_p99, charging_p5, charging_p99, capacity_p99, capacity_p95_pile, load_rate_p5, load_rate_p95, traffic_low_p5, traffic_low_p95` 及计数。`/supply-demand/formula` 文案须与此一致。
 
 ### 1.6 最新日分时网格
 

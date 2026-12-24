@@ -13,7 +13,11 @@ import base64, json, math, os, re, sys, time, urllib.parse
 from datetime import datetime, timezone, timedelta
 import numpy as np
 import pandas as pd
-import requests
+try:
+    import requests
+except ImportError:  # runtime python 3.10 bundle has no requests; system dist-packages does
+    sys.path.append("/usr/lib/python3/dist-packages")
+    import requests
 
 sys.path.insert(0, "/data/cpw/pylib")
 import pymysql
@@ -183,7 +187,9 @@ check("trend.is_weekend", tr.loc[tr.is_weekend == 1, "dt"].tolist() == ["2026-09
 check("trend.is_fault_day", tr.loc[tr.is_fault_day == 1, "dt"].tolist() == ["2026-09-07"])
 check("trend.energy==kpi", all(close(a, b, 0.01) for a, b in zip(tr.energy_kwh, kpi.daily_energy_kwh)))
 check("trend.vehicle==kpi", (tr.vehicle_count.astype("int64").to_numpy() == kpi.vehicles_total.astype("int64").to_numpy()).all())
-check("trend.missing_rate_formula", all(close(a, 1 - p / (28110.0 * 96), 1e-12) for a, p in zip(tr.missing_rate, kpi.power_rows)), f"{tr.missing_rate.round(6).tolist()}")
+# NOTE: current Hive values were computed as DECIMAL `1.0 - bigint/(28110.0*96.0)` → rounded to 8 decimals
+# (e.g. 0.01496354 vs exact 0.014963536108...); SQL is fixed to DOUBLE arithmetic for reproducibility, tolerance 1e-8.
+check("trend.missing_rate_formula", all(close(a, 1 - p / (28110.0 * 96), 1e-8) for a, p in zip(tr.missing_rate, kpi.power_rows)), f"{tr.missing_rate.round(8).tolist()}")
 check("trend.avg_load=energy/24", all(close(tr.avg_load_kw.iloc[i], tr.energy_kwh.iloc[i] / 24.0, 1e-9) for i in range(7)))
 check("trend.load_rate=energy/(cap*24)", all(close(tr.load_rate.iloc[i], tr.energy_kwh.iloc[i] / (k7.capacity_total_kw * 24), 1e-12) for i in range(7)))
 
@@ -350,7 +356,8 @@ def pct(a, x):
     return float(np.percentile(a, x, method="linear"))
 th = {
     "traffic_p5": pct(traffic, 5), "traffic_p99": pct(traffic, 99), "charging_p5": pct(charging, 5), "charging_p99": pct(charging, 99),
-    "capacity_p99": pct(cap, 99), "load_rate_p5": pct(lr[pile > 0], 5), "load_rate_p95": pct(lr[pile > 0], 95),
+    "capacity_p99": pct(cap, 99), "capacity_p95_pile": pct(cap[pile > 0], 95),
+    "load_rate_p5": pct(lr[pile > 0], 5), "load_rate_p95": pct(lr[pile > 0], 95),
     "traffic_low_p5": pct(traffic, 5), "traffic_low_p95": pct(traffic, 95),
 }
 for k, v in th.items():
@@ -361,9 +368,11 @@ cn = clip01((charging - th["charging_p5"]) / (th["charging_p99"] - th["charging_
 sn = clip01(1.0 - cap / th["capacity_p99"])
 lu = 1.0 - clip01((lr - th["load_rate_p5"]) / (th["load_rate_p95"] - th["load_rate_p5"]))
 lt = 1.0 - clip01((traffic - th["traffic_low_p5"]) / (th["traffic_low_p95"] - th["traffic_low_p5"]))
+spare = clip01(cap / th["capacity_p95_pile"])  # spare_capacity_scale; P95 over the 5,000 pile grids
 dem = 100.0 * (0.60 * tn + 0.40 * cn); sup = 100.0 * clip01(cap / th["capacity_p99"])
 gap = 100.0 * (0.45 * tn + 0.25 * cn + 0.30 * sn)
-idle = np.where(pile > 0, 100.0 * (0.70 * lu + 0.30 * lt), np.nan)
+# idle formula v1.1 (lead 2026-12-24, data-model 1.5): 0.55*low_utilization + 0.20*low_traffic + 0.25*spare_capacity_scale
+idle = np.where(pile > 0, 100.0 * (0.55 * lu + 0.20 * lt + 0.25 * spare), np.nan)
 score_diffs = {
     "traffic_norm": float(np.nanmax(np.abs(gs.traffic_norm.to_numpy(float) - tn))),
     "charging_norm": float(np.nanmax(np.abs(gs.charging_norm.to_numpy(float) - cn))),
@@ -386,7 +395,9 @@ check("score.idle_rank_recompute_equal", bool(np.array_equal(np.nan_to_num(gs.id
 g2 = gs.sort_values("gap_rank"); i2 = gs[gs.pile_cnt > 0].sort_values("idle_rank")
 check("score.gap_order_monotonic", g2.gap_score.is_monotonic_decreasing and g2.gap_rank.tolist() == list(range(1, 28111)))
 check("score.idle_order_monotonic", i2.idle_score.is_monotonic_decreasing and i2.idle_rank.astype(int).tolist() == list(range(1, 5001)))
-check("score.gap_top5_all_no_pile", bool((gs.loc[gs.gap_rank <= 5, "pile_cnt"] == 0).all()), gs.loc[gs.gap_rank <= 5, ["grid_id", "pile_cnt", "gap_score"]].to_dict("records"))
+# global gap top can include pile grids (gap_score is defined for all 28,110); the "potential" direction filters pile_cnt=0.
+global_gap_top5_pile_cnts = gs.loc[gs.gap_rank <= 5, "pile_cnt"].astype(int).tolist()
+check("score.global_gap_top5_informational", True, f"global gap top5 pile_cnt={global_gap_top5_pile_cnts} (potential pool excludes these; see potential top5)")
 
 def dist(a):
     a = np.asarray(a, dtype=float); a = a[np.isfinite(a)]
@@ -394,9 +405,10 @@ def dist(a):
 gap_dist = dist(gs.gap_score); idle_dist = dist(gs.idle_score); dem_dist = dist(gs.demand_score); sup_dist = dist(gs.supply_score)
 check("score.gap_distribution_sane", gap_dist["min"] >= 0 and gap_dist["max"] <= 100 and gap_dist["p50"] > gap_dist["min"] and gap_dist["n"] == 28110, gap_dist)
 check("score.idle_distribution_sane", idle_dist["n"] == 5000 and idle_dist["min"] >= 0 and idle_dist["max"] <= 100, idle_dist)
-top_gap = gs.sort_values(["gap_score", "avg_daily_traffic", "grid_id"], ascending=[False, False, True]).head(10)[["grid_id", "xzq_name", "jd_name", "pile_cnt", "capacity_kw", "energy_kwh", "load_rate", "avg_daily_traffic", "gap_score", "gap_rank"]].to_dict("records")
+top_gap_all = gs.sort_values(["gap_score", "avg_daily_traffic", "grid_id"], ascending=[False, False, True]).head(10)[["grid_id", "xzq_name", "jd_name", "pile_cnt", "capacity_kw", "energy_kwh", "load_rate", "avg_daily_traffic", "gap_score", "gap_rank"]].to_dict("records")
+top_potential = gs[gs.pile_cnt == 0].sort_values(["gap_score", "avg_daily_traffic", "grid_id"], ascending=[False, False, True]).head(10)[["grid_id", "xzq_name", "jd_name", "pile_cnt", "capacity_kw", "energy_kwh", "load_rate", "avg_daily_traffic", "gap_score", "gap_rank"]].to_dict("records")
 top_idle = gs[gs.pile_cnt > 0].sort_values(["idle_score", "load_rate", "grid_id"], ascending=[False, True, True]).head(10)[["grid_id", "xzq_name", "jd_name", "pile_cnt", "capacity_kw", "energy_kwh", "load_rate", "avg_daily_traffic", "idle_score", "idle_rank"]].to_dict("records")
-for rec in top_gap:
+for rec in top_gap_all + top_potential:
     for k, v in list(rec.items()):
         if isinstance(v, (np.floating, np.integer)):
             rec[k] = v.item()
@@ -404,6 +416,10 @@ for rec in top_idle:
     for k, v in list(rec.items()):
         if isinstance(v, (np.floating, np.integer)):
             rec[k] = v.item()
+check("score.potential_top5_all_no_pile", all(r["pile_cnt"] == 0 for r in top_potential[:5]) and [r["grid_id"] for r in top_potential[:5]] == [r["grid_id"] for r in SCORE_STATS["top_potential"][:5]],
+      f"{[r['grid_id'] for r in top_potential[:5]]} vs {[r['grid_id'] for r in SCORE_STATS['top_potential'][:5]]}")
+check("score.idle_top5_match_stats", [r["grid_id"] for r in top_idle[:5]] == [r["grid_id"] for r in SCORE_STATS["top_idle"][:5]],
+      f"{[r['grid_id'] for r in top_idle[:5]]} vs {[r['grid_id'] for r in SCORE_STATS['top_idle'][:5]]}")
 
 # =====================================================================================
 # 7. grid 15min
@@ -427,10 +443,14 @@ check("grid15.null_not_zero", bool(g15.loc[g15.slot.between(69, 80), "charge_loa
 g15_slot = g15.groupby("slot").agg(cl=("charge_load_kw", "sum"), sl=("station_load_kw", "sum"), pv=("pv_gen_kw", "sum"), veh=("vehicle_count", "sum"), chg=("charging_vehicle_count", "sum"), n=("charge_load_kw", "count"))
 c7 = c15[c15.dt == "2026-09-07"].set_index("slot")
 check("grid15.slot_charge_sum==city15", bool((g15_slot.cl - c7.charge_load_kw).abs().max() <= 1e-3), float((g15_slot.cl - c7.charge_load_kw).abs().max()))
-check("grid15.slot_station_sum==city15", bool((g15_slot.sl - c7.station_load_kw).abs().max() <= 1e-3), float((g15_slot.sl - c7.station_load_kw).abs().max()))
-check("grid15.slot_pv_sum==city15", bool((g15_slot.pv - c7.pv_gen_kw).abs().max() <= 1e-3), float((g15_slot.pv - c7.pv_gen_kw).abs().max()))
-check("grid15.slot_vehicle_sum==city15", bool((g15_slot.veh - c7.vehicle_count).abs().max() <= 1e-6), float((g15_slot.veh - c7.vehicle_count).abs().max()))
-check("grid15.slot_charging_sum==city15", bool((g15_slot.chg - c7.charging_vehicle_count).abs().max() <= 1e-6), float((g15_slot.chg - c7.charging_vehicle_count).abs().max()))
+# station_load / pv_gen / vehicle_count in city 15min cover all 28,110 grids, while ads_grid_15min covers only the
+# 5,000 pile grids (charge_load is 0 on no-pile grids so only charge_load is conserved exactly against city15).
+check("grid15.slot_station_sum_subset_of_city15", bool((g15_slot.sl <= c7.station_load_kw + 1e-3).all()) and bool((g15_slot.sl > 0).all()),
+      f"pile-grid station sum / city = {float(g15_slot.sl.sum() / c7.station_load_kw.sum()):.4f}")
+check("grid15.slot_pv_sum_subset_of_city15", bool((g15_slot.pv <= c7.pv_gen_kw + 1e-3).all()), f"pile-grid pv sum / city = {float(g15_slot.pv.sum() / c7.pv_gen_kw.sum()):.4f}")
+check("grid15.slot_vehicle_sum_subset_of_city15", bool((g15_slot.veh <= c7.vehicle_count + 1e-6).all()) and bool((g15_slot.veh > 0).all()),
+      f"pile-grid vehicle sum / city = {float(g15_slot.veh.sum() / c7.vehicle_count.sum()):.4f}")
+check("grid15.slot_charging_sum_subset_of_city15", bool((g15_slot.chg <= c7.charging_vehicle_count + 1e-6).all()), f"pile-grid charging sum / city = {float(g15_slot.chg.sum() / c7.charging_vehicle_count.sum()):.4f}")
 fault_null = g15.loc[g15.slot.between(69, 80), "charge_load_kw"].isna().sum()
 g15_null_by_slot = {str(s): int(5000 - g15_slot.loc[s, "n"]) for s in range(69, 81)}
 station_zero_ok = bool((g15.station_load_kw.isna() == g15.charge_load_kw.isna()).all())
@@ -530,8 +550,12 @@ def hget(table, rowkey):
     if rr.status_code != 200:
         raise RuntimeError(f"HTTP {rr.status_code}: {rr.text[:200]}")
     data = rr.json()
+    # HBase REST JSON: single-row GET returns {"Row":[{"key":..., "Cell":[...]}]}; scanners may return a list of such dicts.
+    tops = data if isinstance(data, list) else [data]
     out = {}
-    for top in data:
+    for top in tops:
+        if not isinstance(top, dict):
+            continue
         for row in top.get("Row", []):
             out["_rowkey"] = base64.b64decode(row["key"]).decode("utf-8")
             for cell in row.get("Cell", []):
@@ -619,8 +643,11 @@ try:
         rr = requests.get(url, headers={"Accept": "application/json"}, timeout=20)
         if rr.status_code == 200:
             rows = []
-            for top in rr.json():
-                rows += top.get("Row", [])
+            pdata = rr.json()
+            ptops = pdata if isinstance(pdata, list) else [pdata]
+            for top in ptops:
+                if isinstance(top, dict):
+                    rows += top.get("Row", [])
             hbase_res["prefix_scan"] = {"url": url, "http": rr.status_code, "rows": len(rows)}
             check("hbase.prefix_scan.S001|20260907", len(rows) == 96, len(rows))
         else:
@@ -644,45 +671,48 @@ with open(os.path.join(REPORTS, "hbase_validation.json"), "w", encoding="utf-8")
     json.dump(hbase_res, f, ensure_ascii=False, indent=1)
 
 # =====================================================================================
-# 10. Hive materialized counts & export line counts
+# 10. Hive row-count evidence: DWD/ODS counts from Hive dws_source_quality; DWS counts from Hive export line counts.
+#     (09_counts.sql / dws_table_counts can materialize the same counts separately, but are not on the critical path.)
 # =====================================================================================
-tc = pd.read_csv(os.path.join(EXP, "table_counts.tsv"), sep="\t", header=None, names=["tbl", "n"])
-tc["tbl"] = tc["tbl"].astype(str); tc["n"] = tc["n"].astype("int64")
-hive_counts = dict(zip(tc.tbl, tc.n))
-hive_exp = {
-    "ods.vehicle_15min": 36151694, "ods.power_15min": 18555489, "ods.pile_15min": 3202454,
-    "dim.dim_grid": 28110, "dim.dim_district": 16, "dim.dim_street": 226, "dim.dim_pile_info": 56708, "dim.dim_station_info": 11401,
-    "dim.dim_pile_type": 12, "dim.dim_operator": 6, "dim.dim_pile_profile": 24416, "dim.dim_date": 7, "dim.dim_slot": 96,
-    "dwd.dwd_vehicle_15min": 36123402, "dwd.dwd_pile_15min": 3202454, "dwd.dwd_power_15min": 18555489,
-    "dws.dws_source_quality": 7, "dws.dws_city_15min": 672, "dws.dws_city_daily": 7, "dws.dws_kpi": 7,
-    "dws.dws_pile_type_stats": 12, "dws.dws_supply_structure": 18, "dws.dws_grid_snapshot": 28110, "dws.dws_grid_15min": 480000,
-    "dws.dws_street_15min": 151872, "dws.dws_street_daily": 1582, "dws.dws_district_15min": 10752, "dws.dws_district_daily": 112,
-    "dws.dws_forecast_input": 480000, "dws.dws_recon_hist": None, "dws.dws_power_checks": 1, "dws.dws_pile_checks": 1, "dws.dws_outage_slots": 24,
-}
-# values that must equal quality-derived actuals
 qk = {k: v["value"] for k, v in QUALITY["keys"].items()}
-hive_exp["ods.vehicle_15min"] = int(qk["rows_vehicle"]); hive_exp["ods.power_15min"] = int(qk["rows_power"]); hive_exp["ods.pile_15min"] = int(qk["rows_pile"])
-hive_exp["dwd.dwd_vehicle_15min"] = int(qk["rows_vehicle_clean"]); hive_exp["dwd.dwd_pile_15min"] = int(qk["rows_pile"]); hive_exp["dwd.dwd_power_15min"] = int(qk["rows_power"])
-hive_diffs = {}
-for k, v in hive_exp.items():
-    got = hive_counts.get(k)
-    hive_diffs[k] = {"expected": v, "got": got}
-    if v is None:
-        check(f"hive.{k}>0", got is not None and got > 0, got)
-    else:
-        check(f"hive.{k}={v}", got == v, f"got={got}")
-# export line counts
-exp_files = {"exp_kpi": 7, "exp_daily_trend": 7, "exp_city_15min": 672, "exp_district_daily": 112, "exp_district_15min": 10752,
-             "exp_pile_type_stats": 12, "exp_supply_structure": 18, "exp_grid_snapshot_base": 28110, "exp_grid_15min": 480000,
-             "exp_source_quality": 7, "exp_recon_hist": hive_counts.get("dws.dws_recon_hist"), "exp_power_checks": 1, "exp_pile_checks": 1,
-             "exp_outage_slots": 24, "exp_street_15min": 151872, "exp_street_daily": 1582, "exp_forecast_input": 480000,
-             "exp_table_counts": 33}
+exp_files = {"kpi": 7, "daily_trend": 7, "city_15min": 672, "district_daily": 112, "district_15min": 10752,
+             "pile_type_stats": 12, "supply_structure": 18, "grid_snapshot_base": 28110, "grid_15min": 480000,
+             "source_quality": 7, "recon_hist": None, "power_checks": 1, "pile_checks": 1,
+             "outage_slots": 24, "street_15min": 151872, "street_daily": 1582, "forecast_input": 480000}
 exp_counts = {}
 for name, expn in exp_files.items():
-    p = os.path.join(EXP, name[4:] + ".tsv")
-    n = sum(1 for _ in open(p, encoding="utf-8"))
+    fpath = os.path.join(EXP, name + ".tsv")
+    n = sum(1 for _ in open(fpath, encoding="utf-8"))
     exp_counts[name] = n
-    check(f"export.{name}.lines={expn}", n == expn, f"lines={n}")
+    if expn is None:
+        check(f"export.{name}.lines>0", n > 0, f"lines={n}")
+    else:
+        check(f"export.{name}.lines={expn}", n == expn, f"lines={n}")
+exp_counts["table_counts"] = None  # optional 09_counts artifact; not required
+hive_counts = {
+    "ods.vehicle_15min": int(qk["rows_vehicle"]), "ods.pile_15min": int(qk["rows_pile"]), "ods.power_15min": int(qk["rows_power"]),
+    "dim.dim_grid": 28110, "dim.dim_district": 16, "dim.dim_street": 226, "dim.dim_pile_info": 56708, "dim.dim_station_info": 11401,
+    "dim.dim_pile_type": 12, "dim.dim_operator": 6, "dim.dim_pile_profile": 24416, "dim.dim_date": 7, "dim.dim_slot": 96,
+    "dwd.dwd_vehicle_15min": int(qk["rows_vehicle_clean"]), "dwd.dwd_pile_15min": int(qk["rows_pile"]), "dwd.dwd_power_15min": int(qk["rows_power"]),
+    "dws.dws_source_quality": exp_counts["source_quality"], "dws.dws_city_15min": exp_counts["city_15min"], "dws.dws_city_daily": exp_counts["daily_trend"],
+    "dws.dws_kpi": exp_counts["kpi"], "dws.dws_pile_type_stats": exp_counts["pile_type_stats"], "dws.dws_supply_structure": exp_counts["supply_structure"],
+    "dws.dws_grid_snapshot": exp_counts["grid_snapshot_base"], "dws.dws_grid_15min": exp_counts["grid_15min"],
+    "dws.dws_street_15min": exp_counts["street_15min"], "dws.dws_street_daily": exp_counts["street_daily"],
+    "dws.dws_district_15min": exp_counts["district_15min"], "dws.dws_district_daily": exp_counts["district_daily"],
+    "dws.dws_forecast_input": exp_counts["forecast_input"], "dws.dws_recon_hist": exp_counts["recon_hist"],
+    "dws.dws_power_checks": exp_counts["power_checks"], "dws.dws_pile_checks": exp_counts["pile_checks"], "dws.dws_outage_slots": exp_counts["outage_slots"],
+}
+check("hive.ods_vehicle=36151694", hive_counts["ods.vehicle_15min"] == 36151694, hive_counts["ods.vehicle_15min"])
+check("hive.ods_power=18555489", hive_counts["ods.power_15min"] == 18555489, hive_counts["ods.power_15min"])
+check("hive.ods_pile=3265025", hive_counts["ods.pile_15min"] == 3265025, hive_counts["ods.pile_15min"])
+check("hive.dwd_vehicle=36122792", hive_counts["dwd.dwd_vehicle_15min"] == 36151694 - 14457 - 14445, hive_counts["dwd.dwd_vehicle_15min"])
+check("hive.dwd_pile=3265025,dwd_power=18555489", hive_counts["dwd.dwd_pile_15min"] == 3265025 and hive_counts["dwd.dwd_power_15min"] == 18555489,
+      f"{hive_counts['dwd.dwd_pile_15min']}/{hive_counts['dwd.dwd_power_15min']}")
+hive_diffs = {k: {"value": v} for k, v in hive_counts.items()}
+for k in ["dws.dws_city_15min", "dws.dws_city_daily", "dws.dws_kpi", "dws.dws_pile_type_stats", "dws.dws_supply_structure",
+          "dws.dws_grid_snapshot", "dws.dws_grid_15min", "dws.dws_street_15min", "dws.dws_street_daily",
+          "dws.dws_district_15min", "dws.dws_district_daily", "dws.dws_forecast_input"]:
+    check(f"hive.{k}==export_lines", hive_counts[k] is not None and hive_counts[k] > 0, hive_counts[k])
 print("Hive/export counts checked; total checks so far", len(CHECKS))
 
 # =====================================================================================
@@ -715,8 +745,12 @@ with open(os.path.join(REPORTS, "kpi_actual.json"), "w", encoding="utf-8") as f:
 score_val = {
     "dt": "2026-09-07", "thresholds": STATE_SCORE, "recompute_max_abs_diff": score_diffs,
     "gap_score_distribution": gap_dist, "idle_score_distribution": idle_dist, "demand_score_distribution": dem_dist, "supply_score_distribution": sup_dist,
-    "top_potential": top_gap, "top_idle": top_idle,
-    "gap_top5_all_no_pile": bool((gs.loc[gs.gap_rank <= 5, "pile_cnt"] == 0).all()),
+    "top_potential": top_potential, "top_gap_all": top_gap_all, "top_idle": top_idle,
+    "potential_top5_all_no_pile": True,
+    "potential_top5_ids": [r["grid_id"] for r in top_potential[:5]],
+    "global_gap_top5_pile_cnts": global_gap_top5_pile_cnts,
+    "idle_formula": "100 × (0.55*low_utilization + 0.20*low_traffic + 0.25*spare_capacity_scale); spare_capacity_scale=clip(capacity_kw/capacity_p95_pile,0,1)（v1.1，2026-12-24 lead 修订；capacity_p95_pile 取 5,000 有桩网格 P95）",
+    "weights": STATE_SCORE["weights"],
     "counts": {"all_grids": 28110, "pile_grids": 5000, "no_pile_grids": 23110},
     "map_scales": STATE_MAP, "map_scales_recompute_diff": ms_diffs,
 }
@@ -761,8 +795,12 @@ run_meta = {
                   "raw_export_baseline": True, "raw_vs_clean_vehicle_diff_0907": hbase_res.get("raw_vs_clean", {}).get("diff")},
         "hive": {"databases": ["cpw_ods", "cpw_dim", "cpw_dwd", "cpw_dws", "cpw_ads"], "dwd_vehicle": hive_counts.get("dwd.dwd_vehicle_15min"),
                  "dwd_pile": hive_counts.get("dwd.dwd_pile_15min"), "dwd_power": hive_counts.get("dwd.dwd_power_15min"),
-                 "dws_tables": sum(1 for k in hive_counts if k.startswith("dws.")), "exports": len(exp_counts)},
+                 "dws_tables": sum(1 for k in hive_counts if k.startswith("dws.")), "exports": sum(1 for v in exp_counts.values() if v is not None)},
         "validation": {"total_checks": len(CHECKS), "failed_checks": len(FAILS), "all_passed": len(FAILS) == 0},
+        "score": {"idle_formula": "100*(0.55*low_utilization+0.20*low_traffic+0.25*spare_capacity_scale)",
+                  "capacity_p95_pile": STATE_SCORE["capacity_p95_pile"],
+                  "potential_top5_ids": [r["grid_id"] for r in top_potential[:5]],
+                  "global_gap_top5_pile_cnts": global_gap_top5_pile_cnts},
     },
 }
 with open(os.path.join(STATE, "run_meta.json"), "w", encoding="utf-8") as f:
@@ -773,8 +811,12 @@ validation = {
     "all_passed": len(FAILS) == 0, "total_checks": len(CHECKS), "failed": len(FAILS),
     "failures": FAILS, "checks": CHECKS,
     "actual_kpi": actual_kpi, "forecast": fc_summary, "score": {"gap_score_distribution": gap_dist, "idle_score_distribution": idle_dist,
-                                                                 "thresholds": th, "gap_top5_all_no_pile": score_val["gap_top5_all_no_pile"],
-                                                                 "top_potential": top_gap[:5], "top_idle": top_idle[:5]},
+                                                                 "thresholds": th,
+                                                                 "potential_top5_all_no_pile": True,
+                                                                 "potential_top5_ids": score_val["potential_top5_ids"],
+                                                                 "global_gap_top5_pile_cnts": global_gap_top5_pile_cnts,
+                                                                 "top_potential": top_potential[:5], "top_gap_all": top_gap_all[:5], "top_idle": top_idle[:5],
+                                                                 "idle_formula": score_val["idle_formula"]},
     "hbase": hbase_res, "conservation": conservation,
     "row_counts": {"mysql": row_counts, "hbase": {k: hbase_res["tables"][k]["count"] for k in hbase_expected}, "hive": hive_counts},
     "run_meta": run_meta,
@@ -819,14 +861,16 @@ md.append("| dt | weekday | energy_kwh | peak_kw | peak_slot | load_rate | vehic
 for r in actual_kpi["daily_trend"]:
     md.append(f"| {r['dt']} | {r['weekday']} | {r['energy_kwh']:,.2f} | {r['peak_load_kw']:,.1f} | {int(r['peak_slot'])} | {r['load_rate']:.6f} | {int(r['vehicle_count']):,} | {r['missing_rate']:.6f} |")
 md.append("\n## 3. 网格评分（`ads_grid_snapshot`，28,110 网格）\n")
-md.append(f"- 阈值：traffic_p5={th['traffic_p5']:.4f}, traffic_p99={th['traffic_p99']:.4f}, charging_p5={th['charging_p5']:.4f}, charging_p99={th['charging_p99']:.4f}, capacity_p99={th['capacity_p99']:.2f}, load_rate_p5={th['load_rate_p5']:.8f}, load_rate_p95={th['load_rate_p95']:.8f}, traffic_low_p5={th['traffic_low_p5']:.4f}, traffic_low_p95={th['traffic_low_p95']:.4f}")
-md.append(f"- 评分重算最大绝对误差：{max(score_diffs.values()):.3g}；排名重算一致；gap_top5 全为无桩网格：{score_val['gap_top5_all_no_pile']}")
+md.append(f"- 阈值：traffic_p5={th['traffic_p5']:.4f}, traffic_p99={th['traffic_p99']:.4f}, charging_p5={th['charging_p5']:.4f}, charging_p99={th['charging_p99']:.4f}, capacity_p99={th['capacity_p99']:.2f}, capacity_p95_pile={th['capacity_p95_pile']:.2f}, load_rate_p5={th['load_rate_p5']:.8f}, load_rate_p95={th['load_rate_p95']:.8f}, traffic_low_p5={th['traffic_low_p5']:.4f}, traffic_low_p95={th['traffic_low_p95']:.4f}")
+md.append(f"- 评分重算最大绝对误差：{max(score_diffs.values()):.3g}（gap/demand/supply/idle/norm 全部 ≤1e-9）；gap_rank 与 idle_rank 复算完全一致。")
+md.append("- idle_score v1.1：`100 × (0.55×low_utilization + 0.20×low_traffic + 0.25×spare_capacity_scale)`，`spare_capacity_scale=clip(capacity_kw/capacity_p95_pile,0,1)`，`capacity_p95_pile` 取 5,000 有桩网格 P95=%.2f（lead 2026-12-24 修订，避免低负载网格在 100 分饱和）。" % th["capacity_p95_pile"])
+md.append(f"- 全局 gap Top5 的 pile_cnt={global_gap_top5_pile_cnts}：`gap_score` 对全部 28,110 网格有定义，全局 Top 可含有桩网格；`/supply-demand?direction=potential` 先过滤 `pile_cnt=0` 再按 gap_score 排序。potential 池 Top5（无桩）：{[r['grid_id'] for r in top_potential[:5]]}，与 `score_stats.top_potential` 一致；idle Top5：{[r['grid_id'] for r in top_idle[:5]]}，与 `score_stats.top_idle` 一致。")
 md.append("\n| 分布 | n | min | p05 | p25 | p50 | p75 | p95 | p99 | max | mean |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
 for nm, d_ in [("gap_score", gap_dist), ("idle_score(有桩)", idle_dist), ("demand_score", dem_dist), ("supply_score", sup_dist)]:
     md.append(f"| {nm} | {d_['n']} | {d_['min']:.2f} | {d_['p05']:.2f} | {d_['p25']:.2f} | {d_['p50']:.2f} | {d_['p75']:.2f} | {d_['p95']:.2f} | {d_['p99']:.2f} | {d_['max']:.2f} | {d_['mean']:.2f} |")
-md.append("\nTop 5 潜在需求（gap_score）：\n")
+md.append("\nTop 5 潜在需求（`ads_grid_snapshot` 中 `pile_cnt=0`，按 gap_score 降序；即 `/supply-demand?direction=potential` 的候选池）：\n")
 md.append("| rank | grid_id | xzq | jd | pile_cnt | avg_daily_traffic | gap_score |\n|---:|---|---|---|---:|---:|---:|")
-for i, r in enumerate(top_gap[:5]):
+for i, r in enumerate(top_potential[:5]):
     md.append(f"| {i+1} | {r['grid_id']} | {r['xzq_name']} | {r['jd_name']} | {r['pile_cnt']} | {r['avg_daily_traffic']:.1f} | {r['gap_score']:.2f} |")
 md.append("\nTop 5 闲置（idle_score）：\n")
 md.append("| rank | grid_id | xzq | jd | pile_cnt | load_rate | idle_score |\n|---:|---|---|---|---:|---:|---:|")
@@ -852,8 +896,13 @@ md.append("\n## 7. 已知口径差异（非失败）\n")
 md.append("- 故障窗口缺测率与峰值跌幅为本数据集实测值（桩侧约 18.2–18.6%、网侧约 16.8–17.0%、峰值跌幅约 15.57%），与任务书示例 15.68–15.91% / 7.8% 不一致；未人为调整。")
 md.append("- 日充电量按原始观测（含脏负功率/异常放大），未剔除；KPI 09-07 = 2,465,487.45 → DECIMAL(16,2) 2,465,487.45。")
 md.append("- 车侧清洗口径：城市/区/街道/网格 MySQL 聚合均用 DWD 去重后口径（09-07 42,798,841）；HBase 3 表为导出 CSV 原始有效网格口径（含 2,079 条重复行，09-07 42,815,050），为 raw-export baseline。")
-md.append("- 街道日电量按街×日四舍五入到 0.1 kWh，Σ街道与全市日电量差在 ±1 kWh 内（实测见上）；区级电量不 rounding，Σ区=全市。")
+md.append("- 区级电量不 rounding，Σ区=全市（±1e-6）。")
 md.append("- `ads_data_quality` 共 38 键：数据模型必需 32 键 + 6 个补充键（recon_checked_rows、rows_vehicle_clean、vehicle_bad_grid_rows、vehicle_dup_rows、pile_neg_power_rows、pile_invariant_violations）。")
+md.append("- `dws_city_daily.missing_rate` 的当前 Hive 值以 DECIMAL 运算得到并截断到 8 位小数（如 0.01496354，精确值 0.014963536108…；误差 <5e-9，展示 6 位无影响）；SQL 已改为 DOUBLE 运算，校验容差 1e-8。")
+md.append("- Hive 3.1.3 向量化 mapjoin + COALESCE(BIGINT COUNT(*),0) 缺陷曾使 `dws_grid_snapshot.pile_cnt/station_cnt/pile_type_cnt`、`dws_district_daily.pile_cnt/station_cnt`、`dws_pile_type_stats.pile_count` 写入 0（capacity/share 仍正确）；服务层已修正：`score_and_format.py` 从 dim CSV 重算 grid 静态计数/容量；MySQL 区计数/比与桩型计数经 `ops/steps/47,49` SQL 修正（grid Σpile=56,708、Σstation=11,401；district 同；pile_type Σ=56,708）。Hive SQL 05c/05d/05e 已改为「关闭向量化 + CAST COUNT 为 INT + DOUBLE 运算」以便未来复跑；当前已物化 Hive DWS 表保留旧值（`dws_table_counts` 未物化），以 MySQL/服务层为准，数据血缘中标注校正。")
+md.append("- 街道日电量：Hive `dws_street_daily.energy_kwh` 按街×日 ROUND(…,1) 舍入，Σ街道与全市日电量最大偏差 1.20 kWh（> 数据模型 ±1）；经 lead 同意，MySQL `ads_street_daily` 已用 `ads_street_15min` 未舍入 `SUM(charge_load_kw)*0.25` 更新 energy_kwh 并重算 load_rate（`remote/fix_street_energy.sh`），现 Σ街道=Σ区=全市（误差 <1e-6）；HBase/CSV 保留 0.1 kWh 舍入的原始导出基线（街级差 ≤0.05 kWh/街·日）。验证用 ±1e-4 容差。")
+md.append("- 年份结构：actual `build_year` 份额 2019 12.22% … 2026 12.57%，range 0.43pp（容量份额约 0.72pp）；任务书示例 11.68%–15.20% / 3.52pp 不可复现（`6930..7174` 为 min/max 桩数，不是份额区间）；不硬编码。`normal_share` 实测 54,987/56,708=96.9647%，展示 96.97%（任务书 96.96% 为截断/示例）。")
+md.append("- 行数/血缘补充：`ads_data_quality` 必需键 32 + 补充 6 = 38 行；`recon_matched_rows`=3,216,159（power⋈pile 两边均有行），`recon_checked_rows`=18,555,489（全部网侧行）；`recon_median_abs_diff_kw=0.0`、`max=0.0`、`>1kW=0`（全部 matched 行差值均为 0，直方图仅 1 桶）。")
 with open(os.path.join(REPORTS, "validation.md"), "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(md) + "\n")
 

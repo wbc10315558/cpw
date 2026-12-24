@@ -237,7 +237,7 @@ META_DEFINITIONS: dict[str, dict[str, str]] = {
     },
     "supply_demand": {
         "title": "供需匹配",
-        "formula": "gap_score = 100×(0.45×traffic_norm + 0.25×charging_norm + 0.30×shortage_norm)；idle_score = 100×(0.70×low_utilization + 0.30×low_traffic)；完整公式见 /supply-demand/formula",
+            "formula": "gap_score = 100×(0.45×traffic_norm + 0.25×charging_norm + 0.30×shortage_norm)；idle_score = 100×(0.55×low_utilization + 0.20×low_traffic + 0.25×spare_capacity_scale)；完整公式见 /supply-demand/formula",
         "source": "cpw_app.ads_grid_snapshot; /data/cpw/state/score_meta.json",
         "note": "potential：pile_cnt=0 按 gap_score 降序（同分 avg_daily_traffic 降序）；idle：pile_cnt>0 按 idle_score 降序（同分 load_rate 升序）；gap_score 对全部 28,110 网格有定义，idle_score 仅对有桩网格有定义；评分是规划筛查信号，不等同于建站可行性结论。",
     },
@@ -287,11 +287,12 @@ def supply_demand_formula(settings: Settings, total_grids: int = GRID_COUNT) -> 
         },
         "idle_score": {
             "name": "闲置分",
-            "expression": "idle_score = 100 × (0.70 × low_utilization + 0.30 × low_traffic)",
-            "weights": {"low_utilization": 0.70, "low_traffic": 0.30},
+            "expression": "idle_score = 100 × (0.55 × low_utilization + 0.20 × low_traffic + 0.25 × spare_capacity_scale)",
+            "weights": {"low_utilization": 0.55, "low_traffic": 0.20, "spare_capacity_scale": 0.25},
             "normalization": {
                 "low_utilization": "1 - clip((load_rate - P5)/(P95 - P5), 0, 1)，P5/P95 取 5,000 个有桩网格",
                 "low_traffic": "1 - clip((avg_daily_traffic - P5)/(P95 - P5), 0, 1)，P5/P95 取全部 28,110 网格",
+                "spare_capacity_scale": "clip(capacity_kw / P95(capacity_kw), 0, 1)，P95 取 5,000 个有桩网格；闲置容量越大得分越高",
             },
         },
         "demand_score": {

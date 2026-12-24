@@ -5,7 +5,7 @@ source /etc/profile.d/bd-env.sh 2>/dev/null
 mkdir -p /data/cpw/export
 LOG=/data/cpw/logs/fetch_exports.out
 : > "$LOG"
-NAMES="kpi daily_trend city_15min district_daily district_15min pile_type_stats supply_structure grid_snapshot_base grid_15min source_quality recon_hist power_checks pile_checks outage_slots street_15min street_daily forecast_input table_counts"
+NAMES="kpi daily_trend city_15min district_daily district_15min pile_type_stats supply_structure grid_snapshot_base grid_15min source_quality recon_hist power_checks pile_checks outage_slots street_15min street_daily forecast_input"
 for n in $NAMES; do
   out="/data/cpw/export/$n.tsv"
   hdfs dfs -getmerge "/cpw/export/exp_$n" "$out" > /dev/null 2>>"$LOG"

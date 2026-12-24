@@ -2,10 +2,11 @@
 set hive.execution.engine=mr;
 set hive.exec.dynamic.partition=true;
 set hive.exec.dynamic.partition.mode=nonstrict;
-set hive.auto.convert.join=true;
-set hive.auto.convert.join.noconditionaltask=true;
-set hive.auto.convert.join.noconditionaltask.size=268435456;
-set hive.mapjoin.smalltable.filesize=268435456;
+-- Recon join is 18.5M power x 3.2M pile: must be a reduce join (auto mapjoin tried to broadcast pile
+-- into HS2 local hashtable and hit "Map local work exhausted memory"). Disable mapjoin for this file.
+set hive.auto.convert.join=false;
+set hive.auto.convert.join.noconditionaltask=false;
+set hive.mapjoin.smalltable.filesize=1024;
 set hive.exec.parallel=false;
 set hive.exec.reducers.bytes.per.reducer=134217728;
 set hive.exec.reducers.max=8;
@@ -64,12 +65,12 @@ FROM cpw_dwd.dwd_pile_15min;
 
 -- Per-slot observed rows in the 09-07 fault window (slots 69..80), used for outage min/max missing rates.
 CREATE TABLE IF NOT EXISTS cpw_dws.dws_outage_slots (
-  side STRING, slot INT, rows BIGINT
+  side STRING, slot INT, row_cnt BIGINT
 ) STORED AS ORC;
 
 INSERT OVERWRITE TABLE cpw_dws.dws_outage_slots
-SELECT 'pile' AS side, slot, COUNT(*) AS rows
+SELECT 'pile' AS side, slot, COUNT(*) AS row_cnt
 FROM cpw_ods.pile_15min WHERE dt = '20260907' AND slot BETWEEN 69 AND 80 GROUP BY slot
 UNION ALL
-SELECT 'power' AS side, slot, COUNT(*) AS rows
+SELECT 'power' AS side, slot, COUNT(*) AS row_cnt
 FROM cpw_ods.power_15min WHERE dt = '20260907' AND slot BETWEEN 69 AND 80 GROUP BY slot;

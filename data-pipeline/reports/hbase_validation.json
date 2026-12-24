@@ -1,0 +1,84 @@
+{
+ "rest": "http://192.168.0.168:8085",
+ "tables": {
+  "street_15min": {
+   "expected": 151872,
+   "count": 151872
+  },
+  "street_daily": {
+   "expected": 1582,
+   "count": 1582
+  },
+  "grid_latest": {
+   "expected": 28110,
+   "count": 28110
+  }
+ },
+ "samples": {
+  "street_15min": {
+   "checked": 8,
+   "ok": 8,
+   "bad": [],
+   "example": {
+    "_rowkey": "S001|20260907|072",
+    "v:chg": "0",
+    "v:load": "0",
+    "v:occupied": "0",
+    "v:pile_cnt": "0",
+    "v:pv": "1335.95",
+    "v:station_load": "84530.25",
+    "v:street": "华亭镇",
+    "v:veh": "6358",
+    "v:xzq_name": "嘉定区"
+   }
+  },
+  "street_daily": {
+   "checked": 5,
+   "ok": 5,
+   "bad": [],
+   "example": {
+    "_rowkey": "S001|20260907",
+    "v:chg_day": "0",
+    "v:energy_kwh": "0",
+    "v:load_avg": "0",
+    "v:load_peak": "0",
+    "v:piles": "0",
+    "v:street": "华亭镇",
+    "v:veh_day": "316662",
+    "v:xzq_name": "嘉定区"
+   }
+  },
+  "grid_latest": {
+   "checked": 5,
+   "ok": 5,
+   "bad": [],
+   "example": {
+    "_rowkey": "0_168",
+    "v:charge_load": "0",
+    "v:chg": "0",
+    "v:jd_name": "金泽镇",
+    "v:lat": "31.107428",
+    "v:lon": "120.859428",
+    "v:pile_cnt": "0",
+    "v:station_load": "9835.42",
+    "v:veh": "478",
+    "v:xzq_name": "青浦区"
+   }
+  }
+ },
+ "prefix_scan": {
+  "url": "http://192.168.0.168:8085/cpw:street_15min/S001%7C20260907%7C*",
+  "http": 200,
+  "rows": 96
+ },
+ "raw_vs_clean": {
+  "street_15min_vehicle_raw_export_sum_0907": 42815050,
+  "mysql_clean_vehicle_sum_0907": 42798841,
+  "diff": 16209,
+  "hbase_grid_latest_veh_sum": 42815050,
+  "mysql_grid_daily_vehicle_sum": 42798841,
+  "note": "HBase 3 tables are raw-export baseline (valid-grid raw vehicle rows incl. exact duplicates); MySQL/Hive aggregates use cleaned DWD. Energy/loads identical."
+ },
+ "version": "2.5.10-hadoop3",
+ "version_http": 200
+}

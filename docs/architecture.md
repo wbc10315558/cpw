@@ -80,6 +80,7 @@ MySQL cpw_app (20 张服务表) ◄── FastAPI (只读, /api/v1, Pydantic 契
 1. **单机伪集群、副本 1**：满足“HDFS 伪集群”和单台服务器约束；换取最大可用容量。代价是无高可用，NameNode/DataNode 为本机单点。
 2. **Hive 使用 MR 而非 Tez**：当前 4 vCPU 单节点上，MR 的部署复杂度与稳定性更优；清洗/聚合以顺序批处理为主。未启用 Tez 运行时，下载的 Tez 发行包仅作候选组件，不在服务依赖中。
 3. **MySQL 作为服务层主查询库**：20 张表按“大屏一屏查询”反范式组织，API 单表/两表查询为主；Hive/HBase 保留真实链路与明细证据。HBase 用 REST 网关供 Python 服务调用，避免引入 Thrift 客户端版本耦合。
+   - HBase 使用 2.5.10 的 hadoop3 发行包（自带 Hadoop 3.2.4 客户端）；ImportTsv 在 YARN 上会因 HBase 自带 protobuf 与集群 Hadoop 3.3.6 MRAppMaster 冲突报 `ClassCastException ... GetFileInfoRequestProto cannot be cast to com.google.protobuf.Message`。因此 HBase 装载改用 **ImportTsv 本地模式**（`-Dmapreduce.framework.name=local`，不提交 YARN），由 HBase 自身客户端写 RegionServer；已实测 28,110 / 1,582 / 151,872 行全部成功、REST 可读。该差异与复跑命令记录在 `docs/data-lineage.md`。
 4. **只读 API 账户**：`cpw_api@192.168.0.168` 仅 `SELECT ON cpw_app.*`；流水线使用 `cpw_pipe`；Hive 元数据使用独立 `hive` 账户。
 5. **不对外暴露**：未安装公网反向代理；Web 不监听 `0.0.0.0`；UFW 为第二道边界。验收时如需从本地查看，使用 SSH 端口转发（见 `docs/operations.md`）。
 6. **固定大屏而非响应式网页**：1920×1080 舞台 `transform: scale(min(w/1920,h/1080))`；不做重排，保证 1366×768 / 2560×1440 等比缩放。

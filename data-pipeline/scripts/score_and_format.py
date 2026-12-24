@@ -33,6 +33,20 @@ COLS = ["dt", "grid_id", "xzq_name", "jd_name", "lon", "lat", "pile_cnt", "stati
 df = pd.read_csv(os.path.join(EXP, "grid_snapshot_base.tsv"), sep="\t", header=None, names=COLS,
                  na_values=["\\N", ""], keep_default_na=False,
                  dtype={"dt": str, "grid_id": str, "xzq_name": str, "jd_name": str})
+# Hive 3.1.3 vectorized mapjoin returned 0/NULL for the BIGINT COUNT columns in 05d
+# (pile_cnt / station_cnt / pile_type_cnt) while SUM(capacity) was correct. Recompute the
+# static count/capacity columns from the authoritative dimension CSVs before scoring.
+_pile_dim = pd.read_csv("/data/cpw/dim/dim_pile_info.csv", dtype={"grid_id": str})
+_page = _pile_dim.groupby("grid_id").agg(
+    pile_cnt=("pile_id", "size"), capacity_kw=("rated_power_kw", "sum"),
+    pile_type_cnt=("pile_type", "nunique")).reset_index()
+_station_dim = pd.read_csv("/data/cpw/dim/dim_station_info.csv", dtype={"grid_id": str})
+_sage = _station_dim.groupby("grid_id").size().rename("station_cnt").reset_index()
+df = df.drop(columns=["pile_cnt", "station_cnt", "capacity_kw", "pile_type_cnt"])
+df = df.merge(_page, on="grid_id", how="left").merge(_sage, on="grid_id", how="left")
+df[["pile_cnt", "station_cnt", "pile_type_cnt"]] = df[["pile_cnt", "station_cnt", "pile_type_cnt"]].fillna(0).astype("int64")
+df["capacity_kw"] = df["capacity_kw"].fillna(0.0)
+df = df[COLS]
 assert len(df) == 28110, len(df)
 assert df["grid_id"].is_unique
 assert df["dt"].eq("2026-09-07").all()
@@ -62,6 +76,7 @@ def pct(a, q):
 traffic_p5, traffic_p99 = pct(traffic, 5), pct(traffic, 99)
 charging_p5, charging_p99 = pct(charging, 5), pct(charging, 99)
 capacity_p99 = pct(cap, 99)
+capacity_p95_pile = pct(cap[pile_mask], 95)
 load_rate_p5, load_rate_p95 = pct(lr[pile_mask], 5), pct(lr[pile_mask], 95)
 traffic_low_p5, traffic_low_p95 = pct(traffic, 5), pct(traffic, 95)
 for name, v in [("traffic_p5", traffic_p5), ("traffic_p99", traffic_p99), ("charging_p5", charging_p5),
@@ -77,11 +92,12 @@ charging_norm = clip01((charging - charging_p5) / (charging_p99 - charging_p5))
 shortage_norm = clip01(1.0 - cap / capacity_p99)
 low_utilization = 1.0 - clip01((lr - load_rate_p5) / (load_rate_p95 - load_rate_p5))
 low_traffic = 1.0 - clip01((traffic - traffic_low_p5) / (traffic_low_p95 - traffic_low_p5))
+spare_capacity_scale = clip01(cap / capacity_p95_pile)
 
 demand_score = 100.0 * (0.60 * traffic_norm + 0.40 * charging_norm)
 supply_score = 100.0 * clip01(cap / capacity_p99)
 gap_score = 100.0 * (0.45 * traffic_norm + 0.25 * charging_norm + 0.30 * shortage_norm)
-idle_score = np.where(pile_mask, 100.0 * (0.70 * low_utilization + 0.30 * low_traffic), np.nan)
+idle_score = np.where(pile_mask, 100.0 * (0.55 * low_utilization + 0.20 * low_traffic + 0.25 * spare_capacity_scale), np.nan)
 
 # ---------------- ranks
 gid = df["grid_id"].to_numpy()
@@ -101,6 +117,11 @@ assert len(np.unique(idle_rank[pile_mask])) == 5000 and np.nanmin(idle_rank) == 
 # rank-1 consistency
 assert int(np.argmax(gap_score)) == int(np.argmin(gap_rank))
 assert np.nanargmax(idle_score) == idx_pile[np.argmin(idle_rank[idx_pile])]
+# expose score columns for the stats block below
+df["demand_score"] = demand_score
+df["supply_score"] = supply_score
+df["gap_score"] = gap_score
+df["idle_score"] = idle_score
 
 # ---------------- write MySQL TSV (DDL column order) + Hive TSV with header
 DB_COLS = ["dt", "grid_id", "xzq_name", "jd_name", "lon", "lat", "pile_cnt", "station_cnt", "capacity_kw", "pile_type_cnt",
@@ -184,13 +205,13 @@ counts = {"all_grids": int(n), "pile_grids": int(pile_mask.sum()), "no_pile_grid
 score_meta = {
     "version": "1.0", "dt": "2026-09-07", "percentile_method": "numpy.percentile linear interpolation",
     "traffic_p5": traffic_p5, "traffic_p99": traffic_p99, "charging_p5": charging_p5, "charging_p99": charging_p99,
-    "capacity_p99": capacity_p99, "load_rate_p5": load_rate_p5, "load_rate_p95": load_rate_p95,
+    "capacity_p99": capacity_p99, "capacity_p95_pile": capacity_p95_pile, "load_rate_p5": load_rate_p5, "load_rate_p95": load_rate_p95,
     "traffic_low_p5": traffic_low_p5, "traffic_low_p95": traffic_low_p95,
     "counts": counts,
     "weights": {"demand_score": {"traffic_norm": 0.60, "charging_norm": 0.40},
                 "supply_score": {"capacity_ratio": 1.0},
                 "gap_score": {"traffic_norm": 0.45, "charging_norm": 0.25, "shortage_norm": 0.30},
-                "idle_score": {"low_utilization": 0.70, "low_traffic": 0.30}},
+                "idle_score": {"low_utilization": 0.55, "low_traffic": 0.20, "spare_capacity_scale": 0.25}},
     "notes": ["P5/P95/P99 are linear-interpolated sample percentiles (numpy.percentile).",
               "idle_score / idle_rank are defined only for pile_cnt>0 (5,000 grids); gap_score for all 28,110."],
     "computed_at": NOW,
@@ -238,7 +259,7 @@ stats = {
     "counts": counts,
     "gap_score": dist(gap_score), "idle_score": dist(idle_score), "demand_score": dist(demand_score),
     "supply_score": dist(supply_score),
-    "top_potential": top_rows((pile == 0) & (gap_rank <= 10), "gap_score", 10),
+    "top_potential": top_rows((pile == 0), "gap_score", 10),
     "top_potential_unfiltered_top10": top_rows(np.ones(n, dtype=bool) & (gap_rank <= 10), "gap_score", 10),
     "top_idle": top_rows(pile_mask & (idle_rank <= 10), "idle_score", 10),
     "gap_top5_all_no_pile": bool((pile[gap_rank <= 5] == 0).all()),

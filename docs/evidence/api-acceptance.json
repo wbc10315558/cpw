@@ -1,0 +1,1577 @@
+{
+ "started_at": "2026-12-24T16:52:43+08:00",
+ "base": "http://127.0.0.1:18000",
+ "checks": [
+  {
+   "check": "health 200/ok",
+   "ok": true,
+   "detail": "status=ok sources={'hive': 'up', 'hbase': 'up', 'mysql': 'up'}"
+  },
+  {
+   "check": "health data updated_at present",
+   "ok": true,
+   "detail": "{'dt': '2026-09-07', 'range_start': '2026-09-01', 'range_end': '2026-09-07', 'data_time': '2026-09-07 23:45:00', 'updated_at': '2026-12-24T16:49:45+08:00'}"
+  },
+  {
+   "check": "health sources 3 up",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "health updated_at plausible",
+   "ok": true,
+   "detail": "2026-12-24T16:49:45+08:00"
+  },
+  {
+   "check": "meta definitions 11",
+   "ok": true,
+   "detail": "n=11"
+  },
+  {
+   "check": "meta map metrics 5 daily / 3 slot",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "meta def sources contain real tables",
+   "ok": true,
+   "detail": "['cpw_app.ads_kpi; cpw_app.ads_daily_trend; cpw_dim.dim_pile_info; cpw_dim.dim_grid; cpw_dim.dim_street', 'cpw_app.ads_district_daily; cpw_dim.dim_district', 'cpw_app.ads_pile_type_stats; cpw_dim.dim_pile_type; cpw_dim.dim_pile_info']"
+  },
+  {
+   "check": "kpis 8 items",
+   "ok": true,
+   "detail": "8"
+  },
+  {
+   "check": "kpis expected keys",
+   "ok": true,
+   "detail": "['avg_load_rate', 'capacity', 'daily_energy', 'land_grids', 'pile_grids', 'piles', 'stations', 'streets']"
+  },
+  {
+   "check": "KPI land_grids=28110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "KPI pile_grids=5000",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "KPI stations=11401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "KPI piles=56708",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "KPI capacity=7176144",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "KPI daily_energy=2465487",
+   "ok": true,
+   "detail": "actual=2465487.45"
+  },
+  {
+   "check": "KPI avg_load_rate~0.014315",
+   "ok": true,
+   "detail": "display=1.43%"
+  },
+  {
+   "check": "KPI streets=226",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "KPI definitions present",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "KPI sub declares normal pile/capacity",
+   "ok": true,
+   "detail": "正常 54,987 根 · 96.97% | 正常 697.3 万 kW"
+  },
+  {
+   "check": "daily 7 items",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "daily order and flags",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "daily 09-07 energy=2465487",
+   "ok": true,
+   "detail": "2465487.4500000016"
+  },
+  {
+   "check": "daily peak 09-07=204550.6",
+   "ok": true,
+   "detail": "204550.59999999957"
+  },
+  {
+   "check": "intraday city 96 slots",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "intraday city fault slots 69..80",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "intraday city energy reconciles",
+   "ok": true,
+   "detail": "sum*0.25=2465487.5"
+  },
+  {
+   "check": "intraday city vehicle sum=cleaned 09-07",
+   "ok": true,
+   "detail": "42798841"
+  },
+  {
+   "check": "district ranking 16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district energy top 杨浦",
+   "ok": true,
+   "detail": "杨浦区"
+  },
+  {
+   "check": "district energy sorted desc",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district energy sum=city",
+   "ok": true,
+   "detail": "2465487.5"
+  },
+  {
+   "check": "suburban energy share ~0.0042",
+   "ok": true,
+   "detail": "0.004223"
+  },
+  {
+   "check": "suburban pile share ~0.0958",
+   "ok": true,
+   "detail": "0.095807"
+  },
+  {
+   "check": "ranking top3 highlighted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district ranking metric avg_power",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district ranking metric load_rate",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district ranking metric piles",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district ranking metric vehicle_pile_ratio",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district detail 普陀",
+   "ok": true,
+   "detail": "load_rate=0.039127 energy=307903.8"
+  },
+  {
+   "check": "pile types 12",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pile types sum 56708",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pile callout ac shares",
+   "ok": true,
+   "detail": "{'type': 'ac', 'label': 'ac', 'pile_share': 0.4192, 'capacity_share': 0.023188}"
+  },
+  {
+   "check": "pile callout dc_480 shares",
+   "ok": true,
+   "detail": "{'type': 'dc_480', 'label': 'dc_480', 'pile_share': 0.065053, 'capacity_share': 0.246751}"
+  },
+  {
+   "check": "pile items sorted by power order",
+   "ok": true,
+   "detail": "['ac', 'dc_30', 'v2g_30', 'dc_60', 'v2g_60', 'dc_120', 'v2g_120', 'v2g_inf', 'dc_250', 'dc_480', 'dc_inf', 'dc_1k']"
+  },
+  {
+   "check": "supply structure 6/8/4",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "operator range 0.243pp",
+   "ok": true,
+   "detail": "0.24"
+  },
+  {
+   "check": "year range actual ~0.43pp",
+   "ok": true,
+   "detail": "0.43"
+  },
+  {
+   "check": "normal share 0.96965",
+   "ok": true,
+   "detail": "0.969652"
+  },
+  {
+   "check": "statuses sum 56708",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "map energy 28110 points",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "map energy point shape",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "map energy zero count",
+   "ok": true,
+   "detail": "23383"
+  },
+  {
+   "check": "map load_rate points",
+   "ok": true,
+   "detail": "n=5000 stats={'universe': 28110, 'colored': 5000, 'undefined': 23110, 'zero': 273}"
+  },
+  {
+   "check": "map load_rate undefined count",
+   "ok": true,
+   "detail": "{'universe': 28110, 'colored': 5000, 'undefined': 23110, 'zero': 273}"
+  },
+  {
+   "check": "map load_rate zeros not injected for no-pile",
+   "ok": true,
+   "detail": "{'universe': 28110, 'colored': 5000, 'undefined': 23110, 'zero': 273}"
+  },
+  {
+   "check": "map pile_cnt points",
+   "ok": true,
+   "detail": "n=28110 stats={'universe': 28110, 'colored': 28110, 'undefined': 0, 'zero': 23110}"
+  },
+  {
+   "check": "map vehicle_pile_ratio points",
+   "ok": true,
+   "detail": "n=5000 stats={'universe': 28110, 'colored': 5000, 'undefined': 23110, 'zero': 0}"
+  },
+  {
+   "check": "map vehicle_pile_ratio undefined count",
+   "ok": true,
+   "detail": "{'universe': 28110, 'colored': 5000, 'undefined': 23110, 'zero': 0}"
+  },
+  {
+   "check": "map vehicle_pile_ratio zeros not injected for no-pile",
+   "ok": true,
+   "detail": "{'universe': 28110, 'colored': 5000, 'undefined': 23110, 'zero': 0}"
+  },
+  {
+   "check": "map traffic points",
+   "ok": true,
+   "detail": "n=28110 stats={'universe': 28110, 'colored': 28110, 'undefined': 0, 'zero': 0}"
+  },
+  {
+   "check": "map slot 1 mode/fault",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "map slot 1 colored<=5000",
+   "ok": true,
+   "detail": "{'universe': 5000, 'colored': 4913, 'undefined': 87, 'zero': 1721}"
+  },
+  {
+   "check": "map slot 72 mode/fault",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "map slot 72 colored<=5000",
+   "ok": true,
+   "detail": "{'universe': 5000, 'colored': 4120, 'undefined': 880, 'zero': 905}"
+  },
+  {
+   "check": "map slot 96 mode/fault",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "map slot 96 colored<=5000",
+   "ok": true,
+   "detail": "{'universe': 5000, 'colored': 4922, 'undefined': 78, 'zero': 1720}"
+  },
+  {
+   "check": "map slot vmax stable across frames",
+   "ok": true,
+   "detail": "[228.0, 228.0, 228.0]"
+  },
+  {
+   "check": "map slot 72 has more undefined than slot 1",
+   "ok": true,
+   "detail": "slot1={'universe': 5000, 'colored': 4913, 'undefined': 87, 'zero': 1721} slot72={'universe': 5000, 'colored': 4120, 'undefined': 880, 'zero': 905}"
+  },
+  {
+   "check": "map slot 72 fault window",
+   "ok": true,
+   "detail": "17:45–18:00"
+  },
+  {
+   "check": "map districts 16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "map districts energy sum=city",
+   "ok": true,
+   "detail": "2465487.45"
+  },
+  {
+   "check": "map districts t in 0..1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "map districts slot 1 16",
+   "ok": true,
+   "detail": "{'universe': 16, 'colored': 16, 'undefined': 0, 'zero': 0}"
+  },
+  {
+   "check": "map districts slot 72 16",
+   "ok": true,
+   "detail": "{'universe': 16, 'colored': 16, 'undefined': 0, 'zero': 1}"
+  },
+  {
+   "check": "grid detail fields",
+   "ok": true,
+   "detail": "grid=108_148 hbase_status=ok hbase={'row_key': '108_148', 'veh': 15056.0, 'chg': 732.0, 'charge_load_sum': 15748.2, 'station_load_sum': 319720.55, 'pile_cnt': 42.0, 'xzq_name': '徐汇区', 'jd_name': '徐家汇街道', 'lon': 121.426987, 'lat': 31.197865}"
+  },
+  {
+   "check": "grid detail HBase numeric",
+   "ok": true,
+   "detail": "{'row_key': '108_148', 'veh': 15056.0, 'chg': 732.0, 'charge_load_sum': 15748.2, 'station_load_sum': 319720.55, 'pile_cnt': 42.0, 'xzq_name': '徐汇区', 'jd_name': '徐家汇街道', 'lon': 121.426987, 'lat': 31.197865}"
+  },
+  {
+   "check": "street top 10",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street top sorted desc",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street top metric peak_load",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street top metric pile_cnt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street top metric vehicle_count",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street top xzq filter",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "check": "street intraday 96 slots",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street intraday via HBase",
+   "ok": true,
+   "detail": "source=hbase"
+  },
+  {
+   "check": "street intraday energy matches street daily",
+   "ok": true,
+   "detail": "{'energy_kwh': 70192.02, 'peak_load_kw': 5987.2, 'peak_slot': 33, 'vehicle_count': 617694, 'charging_vehicle_count': 29841} vs 70192.02"
+  },
+  {
+   "check": "street detail",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "potential 5 items",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "potential all no-pile",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "potential scored 28110 / eligible 23110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "potential sorted gap desc",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "potential scores distinct",
+   "ok": true,
+   "detail": "[39.74, 39.41, 39.41, 39.34, 39.34]"
+  },
+  {
+   "check": "idle 5 items",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "idle all pile>0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "idle eligible 5000",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "idle sorted desc",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "idle scores distinct",
+   "ok": true,
+   "detail": "[98.27, 98.24, 98.02, 97.9, 97.77]"
+  },
+  {
+   "check": "potential top50 all no-pile",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "potential top50 distinct scores",
+   "ok": true,
+   "detail": "50"
+  },
+  {
+   "check": "idle top50 distinct scores",
+   "ok": true,
+   "detail": "49"
+  },
+  {
+   "check": "formula weights",
+   "ok": true,
+   "detail": "{'low_utilization': 0.55, 'low_traffic': 0.2, 'spare_capacity_scale': 0.25}"
+  },
+  {
+   "check": "quality 3 missing sides",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "quality outage actual ranges",
+   "ok": true,
+   "detail": "{'pile_missing_min': 0.1824, 'pile_missing_max': 0.1862, 'power_missing_min': 0.167805, 'power_missing_max': 0.170153, 'peak_drop_pct': 0.155738, 'peak_0907_kw': 204550.6, 'peak_baseline_kw': 242283.43, 'baseline_days': ['2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04']}"
+  },
+  {
+   "check": "quality peak drop actual ~15.57%",
+   "ok": true,
+   "detail": "0.155738"
+  },
+  {
+   "check": "quality recon mismatch=0",
+   "ok": true,
+   "detail": "{'checked_rows': 18555489, 'matched_rows': 3216159, 'median_abs_diff_kw': 0.0, 'max_abs_diff_kw': 0.0, 'mismatch_gt_1kw': 0}"
+  },
+  {
+   "check": "quality recon checked_rows",
+   "ok": true,
+   "detail": "{'checked_rows': 18555489, 'matched_rows': 3216159, 'median_abs_diff_kw': 0.0, 'max_abs_diff_kw': 0.0, 'mismatch_gt_1kw': 0}"
+  },
+  {
+   "check": "quality highlights dynamic actual",
+   "ok": true,
+   "detail": "['slot 69–80 桩侧缺测 18.24%–18.62%、网侧缺测 16.78%–17.02%，覆盖晚高峰；09-07 观测峰值较前 4 个工作日均值低估 15.6%', '09-07 观测峰值 204,551 kW，基线峰值均值 242,283 kW（2026-09-01…2026-09-04）；peak_drop_pct = (242,283 − 204,551) / 242,283 = 15.57%', 'charge_load 为 15 分钟瞬时功率（kW）；日充电量 = Σ(charge_load)×0.25；桩侧 Σ_p 与网侧对账：配对 3,216,159 / 网侧 18,555,489 行，中位差 0.000 kW、最大差 0.000 kW，>1 kW 失配 0 行', 'station_load ≥ charge_load 校验 18,555,489 行，违反 0 行；夜间 22:00–06:00 光伏 pv_gen>0 违反 0 行', '09-07 三侧缺测率：车侧 6.40%、桩侧 4.50%、网侧 3.41%；09-04 正常工作日：车侧 6.28%、桩侧 2.63%、网侧 1.50%', '7 日网侧缺测率区间 1.49%–3.41%；2026-09-07 为 3.41%（含故障窗口）；其余日期最高 1.50%']"
+  },
+  {
+   "check": "forecast 96 slots",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "forecast metrics valid",
+   "ok": true,
+   "detail": "{'wape': 0.468551, 'mae_kw': 9.9757, 'rmse_kw': 30.4731, 'baseline_wape': 0.535324, 'baseline_mae_kw': 11.3941, 'baseline_rmse_kw': 35.4976, 'wape_improvement_pp': 6.6773, 'n_grid_slot': 463209, 'n_baseline_pairs': 456297}"
+  },
+  {
+   "check": "forecast model beats baseline",
+   "ok": true,
+   "detail": "wape=0.468551 baseline=0.535324"
+  },
+  {
+   "check": "forecast city peaks plausible",
+   "ok": true,
+   "detail": "actual=204550.6 pred=205311.26"
+  },
+  {
+   "check": "forecast band monotonic",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "forecast actual energy near city energy",
+   "ok": true,
+   "detail": "2465487.5"
+  },
+  {
+   "check": "invalid metric 422",
+   "ok": true,
+   "detail": "status=422 detail=非法 metric='nope'：全天快照(slot=0) 可用指标为 energy|load_rate|pile_cnt|vehicle_pile_ratio|traffic"
+  },
+  {
+   "check": "slot metric on snapshot 422",
+   "ok": true,
+   "detail": "status=422 detail=非法 metric='charge_load'：全天快照(slot=0) 可用指标为 energy|load_rate|pile_cnt|vehicle_pile_ratio|tr"
+  },
+  {
+   "check": "non-latest snapshot dt 404",
+   "ok": true,
+   "detail": "status=404 detail=ads_grid_snapshot 中无 dt=2026-09-06 的网格快照数据（当前仅保留最新数据日；请使用默认 dt）"
+  },
+  {
+   "check": "unknown grid 404",
+   "ok": true,
+   "detail": "status=404 detail=未知网格: not_a_grid"
+  },
+  {
+   "check": "unknown district 404",
+   "ok": true,
+   "detail": "status=404 detail=未知区名或该区无 dt=2026-09-07 数据: 不存在区"
+  },
+  {
+   "check": "unknown street 404",
+   "ok": true,
+   "detail": "status=404 detail=未知街道代码: S999"
+  },
+  {
+   "check": "bad direction 422",
+   "ok": true,
+   "detail": "status=422 detail=参数校验失败：direction: Input should be 'potential' or 'idle'"
+  },
+  {
+   "check": "bad dt 404",
+   "ok": true,
+   "detail": "status=404 detail=日期 dt=2026-09-08 超出数据范围 2026-09-01 ~ 2026-09-07"
+  }
+ ],
+ "timings_ms": {
+  "health": 98.2,
+  "meta": 35.0,
+  "kpis": 100.6,
+  "daily": 113.5,
+  "intraday_city": 85.9,
+  "districts_ranking": 60.2,
+  "district_detail": 90.8,
+  "pile_types": 42.0,
+  "supply_structure": 89.9,
+  "map_grid_energy": 117.2,
+  "map_grid_load_rate": 34.8,
+  "map_grid_pile_cnt": 1088.2,
+  "map_grid_vehicle_pile_ratio": 851.4,
+  "map_grid_traffic": 656.2,
+  "map_slot_1": 32.2,
+  "map_slot_72": 33.5,
+  "map_slot_96": 106.3,
+  "map_districts": 140.6,
+  "grid_detail": 85.1,
+  "streets_top": 104.1,
+  "street_intraday_hbase": 93.6,
+  "supply_potential": 137.3,
+  "supply_idle": 145.7,
+  "formula": 84.4,
+  "quality": 89.1,
+  "forecast": 45.7
+ },
+ "notes": [],
+ "failures": [],
+ "kpis": {
+  "land_grids": {
+   "value": 28110,
+   "display": "28,110",
+   "unit": "格",
+   "sub": "16 区 · 226 街道"
+  },
+  "pile_grids": {
+   "value": 5000,
+   "display": "5,000",
+   "unit": "格",
+   "sub": "占陆域网格 17.79%"
+  },
+  "stations": {
+   "value": 11401,
+   "display": "11,401",
+   "unit": "座",
+   "sub": "V2G 站 3,995 座"
+  },
+  "piles": {
+   "value": 56708,
+   "display": "56,708",
+   "unit": "根",
+   "sub": "正常 54,987 根 · 96.97%"
+  },
+  "capacity": {
+   "value": 7176144.0,
+   "display": "717.6 万",
+   "unit": "kW",
+   "sub": "正常 697.3 万 kW"
+  },
+  "daily_energy": {
+   "value": 2465487.45,
+   "display": "246.5 万",
+   "unit": "kWh",
+   "sub": "2026-09-07 · 96 时段积分"
+  },
+  "avg_load_rate": {
+   "value": 0.014315298543340276,
+   "display": "1.43%",
+   "unit": "%",
+   "sub": "全量装机口径 · 日充电量/(装机×24h)"
+  },
+  "streets": {
+   "value": 226,
+   "display": "226",
+   "unit": "个",
+   "sub": "16 个行政区"
+  }
+ },
+ "daily": [
+  {
+   "dt": "2026-09-01",
+   "weekday": "周二",
+   "is_weekend": false,
+   "is_fault_day": false,
+   "energy_kwh": 2566769.074999999,
+   "peak_load_kw": 239976.09999999966,
+   "avg_load_kw": 106948.71145833329,
+   "load_rate": 0.014903367526952259,
+   "vehicle_count": 43003267,
+   "charging_vehicle_count": 968994,
+   "missing_rate": 0.01496354
+  },
+  {
+   "dt": "2026-09-02",
+   "weekday": "周三",
+   "is_weekend": false,
+   "is_fault_day": false,
+   "energy_kwh": 2569595.9749999987,
+   "peak_load_kw": 240740.40000000087,
+   "avg_load_kw": 107066.49895833328,
+   "load_rate": 0.014919781286207924,
+   "vehicle_count": 42934533,
+   "charging_vehicle_count": 967198,
+   "missing_rate": 0.0148683
+  },
+  {
+   "dt": "2026-09-03",
+   "weekday": "周四",
+   "is_weekend": false,
+   "is_fault_day": false,
+   "energy_kwh": 2545088.125000001,
+   "peak_load_kw": 245745.89999999988,
+   "avg_load_kw": 106045.3385416667,
+   "load_rate": 0.014777481965477101,
+   "vehicle_count": 42783564,
+   "charging_vehicle_count": 962551,
+   "missing_rate": 0.01494501
+  },
+  {
+   "dt": "2026-09-04",
+   "weekday": "周五",
+   "is_weekend": false,
+   "is_fault_day": false,
+   "energy_kwh": 2565085.5999999987,
+   "peak_load_kw": 242671.3,
+   "avg_load_kw": 106878.56666666661,
+   "load_rate": 0.014893592807873784,
+   "vehicle_count": 42874630,
+   "charging_vehicle_count": 968468,
+   "missing_rate": 0.0149565
+  },
+  {
+   "dt": "2026-09-05",
+   "weekday": "周六",
+   "is_weekend": true,
+   "is_fault_day": false,
+   "energy_kwh": 2100236.1499999994,
+   "peak_load_kw": 205379.0000000003,
+   "avg_load_kw": 87509.8395833333,
+   "load_rate": 0.012194548992235009,
+   "vehicle_count": 36591992,
+   "charging_vehicle_count": 803270,
+   "missing_rate": 0.01503802
+  },
+  {
+   "dt": "2026-09-06",
+   "weekday": "周日",
+   "is_weekend": true,
+   "is_fault_day": false,
+   "energy_kwh": 2089761.4500000004,
+   "peak_load_kw": 204097.50000000035,
+   "avg_load_kw": 87073.39375000002,
+   "load_rate": 0.012133730001794837,
+   "vehicle_count": 36403230,
+   "charging_vehicle_count": 794742,
+   "missing_rate": 0.01501875
+  },
+  {
+   "dt": "2026-09-07",
+   "weekday": "周一",
+   "is_weekend": false,
+   "is_fault_day": true,
+   "energy_kwh": 2465487.4500000016,
+   "peak_load_kw": 204550.59999999957,
+   "avg_load_kw": 102728.64375000006,
+   "load_rate": 0.014315298543340276,
+   "vehicle_count": 42798841,
+   "charging_vehicle_count": 965207,
+   "missing_rate": 0.03413932
+  }
+ ],
+ "city_intraday_summary": {
+  "energy_kwh": 2465487.45,
+  "peak_load_kw": 204550.6,
+  "peak_slot": 72,
+  "vehicle_count": 42798841,
+  "charging_vehicle_count": 965207
+ },
+ "district_energy": [
+  [
+   "杨浦区",
+   392410.67,
+   0.03166
+  ],
+  [
+   "浦东新区",
+   366101.82,
+   0.00616
+  ],
+  [
+   "徐汇区",
+   344831.5,
+   0.03356
+  ],
+  [
+   "普陀区",
+   307903.8,
+   0.03913
+  ],
+  [
+   "静安区",
+   243160.22,
+   0.03015
+  ],
+  [
+   "长宁区",
+   236047.4,
+   0.03556
+  ],
+  [
+   "虹口区",
+   173950.88,
+   0.03272
+  ],
+  [
+   "黄浦区",
+   155781.43,
+   0.02629
+  ],
+  [
+   "闵行区",
+   96376.65,
+   0.00667
+  ],
+  [
+   "嘉定区",
+   82492.33,
+   0.008
+  ],
+  [
+   "宝山区",
+   56018.17,
+   0.00805
+  ],
+  [
+   "青浦区",
+   3134.8,
+   0.00046
+  ],
+  [
+   "松江区",
+   2896.3,
+   0.00047
+  ],
+  [
+   "奉贤区",
+   2299.85,
+   0.00043
+  ],
+  [
+   "金山区",
+   1942.43,
+   0.0005
+  ],
+  [
+   "崇明区",
+   139.2,
+   6e-05
+  ]
+ ],
+ "district_summary": {
+  "suburban_areas": [
+   "青浦区",
+   "松江区",
+   "奉贤区",
+   "金山区",
+   "崇明区"
+  ],
+  "suburban_energy_share": 0.004223,
+  "suburban_pile_share": 0.095807,
+  "total_energy_kwh": 2465487.45,
+  "total_piles": 56708
+ },
+ "pile_types": {
+  "n_items": 12,
+  "groups": [
+   [
+    "ac",
+    0.4192,
+    0.023188
+   ],
+   [
+    "dc",
+    0.513878,
+    0.884727
+   ],
+   [
+    "v2g",
+    0.046272,
+    0.027788
+   ],
+   [
+    "unlimited",
+    0.02065,
+    0.064296
+   ]
+  ],
+  "callouts": [
+   {
+    "type": "ac",
+    "label": "ac",
+    "pile_share": 0.4192,
+    "capacity_share": 0.023188
+   },
+   {
+    "type": "dc_480",
+    "label": "dc_480",
+    "pile_share": 0.065053,
+    "capacity_share": 0.246751
+   }
+  ]
+ },
+ "supply_structure": {
+  "operators": 6,
+  "years": 8,
+  "statuses": 4,
+  "summary": {
+   "operator_min_share": 0.16525,
+   "operator_max_share": 0.167684,
+   "operator_range_pp": 0.24,
+   "year_min_share": 0.122205,
+   "year_max_share": 0.126508,
+   "year_range_pct": 0.43,
+   "normal_share": 0.969652
+  }
+ },
+ "map_energy_stats": {
+  "points": 28110,
+  "stats": {
+   "universe": 28110,
+   "colored": 28110,
+   "undefined": 0,
+   "zero": 23383
+  },
+  "metric": {
+   "key": "energy",
+   "vmax": 1928.46875,
+   "scale": "sqrt",
+   "zero_count": 23383,
+   "undefined_count": 0,
+   "universe": 28110
+  }
+ },
+ "map_vmax": {
+  "energy": 1928.46875,
+  "slot_charge_load": [
+   228.0,
+   228.0,
+   228.0
+  ]
+ },
+ "grid_detail_sample": {
+  "grid_id": "108_148",
+  "xzq": "徐汇区",
+  "pile_cnt": 42,
+  "energy": 3937.05,
+  "hbase_status": "ok",
+  "sources": [
+   "cpw_app.ads_grid_snapshot",
+   "cpw:grid_latest"
+  ],
+  "hbase": {
+   "row_key": "108_148",
+   "veh": 15056.0,
+   "chg": 732.0,
+   "charge_load_sum": 15748.2,
+   "station_load_sum": 319720.55,
+   "pile_cnt": 42.0,
+   "xzq_name": "徐汇区",
+   "jd_name": "徐家汇街道",
+   "lon": 121.426987,
+   "lat": 31.197865
+  }
+ },
+ "street_top": [
+  [
+   "S074",
+   "桃浦镇",
+   "普陀区",
+   70192.02
+  ],
+  [
+   "S091",
+   "长海路街道",
+   "杨浦区",
+   70058.35
+  ],
+  [
+   "S174",
+   "新泾镇",
+   "长宁区",
+   62874.4
+  ],
+  [
+   "S089",
+   "殷行街道",
+   "杨浦区",
+   58089.97
+  ],
+  [
+   "S084",
+   "定海路街道",
+   "杨浦区",
+   55026.6
+  ],
+  [
+   "S070",
+   "龙华街道",
+   "徐汇区",
+   48545.75
+  ],
+  [
+   "S207",
+   "大宁路街道",
+   "静安区",
+   45784.47
+  ],
+  [
+   "S176",
+   "程家桥街道",
+   "长宁区",
+   45050.37
+  ],
+  [
+   "S080",
+   "长风新村街道",
+   "普陀区",
+   43063.43
+  ],
+  [
+   "S081",
+   "五角场街道",
+   "杨浦区",
+   41887.37
+  ]
+ ],
+ "street_top_pudong_count": 10,
+ "street_intraday_sample": {
+  "code": "S074",
+  "source": "hbase",
+  "n_slots": 96,
+  "summary": {
+   "energy_kwh": 70192.02,
+   "peak_load_kw": 5987.2,
+   "peak_slot": 33,
+   "vehicle_count": 617694,
+   "charging_vehicle_count": 29841
+  }
+ },
+ "potential_top": [
+  [
+   "135_166",
+   "浦东新区",
+   "周浦镇",
+   39.74,
+   2661.4
+  ],
+  [
+   "97_126",
+   "宝山区",
+   "大场镇",
+   39.41,
+   2575.3
+  ],
+  [
+   "88_132",
+   "嘉定区",
+   "江桥镇",
+   39.41,
+   2574.9
+  ],
+  [
+   "74_138",
+   "闵行区",
+   "华漕镇",
+   39.34,
+   2558.3
+  ],
+  [
+   "112_171",
+   "闵行区",
+   "吴泾镇",
+   39.34,
+   2558.1
+  ]
+ ],
+ "potential_summary": {
+  "callout": "Top5 全部为无桩网格；按日均车流、充电需求与供给缺口综合排序（gap_score 降序，同分日均车流降序）。",
+  "summary": {
+   "limit": 5,
+   "top_n_no_pile": 5,
+   "top_n_avg_load_rate": null,
+   "pool_count": 23110,
+   "total_grids": 28110
+  },
+  "eligible": 23110,
+  "total_scored": 28110
+ },
+ "idle_top": [
+  [
+   "155_102",
+   "崇明区",
+   "长兴镇",
+   98.27,
+   1.4e-05,
+   7
+  ],
+  [
+   "152_99",
+   "崇明区",
+   "长兴镇",
+   98.24,
+   0.0,
+   6
+  ],
+  [
+   "155_101",
+   "崇明区",
+   "长兴镇",
+   98.02,
+   0.0,
+   8
+  ],
+  [
+   "89_247",
+   "金山区",
+   "山阳镇",
+   97.9,
+   0.000179,
+   10
+  ],
+  [
+   "87_242",
+   "金山区",
+   "张堰镇",
+   97.77,
+   8.6e-05,
+   11
+  ]
+ ],
+ "idle_summary": {
+  "callout": "Top5 全部为有桩网格；平均负载率 0.01%；按闲置分 idle_score 降序（同分负载率升序）。",
+  "summary": {
+   "limit": 5,
+   "top_n_no_pile": 0,
+   "top_n_avg_load_rate": 5.6e-05,
+   "pool_count": 5000,
+   "total_grids": 28110
+  },
+  "eligible": 5000
+ },
+ "potential_top50_distinct": 50,
+ "potential_top50_all_nopile": true,
+ "potential_top20": [
+  [
+   "135_166",
+   "浦东新区",
+   "周浦镇",
+   2661.43,
+   39.7428
+  ],
+  [
+   "97_126",
+   "宝山区",
+   "大场镇",
+   2575.29,
+   39.4067
+  ],
+  [
+   "88_132",
+   "嘉定区",
+   "江桥镇",
+   2574.86,
+   39.405
+  ],
+  [
+   "74_138",
+   "闵行区",
+   "华漕镇",
+   2558.29,
+   39.3403
+  ],
+  [
+   "112_171",
+   "闵行区",
+   "吴泾镇",
+   2558.14,
+   39.3398
+  ],
+  [
+   "111_167",
+   "闵行区",
+   "梅陇镇",
+   2557.86,
+   39.3387
+  ],
+  [
+   "151_126",
+   "浦东新区",
+   "曹路镇",
+   2556.71,
+   39.3342
+  ],
+  [
+   "143_167",
+   "浦东新区",
+   "周浦镇",
+   2535.71,
+   39.2523
+  ],
+  [
+   "102_168",
+   "闵行区",
+   "莘庄镇",
+   2533.71,
+   39.2445
+  ],
+  [
+   "83_122",
+   "嘉定区",
+   "南翔镇",
+   2529.86,
+   39.2294
+  ],
+  [
+   "193_220",
+   "浦东新区",
+   "南汇新城镇",
+   2528.14,
+   39.2227
+  ],
+  [
+   "89_130",
+   "嘉定区",
+   "南翔镇",
+   2524.57,
+   39.2088
+  ],
+  [
+   "58_132",
+   "嘉定区",
+   "安亭镇",
+   2520.86,
+   39.1943
+  ],
+  [
+   "134_167",
+   "浦东新区",
+   "周浦镇",
+   2516.29,
+   39.1765
+  ],
+  [
+   "79_136",
+   "闵行区",
+   "华漕镇",
+   2516.14,
+   39.1759
+  ],
+  [
+   "107_168",
+   "闵行区",
+   "梅陇镇",
+   2513.0,
+   39.1636
+  ],
+  [
+   "129_165",
+   "浦东新区",
+   "康桥镇",
+   2511.43,
+   39.1575
+  ],
+  [
+   "132_167",
+   "闵行区",
+   "浦江镇",
+   2509.71,
+   39.1508
+  ],
+  [
+   "110_114",
+   "宝山区",
+   "杨行镇",
+   2506.43,
+   39.138
+  ],
+  [
+   "112_117",
+   "宝山区",
+   "张庙街道",
+   2506.29,
+   39.1374
+  ]
+ ],
+ "idle_top50_distinct": 49,
+ "idle_top20": [
+  [
+   "155_102",
+   "崇明区",
+   "长兴镇",
+   0.0,
+   98.27
+  ],
+  [
+   "152_99",
+   "崇明区",
+   "长兴镇",
+   0.0,
+   98.24
+  ],
+  [
+   "155_101",
+   "崇明区",
+   "长兴镇",
+   0.0,
+   98.02
+  ],
+  [
+   "89_247",
+   "金山区",
+   "山阳镇",
+   0.0002,
+   97.9
+  ],
+  [
+   "87_242",
+   "金山区",
+   "张堰镇",
+   0.0001,
+   97.77
+  ],
+  [
+   "117_213",
+   "奉贤区",
+   "南桥镇",
+   0.0001,
+   97.7
+  ],
+  [
+   "95_244",
+   "金山区",
+   "山阳镇",
+   0.0001,
+   97.7
+  ],
+  [
+   "82_148",
+   "青浦区",
+   "徐泾镇",
+   0.0001,
+   97.57
+  ],
+  [
+   "65_187",
+   "松江区",
+   "永丰街道",
+   0.0001,
+   97.51
+  ],
+  [
+   "83_159",
+   "松江区",
+   "九里亭街道",
+   0.0001,
+   97.44
+  ],
+  [
+   "52_155",
+   "青浦区",
+   "夏阳街道",
+   0.0001,
+   97.44
+  ],
+  [
+   "69_182",
+   "松江区",
+   "方松街道",
+   0.0,
+   97.37
+  ],
+  [
+   "81_151",
+   "青浦区",
+   "徐泾镇",
+   0.0001,
+   97.35
+  ],
+  [
+   "113_213",
+   "奉贤区",
+   "南桥镇",
+   0.0,
+   97.34
+  ],
+  [
+   "87_153",
+   "青浦区",
+   "徐泾镇",
+   0.0001,
+   97.29
+  ],
+  [
+   "90_244",
+   "金山区",
+   "山阳镇",
+   0.0,
+   97.1
+  ],
+  [
+   "111_204",
+   "奉贤区",
+   "南桥镇",
+   0.0001,
+   96.67
+  ],
+  [
+   "67_187",
+   "松江区",
+   "岳阳街道",
+   0.0001,
+   96.3
+  ],
+  [
+   "75_161",
+   "青浦区",
+   "赵巷镇",
+   0.0001,
+   96.3
+  ],
+  [
+   "81_156",
+   "青浦区",
+   "徐泾镇",
+   0.0001,
+   96.09
+  ]
+ ],
+ "quality": {
+  "outage": {
+   "pile_missing_min": 0.1824,
+   "pile_missing_max": 0.1862,
+   "power_missing_min": 0.167805,
+   "power_missing_max": 0.170153,
+   "peak_drop_pct": 0.155738,
+   "peak_0907_kw": 204550.6,
+   "peak_baseline_kw": 242283.43,
+   "baseline_days": [
+    "2026-09-01",
+    "2026-09-02",
+    "2026-09-03",
+    "2026-09-04"
+   ]
+  },
+  "missing": [
+   {
+    "side": "vehicle",
+    "label": "车侧",
+    "rate": 0.063957,
+    "normal_rate": 0.062806,
+    "expected": 2698560,
+    "observed": 2525969,
+    "definition": "有效 grid_id 的 网格×时段 覆盖率：1 - 实际网格时段数/(28,110×96)"
+   },
+   {
+    "side": "pile",
+    "label": "桩侧",
+    "rate": 0.045,
+    "normal_rate": 0.026262,
+    "expected": 480000,
+    "observed": 458400,
+    "definition": "1 - 实际行数/(5,000×96)，09-07 含故障窗口"
+   },
+   {
+    "side": "power",
+    "label": "网侧",
+    "rate": 0.034139,
+    "normal_rate": 0.014956,
+    "expected": 2698560,
+    "observed": 2606433,
+    "definition": "1 - 实际行数/(28,110×96)，09-07 含故障窗口"
+   }
+  ],
+  "reconciliation": {
+   "load_vs_pile": {
+    "checked_rows": 18555489,
+    "matched_rows": 3216159,
+    "median_abs_diff_kw": 0.0,
+    "max_abs_diff_kw": 0.0,
+    "mismatch_gt_1kw": 0
+   },
+   "station_ge_charge": {
+    "violations": 0,
+    "checked_rows": 18555489
+   },
+   "night_pv": {
+    "violations": 0,
+    "definition": "22:00–06:00 pv_gen>0 的行数"
+   }
+  },
+  "highlights": [
+   {
+    "tone": "bad",
+    "text": "slot 69–80 桩侧缺测 18.24%–18.62%、网侧缺测 16.78%–17.02%，覆盖晚高峰；09-07 观测峰值较前 4 个工作日均值低估 15.6%"
+   },
+   {
+    "tone": "info",
+    "text": "09-07 观测峰值 204,551 kW，基线峰值均值 242,283 kW（2026-09-01…2026-09-04）；peak_drop_pct = (242,283 − 204,551) / 242,283 = 15.57%"
+   },
+   {
+    "tone": "info",
+    "text": "charge_load 为 15 分钟瞬时功率（kW）；日充电量 = Σ(charge_load)×0.25；桩侧 Σ_p 与网侧对账：配对 3,216,159 / 网侧 18,555,489 行，中位差 0.000 kW、最大差 0.000 kW，>1 kW 失配 0 行"
+   },
+   {
+    "tone": "info",
+    "text": "station_load ≥ charge_load 校验 18,555,489 行，违反 0 行；夜间 22:00–06:00 光伏 pv_gen>0 违反 0 行"
+   },
+   {
+    "tone": "info",
+    "text": "09-07 三侧缺测率：车侧 6.40%、桩侧 4.50%、网侧 3.41%；09-04 正常工作日：车侧 6.28%、桩侧 2.63%、网侧 1.50%"
+   },
+   {
+    "tone": "info",
+    "text": "7 日网侧缺测率区间 1.49%–3.41%；2026-09-07 为 3.41%（含故障窗口）；其余日期最高 1.50%"
+   }
+  ]
+ },
+ "recon": {
+  "load_vs_pile": {
+   "checked_rows": 18555489,
+   "matched_rows": 3216159,
+   "median_abs_diff_kw": 0.0,
+   "max_abs_diff_kw": 0.0,
+   "mismatch_gt_1kw": 0
+  },
+  "station_ge_charge": {
+   "violations": 0,
+   "checked_rows": 18555489
+  },
+  "night_pv": {
+   "violations": 0,
+   "definition": "22:00–06:00 pv_gen>0 的行数"
+  }
+ },
+ "forecast": {
+  "metrics": {
+   "wape": 0.468551,
+   "mae_kw": 9.9757,
+   "rmse_kw": 30.4731,
+   "baseline_wape": 0.535324,
+   "baseline_mae_kw": 11.3941,
+   "baseline_rmse_kw": 35.4976,
+   "wape_improvement_pp": 6.6773,
+   "n_grid_slot": 463209,
+   "n_baseline_pairs": 456297
+  },
+  "band": {
+   "method": "±1.28 × 城市级残差 RMSE",
+   "rmse_city_kw": 4425.2298
+  },
+  "n_slots": 96,
+  "model": "星期感知的历史同时段加权模型",
+  "baseline": "前一日同时段"
+ },
+ "forecast_actual_peak": 204550.6,
+ "forecast_pred_peak": 205311.26,
+ "finished_at": "2026-12-24T16:52:50+08:00",
+ "passed": 120,
+ "failed": 0
+}

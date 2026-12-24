@@ -13,8 +13,11 @@ set hive.map.aggr=true;
 set hive.compute.query.using.stats=false;
 set hive.stats.autogather=false;
 set hive.strict.checks.cartesian.product=false;
-set hive.vectorized.execution.enabled=true;
-set hive.vectorized.execution.reduce.enabled=true;
+-- REPRODUCIBILITY FIX (2026-12-24): Hive 3.1.3 vectorized mapjoin + COALESCE(BIGINT COUNT(*),0) zeroed
+-- pile_cnt/station_cnt/pile_type_cnt in dws_grid_snapshot (capacity/energy/vehicle sums were fine).
+-- Disable vectorization for this file and CAST COUNT aggregates to INT.
+set hive.vectorized.execution.enabled=false;
+set hive.vectorized.execution.reduce.enabled=false;
 set mapreduce.map.memory.mb=1536;
 set mapreduce.reduce.memory.mb=3072;
 set mapreduce.map.java.opts=-Xmx1126m;
@@ -43,11 +46,11 @@ SELECT '2026-09-07' AS dt, g.grid_id, g.xzq_name, g.jd_name, g.lon, g.lat,
        CASE WHEN COALESCE(p.pile_cnt, 0) > 0 THEN COALESCE(v1.dv, 0) / p.pile_cnt ELSE NULL END AS vehicle_pile_ratio
 FROM cpw_dim.dim_grid g
 LEFT JOIN (
-  SELECT grid_id, COUNT(*) AS pile_cnt, SUM(rated_power_kw) AS capacity_kw, COUNT(DISTINCT pile_type) AS pile_type_cnt
+  SELECT grid_id, CAST(COUNT(*) AS INT) AS pile_cnt, CAST(SUM(rated_power_kw) AS DOUBLE) AS capacity_kw, CAST(COUNT(DISTINCT pile_type) AS INT) AS pile_type_cnt
   FROM cpw_dim.dim_pile_info GROUP BY grid_id
 ) p ON g.grid_id = p.grid_id
 LEFT JOIN (
-  SELECT grid_id, COUNT(*) AS station_cnt FROM cpw_dim.dim_station_info GROUP BY grid_id
+  SELECT grid_id, CAST(COUNT(*) AS INT) AS station_cnt FROM cpw_dim.dim_station_info GROUP BY grid_id
 ) st ON g.grid_id = st.grid_id
 LEFT JOIN (
   SELECT grid_id, SUM(charge_load) * 0.25 AS energy_kwh

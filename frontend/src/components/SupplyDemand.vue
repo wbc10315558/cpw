@@ -17,9 +17,32 @@ const state = computed(() => {
   return 'loading';
 });
 const callout = computed(() => (data.value && data.value.callout) || '');
-const formulaShort = computed(() => isPotential.value
-  ? '缺口分=100×(0.45·traffic+0.25·charging+0.30·shortage)'
-  : '闲置分=100×(0.70·low_util+0.30·low_traffic)');
+// Short formula strip is DERIVED from /supply-demand/formula (never hardcoded): the backend
+// revised idle_score to 100×(0.55·low_utilization + 0.20·low_traffic + 0.25·spare_capacity_scale),
+// and /formula is the authoritative source for weights & normalisation.
+const FORMULA_ALIAS = {
+  traffic_norm: 'traffic', charging_norm: 'charging', shortage_norm: 'shortage',
+  low_utilization: 'util', low_traffic: 'traffic', spare_capacity_scale: 'spare',
+};
+const currentScoreFormula = computed(() => {
+  const f = S.supplyFormula.data;
+  if (!f) return null;
+  return isPotential.value ? (f.gap_score || null) : (f.idle_score || null);
+});
+const formulaShort = computed(() => {
+  const sc = currentScoreFormula.value;
+  if (sc && sc.weights && Object.keys(sc.weights).length) {
+    const body = Object.entries(sc.weights).map(([k, w]) => `${Number(w).toFixed(2)}·${FORMULA_ALIAS[k] || k}`).join('+');
+    return `${isPotential.value ? '缺口分' : '闲置分'}=100×(${body})`;
+  }
+  if (S.supplyFormula.status === 'error') return '评分公式加载失败 · 点击查看口径';
+  if (S.supplyFormula.status === 'ready') return '评分公式以 /supply-demand/formula 为准';
+  return '正在载入评分公式…';
+});
+const formulaTitle = computed(() => {
+  const sc = currentScoreFormula.value;
+  return `${sc && sc.expression ? sc.expression : formulaShort.value} · 点击展开完整公式、权重与归一化方式`;
+});
 const scoreLabel = computed(() => (isPotential.value ? '缺口分' : '闲置分'));
 const eligible = computed(() => (data.value && data.value.eligible_count) || 0);
 const totalGrids = computed(() => (data.value && data.value.total_grids) || 0);
@@ -51,7 +74,7 @@ function retry() { ensureSupply(S.supplyDirection); }
           <span class="sd-ico" aria-hidden="true">{{ isPotential ? '!' : 'i' }}</span>
           <span class="sd-callout-text">{{ callout }}</span>
         </button>
-        <button class="sd-formula" type="button" data-testid="supply-formula" :title="formulaShort + ' · 点击展开完整公式、权重与归一化方式'" @click="openDefinition('supply_demand')">
+        <button class="sd-formula" type="button" data-testid="supply-formula" :title="formulaTitle" @click="openDefinition('supply_demand')">
           <span class="sd-fx mono">{{ formulaShort }}</span>
           <span class="sd-fx-link">评分口径 ›</span>
         </button>

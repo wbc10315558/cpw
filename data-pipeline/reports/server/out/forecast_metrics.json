@@ -1,0 +1,35 @@
+{
+ "dt": "2026-09-07",
+ "computed_at": "2026-12-24T16:40:39+08:00",
+ "metrics": {
+  "wape": 0.4685510127578745,
+  "mae_kw": 9.975683906308635,
+  "rmse_kw": 30.47306905203181,
+  "baseline_wape": 0.5353237976992476,
+  "baseline_mae_kw": 11.394117208747808,
+  "baseline_rmse_kw": 35.497626465286054,
+  "wape_improvement_pp": 6.677278494137317,
+  "n_grid_slot": 463209,
+  "n_baseline_pairs": 456297
+ },
+ "band": {
+  "method": "±1.28 × 城市级残差 RMSE",
+  "rmse_city_kw": 4425.229844270472
+ },
+ "weights": {
+  "2026-09-04": 0.35,
+  "2026-09-03": 0.25,
+  "2026-09-02": 0.25,
+  "2026-09-01": 0.15
+ },
+ "counts": {
+  "candidates": 480000,
+  "input_rows": 480000,
+  "actual_nonnull": 463209,
+  "pred_nonnull": 480000,
+  "baseline_nonnull": 472828,
+  "matched_actual_pred": 463209,
+  "matched_actual_pred_baseline": 456297,
+  "pred_null_all_workdays_missing": 0
+ }
+}

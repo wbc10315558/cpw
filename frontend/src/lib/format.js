@@ -92,10 +92,10 @@ export function signedPP(v, digits = 1) {
   return `${x > 0 ? '+' : ''}${x.toFixed(digits)}pp`;
 }
 
-/** Score display: keep up to 2 decimals, trim trailing zeros (78.6 -> "78.6", 62.47 -> "62.47"). */
+/** Score display: keep up to 4 decimals, trim trailing zeros (distinct supply-demand scores must be readable). */
 export function fmtScore(v) {
   if (!isNum(v)) return '—';
-  return Number(v).toFixed(2).replace(/\.?0+$/, '');
+  return Number(v).toFixed(4).replace(/\.?0+$/, '');
 }
 
 export function pad2(n) { return String(n).padStart(2, '0'); }

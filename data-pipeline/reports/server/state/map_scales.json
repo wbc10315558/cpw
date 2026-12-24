@@ -1,0 +1,15 @@
+{
+ "dt": "2026-09-07",
+ "daily": {
+  "energy": 1928.46875,
+  "load_rate": 0.3297131904157602,
+  "pile_cnt": 26.0,
+  "vehicle_pile_ratio": 1255.00125,
+  "traffic": 11697.598571428573
+ },
+ "slot": {
+  "charge_load": 228.0,
+  "load_rate": 0.46101526127013115,
+  "traffic": 269.0
+ }
+}

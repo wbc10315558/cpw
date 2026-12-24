@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set +e
+source /etc/cpw/secrets.env 2>/dev/null
+export MYSQL_PWD="$MYSQL_PIPE_PASSWORD"
+M="mysql -h192.168.0.168 -ucpw_pipe -D cpw_app --default-character-set=utf8mb4 -N -B"
+echo "== SUPPLY =="
+$M -e "SELECT dimension,item_key,label,pile_count,ROUND(share,6),sort_order FROM ads_supply_structure ORDER BY dimension, sort_order"
+echo "== PILE TYPE =="
+$M -e "SELECT pile_type,group_key,pile_count,ROUND(pile_share,6),capacity_kw,ROUND(capacity_share,6),sort_order FROM ads_pile_type_stats ORDER BY sort_order"
+echo "== DISTRICT LATEST =="
+$M -e "SELECT xzq_name,grid_cnt,street_cnt,pile_cnt,station_cnt,capacity_kw,ROUND(energy_kwh,2),ROUND(load_rate,6),vehicle_count,ROUND(avg_daily_traffic,1),ROUND(vehicle_pile_ratio,1) FROM ads_district_daily WHERE dt='2026-09-07' ORDER BY energy_kwh DESC"
+echo "== STREET TOP5 energy =="
+$M -e "SELECT street_code,street,xzq_name,ROUND(energy_kwh,2),load_peak_kw,pile_cnt,vehicle_count FROM ads_street_daily WHERE dt='2026-09-07' ORDER BY energy_kwh DESC, street_code LIMIT 5"
+echo "== QUALITY selected =="
+$M -e "SELECT metric_key, ROUND(metric_value,8) FROM ads_data_quality WHERE metric_key IN ('missing_vehicle_rate','missing_pile_rate','missing_power_rate','missing_vehicle_normal_rate','missing_pile_normal_rate','missing_power_normal_rate','outage_pile_min','outage_pile_max','outage_power_min','outage_power_max','peak_0907_kw','peak_baseline_kw','peak_drop_pct','recon_matched_rows','recon_checked_rows','recon_median_abs_diff_kw','recon_max_abs_diff_kw','recon_mismatch_gt_1kw','station_ge_charge_violations','station_ge_charge_checked','night_pv_violations','rows_vehicle','rows_pile','rows_power','rows_vehicle_clean','vehicle_bad_grid_rows','vehicle_dup_rows','pile_neg_power_rows','pile_invariant_violations') ORDER BY metric_key"
+echo "== IDLE top5 / GAP potential top5 =="
+$M -e "SELECT grid_id,xzq_name,jd_name,pile_cnt,ROUND(capacity_kw,1),ROUND(load_rate,6),ROUND(gap_score,2),ROUND(idle_score,2) FROM ads_grid_snapshot WHERE idle_rank<=5 ORDER BY idle_rank"
+$M -e "SELECT grid_id,xzq_name,jd_name,pile_cnt,ROUND(avg_daily_traffic,1),ROUND(gap_score,2) FROM ads_grid_snapshot WHERE pile_cnt=0 ORDER BY gap_score DESC, avg_daily_traffic DESC, grid_id ASC LIMIT 5"
+echo "== KPI =="
+$M -e "SELECT * FROM ads_kpi WHERE dt='2026-09-07'"
+echo "== street counts =="
+$M -e "SELECT COUNT(DISTINCT street_code), SUM(pile_cnt), SUM(station_cnt), SUM(grid_cnt) FROM ads_district_daily WHERE dt='2026-09-07'"

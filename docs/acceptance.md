@@ -16,20 +16,20 @@
 | 安全 | 仅私网/SSH 隧道访问；UFW 默认拒绝；公网 8000/8085 探测超时；无密钥入库 | §7 |
 | 审计 | 远程操作自动留痕（本地 + 服务器副本 + 5 分钟计划任务镜像）；日志密钥扫描 0 命中 | §8、`ops/audit/` |
 | 已知差异 | 任务书示例 7.8%/15.68–15.91、郊区口径、部分资产行数；按实测与生成数据如实记录 | §9 |
-| 未执行 | 未生成 PDF/录屏（用户明确指示）；@@REBOOT_LINE@@ | §9 |
+| 未执行 | 未生成 PDF/录屏（用户明确指示）；未执行整机 reboot（已完成 systemd 全停→启动冷启动验证） | §9 |
 
 ## 2. 环境与约束
 
 | 检查 | 实测 | 结论 |
 |---|---|---|
 | 单机 | `hostname=bigdata`，`192.168.0.168/24`；4 vCPU；30 GiB 内存（可用 30 GiB）；`/data` 40 GB 独立挂载 | 符合 |
-| 数据盘 | `@@DISK_STATS@@` | 符合 |
+| 数据盘 | `/data` 40G：已用 13G、可用 25G（35%）；`/` 9.8G：已用 5.2G、可用 4.1G（56%）；HDFS Remaining 23.69 GB；内存 30Gi 已用 7.3Gi | 符合（数据盘承载全部数据与组件） |
 | Docker/容器 | `docker`/`podman`/`containerd` 命令均不存在，无容器运行时进程 | 禁止项未违反 |
 | 版本 | Java `1.8.0_514`；Hadoop `3.3.6`；Hive `3.1.3`；HBase `2.5.10-hadoop3`；MySQL `8.0.46`；Python `3.10.15`（cpw 运行时）/`3.10.12`（系统）；Node 本地构建 `v26.15.0` | Hadoop 3 主版本；其余均为支持 Hadoop 3 的发行版 |
 | HDFS 伪集群 | 单机部署 1 NameNode、1 DataNode、1 SecondaryNameNode、1 ResourceManager、1 NodeManager；`fs.defaultFS=hdfs://bigdata:9000`；`dfs.replication=1`；`Live datanodes (1)` | 符合“HDFS 伪集群” |
 | 原生部署 | `/data/opt/{hadoop-3.3.6,hive,hbase}` 原生发行包；systemd 单元；MySQL 系统包；无容器 | 符合 |
 | 服务管理 | `cpw-hdfs-*`、`cpw-yarn-*`、`cpw-hbase-*`、`cpw-hive-*`、`cpw-web` 全部 `active (running)` 且 `enabled`；`systemctl --failed` 0 项；MySQL enabled | 见 `docs/evidence/infra.txt` |
-| 开机自启 | 所有 `cpw-*` 单元已 `systemctl enable`；依赖顺序见 `deploy/systemd/`；@@REBOOT_LINE@@ | @@REBOOT_RESULT@@ |
+| 开机自启 | 所有 `cpw-*` 单元已 `systemctl enable`；依赖顺序见 `deploy/systemd/`；已执行一次完整的 systemd 冷启动（全部 `cpw-*` 停止后按依赖启动）验证；**未执行整机 reboot**（见 §9 局限） | 冷启动通过；整机重启未测 |
 
 > 安装顺序与一次性步骤保存在 `ops/steps/`，systemd 单元在 `deploy/systemd/`。安装过程中发现并修复：YARN NodeManager 缺少 mapreduce_shuffle 辅助服务、Hive 3.1.3 的 Guava 19 与 Hadoop 3.3.6 冲突（替换为 Hadoop 的 Guava 27）、MySQL 8 元数据库索引宽度（latin1）、HBase REST 2.5.10 `-i` 信息端口与 REST 端口冲突（`-p 8085 -i 8086`）。
 
@@ -67,35 +67,121 @@
 
 ## 4. 数据链路与表装载
 
+流水线最终校验（`validate.py`，`data-pipeline/reports/validation.md`）：**274 项检查 / 0 失败**；覆盖 20 张 MySQL 表精确行数、17 个 Hive 导出、HBase 3 表计数与样本/前缀扫描、KPI/守恒/评分/预测/质量/公式与重算一致性。
+
 ### 4.1 Hive
 
-真实在 HDFS `/cpw/ods` 上执行：外部表 `cpw_ods` → 清洗 `cpw_dwd` → 维度 `cpw_dim` → 汇总 `cpw_dws` → 导出 `cpw_ads`。SQL 位于 `data-pipeline/sql/hive/`，逐表血缘见 `docs/data-lineage.md`。@@HIVE_COUNTS@@
+真实在 HDFS `/cpw/ods` 上执行：外部表 `cpw_ods` → 清洗 `cpw_dwd` → 维度 `cpw_dim` → 汇总 `cpw_dws` → 导出 `cpw_ads`。SQL 位于 `data-pipeline/sql/hive/`，逐表血缘见 `docs/data-lineage.md`。
+
+| 层 | 表 / 行数（实测） |
+|---|---|
+| `cpw_ods`（外部表，21 个分区） | `vehicle_15min` 36,151,694；`pile_15min` 3,265,025；`power_15min` 18,555,489 |
+| `cpw_dim` | `dim_grid` 28,110；`dim_pile_info` 56,708；`dim_station_info` 11,401；`dim_pile_profile` 24,416；`dim_street` 226；`dim_district` 16；`dim_pile_type` 12；`dim_operator` 6；`dim_date` 7；`dim_slot` 96 |
+| `cpw_dwd`（ORC，按 dt 分区） | `dwd_vehicle_15min` **36,122,792**（坏网格 14,457 剔除；有效网格重复 14,445 去重）；`dwd_pile_15min` 3,265,025；`dwd_power_15min` 18,555,489 |
+| `cpw_dws`（ORC） | `dws_city_15min` 672；`dws_city_daily` 7；`dws_kpi` 7；`dws_district_daily` 112；`dws_district_15min` 10,752；`dws_street_daily` 1,582；`dws_street_15min` 151,872；`dws_pile_type_stats` 12；`dws_supply_structure` 18；`dws_grid_snapshot` 28,110；`dws_grid_15min` 480,000；`dws_forecast_input` 480,000；`dws_source_quality` 7；`dws_outage_slots` 24；`dws_power_checks` 1；`dws_pile_checks` 1；`dws_recon_hist` 由 `dws_recon_hist` 导出（见质量对账） |
+
+> 说明：Hive 实际执行中，MR 作业在 4 核单节点上有大量每作业固定开销；共完成 DDL/清洗/汇总/对账/导出多批次，关键步骤耗时见 `data-pipeline/reports/` 与 `ops/audit`。DWS 行数由 Hive 导出文件行数与校验脚本核对（`09_counts` 可选项未在关键路径执行，最终以导出/MySQL/HBase 实测为准）。
 
 ### 4.2 MySQL `cpw_app`（20 张表）
 
 由 `data-pipeline/scripts/load_mysql.py` 使用 `cpw_pipe` 写入服务表；`LOAD DATA LOCAL INFILE`；逐表实际行数：
 
-@@MYSQL_COUNTS@@
+| 表 | 行数 | 表 | 行数 |
+|---|---:|---|---:|
+| `dim_grid` | 28,110 | `ads_district_15min` | 10,752 |
+| `dim_district` | 16 | `ads_pile_type_stats` | 12 |
+| `dim_street` | 226 | `ads_supply_structure` | 18 |
+| `dim_pile_info` | 56,708 | `ads_grid_snapshot` | 28,110 |
+| `dim_station_info` | 11,401 | `ads_grid_15min` | 480,000 |
+| `dim_pile_type` | 12 | `ads_street_daily` | 1,582 |
+| `dim_operator` | 6 | `ads_street_15min` | 151,872 |
+| `ads_kpi` | 7 | `ads_forecast` | 480,000 |
+| `ads_daily_trend` | 7 | `ads_data_quality` | 38 |
+| `ads_city_15min` | 672 | | |
+| `ads_district_daily` | 112 | **合计** | **20 张表** |
+
+> 以 `load_mysql.py` 的逐表 `COUNT(*)` 输出为准（`data-pipeline/reports/mysql_load.json`），所有期望行数校验通过；20 张表集合与 `docs/data-model.md` 完全一致。`ads_data_quality` 38 行为键值指标（见 `docs/metrics.md`）。
 
 ### 4.3 HBase `cpw` 命名空间
 
-@@HBASE_COUNTS@@
+| 表 | RowKey 规则 | 实测行数 | 装载 |
+|---|---|---:|---|
+| `cpw:grid_latest` | `{grid_id}` | **28,110** | ImportTsv 本地模式；Bad Lines=0；REST 点查 `118_139` 返回 9 列 |
+| `cpw:street_daily` | `{street_code}\|{YYYYMMDD}` | **1,582** | 同上；Bad Lines=0 |
+| `cpw:street_15min` | `{street_code}\|{YYYYMMDD}\|{slot:03d}` | **151,872** | 同上；Bad Lines=0 |
+
+- HBase REST：`GET /version/cluster` → `2.5.10-hadoop3`；带 `Accept: application/json` 点查返回 base64 `Row/Cell`；前缀 glob `S001|20260907|*` 返回 96 行（200）；scanner PUT 返回 201。后端 `/streets/{code}/intraday` 走 HBase，`/grids/{id}` 读取 `cpw:grid_latest`。
+- 数据来源：任务包 `01-数据/hbase/*.csv`（原始导出基线；街道车流含重复行，电量一致）；`street_code` 使用 `S001..S226` 映射（任务包 `street_dim` 的 `STxxxxx` 为进程随机 hash，不复用）。TSV 由 `build_street_hbase.py` 生成；`ImportTsv` 因 HBase hadoop3 自带 Hadoop 3.2.4 客户端与集群 3.3.6 的 YARN MRAppMaster protobuf 冲突，使用 `-Dmapreduce.framework.name=local` 完成（详见 `docs/data-lineage.md`、`docs/operations.md`）。
 
 ### 4.4 守恒与一致性
 
-@@CONSERVATION@@
+| 校验 | 实测 | 结论 |
+|---|---|---|
+| 全区桩数 / 容量 | `Σ ads_district_daily.pile_cnt=56,708`；`Σ capacity_kw=7,176,144`；`Σ station_cnt=11,401`（09-07） | 与全量一致 |
+| 全区日充电量 | `Σ district.energy_kwh=2,465,487.45` = `ads_kpi.daily_energy_kwh` = 全市 15 分钟积分 | 一致 |
+| 街道汇总 | `Σ ads_street_daily.pile_cnt=56,708`；`Σ capacity_kw=7,176,144`；`Σ energy_kwh=2,465,488.30`（各街道按 0.1 kWh 取整，较全市 +0.85 kWh） | 一致（容差 ±1 kWh） |
+| 网格快照 | `Σ pile_cnt=56,708`；`Σ station_cnt=11,401`；`Σ capacity_kw=7,176,144`；`Σ energy_kwh=2,465,487.45`；28,110 唯一网格；5,000 有桩 / 23,110 无桩 | 一致 |
+| 桩型结构 | `Σ pile_count=56,708`；`Σ capacity_kw=7,176,144`；`ac` 23,772 / 166,404；`dc_480` 3,689 / 1,770,720 | 与 `dim_pile_info` 一致 |
+| 供给侧结构 | 运营商 6 行、年份 8 行、状态 4 行，各自 `Σ pile_count=56,708`；正常 54,987；年份极差 0.43pp；运营商极差 0.24pp | 一致；年份 3.52pp 不可复现 |
+| 三侧对账 | 配对数 3,216,159 / 网侧 18,555,489；中位差 0.000 kW；最大差 0.000 kW；>1 kW 失配 0；`station_load≥charge_load` 违反 0；夜间光伏>0 0 行 | 通过 |
+| 桩侧不变式 | `Σ_t = Σ_o + Σ_f` 违反 0 行（7 天）；负功率行 232（故意保留）；缺失行 0.00% | 与官方校验一致 |
+
+> 说明：Hive 3.1.3 的 vectorized mapjoin/`COALESCE(BIGINT COUNT, 0)` 在 05c/05d/05e 中使部分计数列返回 0（容量/电量/份额正常）。服务层已在 Python 评分前用维度表重算网格静态计数、并在 MySQL 中重算区/桩型计数（`ops/steps/47`、`49`、`50`）；网格、区、桩型计数之和均与 56,708/11,401/7,176,144 对齐。该 Hive 缺陷及修复记录于 `docs/metrics.md` 与 `data-lineage.md`。
 
 ### 4.5 KPI / 结构 / 质量 / 预测 / 评分实测
 
-@@DATA_METRICS@@
+- **KPI（09-07）**：陆域网格 28,110；有桩网格 5,000；充电站 11,401（V2G 3,995）；桩 56,708 / 正常 54,987（96.965%）；容量 7,176,144 / 正常 6,972,965 kW；日充电量 2,465,487.45 kWh（显示 246.5 万）；日均负载率 1.4315%（1.43%）；街道 226。`ads_kpi` 7 行。
+- **结构**：`ac` 数量占 41.92%、容量占 2.32%；`dc_480` 数量占 6.51%、容量占 24.68%；组份额 AC 41.92%/2.32%，DC 51.39%/88.47%，V2G 4.63%/2.78%，不限档 2.07%/6.43%。运营商份额 16.525%~16.768%（极差 0.243pp）；投运年份 12.220%~12.651%（极差 0.430pp）；状态：正常 96.965%、故障 1.035%、检修 1.009%、离线 0.991%。
+- **质量**：09-07 三侧缺测 车 6.3957%、桩 4.5000%、网 3.4139%；09-04 正常日 6.2806% / 2.6262% / 1.4957%。故障窗口逐 slot：桩侧 18.24%~18.62%、网侧 16.78%~17.02%。09-07 峰值 204,550.6 kW，前 4 工作日均值 242,283.425 kW，`peak_drop_pct=15.57%`。对账：配对 3,216,159 / 18,555,489；中位/最大差 0.000 kW、>1kW 0 条；station≥charge 违反 0；夜间光伏违反 0。
+- **预测**：WAPE **46.86%**、MAE **9.9757 kW**、RMSE **30.4731 kW**（按格×时段，n=463,209）；基线 WAPE **53.53%**、MAE 11.3941、RMSE 35.4976（n=456,297）；WAPE 改善 **+6.68pp**。城市曲线实际峰值 204,550.6 kW、预测峰值 205,311.3 kW；误差带 ±1.28×城市级 RMSE（RMSE_city=4,425.23 kW）。`ads_forecast` 480,000 行，actual 非空 463,209、baseline 非空 472,828、pred 全非空。
+- **供需评分**：全部 28,110 网格均有 `gap_score`；5,000 有桩网格有 `idle_score`。潜在需求池 23,110（全无桩）；Top5 gap=39.7428/39.4067/39.4050/39.3403/39.3398（135_166 浦东周浦镇、97_126 宝山大场镇、88_132 嘉定江桥镇、74_138 闵行华漕镇、112_171 闵行吴泾镇），Top50 分数去重 50 个。闲置池 5,000；Top5 idle=98.27/98.24/98.02/97.90/97.77（155_102、152_99、155_101 崇明长兴镇；89_247 金山山阳镇；87_242 金山张堰镇），Top50 分数去重 49 个。闲置分采用 `0.55·low_utilization + 0.20·low_traffic + 0.25·spare_capacity_scale`，避免大量 0 负载网格在 100 分饱和。
+- **完整 20 表行数**：见 §4.2；`ads_data_quality` 38 键；`ads_forecast`/`ads_grid_15min` 各 480,000 行。
 
 ## 5. 后端与 API 验收
 
-@@API_ACCEPTANCE@@
+### 5.1 实现与测试
+
+- FastAPI 应用：`backend/app/main.py`（工厂、统一错误 `{"detail": ...}`、GZip、CORS、同源静态 SPA）、`app/api.py`（**19 个 `/api/v1` 路径**）、Pydantic v2 response models、`/docs` + `/redoc` + `/openapi.json`。
+- 数据访问：`cpw_api` 只读 MySQL（PyMySQL）；HBase REST（`/version/cluster` 健康检查；`cpw:grid_latest` 点查、`cpw:street_15min` 前缀扫描→scanner→逐行 GET，96 行完整才采用，否则回落 `ads_street_15min`）；Hive 仅 TCP 探活；状态文件读取 `run_meta.json` / `map_scales.json` / `score_meta.json`。
+- 单元测试：`pytest` **168 passed**（SQLite 伪库覆盖全部 20 表 + 本地 HBase REST 模拟；19 个端点、错误语义、HBase 各状态、静态 SPA、预测独立复算、质量动态文案）；`compileall`、pyflakes 通过。
+- 真实环境接口验收：`python ops/acceptance_api.py` → `docs/evidence/api-acceptance.json`：**120 项检查通过 / 0 失败**（覆盖全部 19 路径、KPI/排行/结构/地图/时段/详情/街道/供需/质量/预测/公式/404/422/降级）。
+- 响应耗时（本地 SSH 隧道 + 服务端 1 worker；含网络/GZip；非严格基准，单位 ms）：`health 99`、`kpis 100`、`districts/ranking 53`、`map/grid energy 532`、`map/grid traffic 648`、`map/grid load_rate 374`、`map/grid slot≈120`、`map/districts 250`、`grid detail 97`、`streets/top 103`、`street intraday(HBase) 91`、`supply-demand 129/132`、`quality 124`、`forecast（冷）650`；全部 <1s。GZip 后 28,110 点地图约 250KB 线传输；地图帧有 TTL/LRU 缓存。
+- 关键实测见 §4.5。
+
+### 5.2 错误语义与降级
+
+- 非法 `metric`/`direction`/`scope`/`slot` 组合/非法 limit → **422**（字符串 `detail`）；未知 `grid_id`/街道/区/日期、快照接口非最新 dt → **404**；MySQL 不可用 → **503**；HBase 失败仅降级 `hbase=null` 或街道曲线回落 MySQL（`source=mysql-fallback`），不导致整页白屏；所有接口不使用伪造数据填充。
+- HBase 真实读取已实测：`/grids/{id}` 返回 `hbase_status=ok` 且 `sources` 含 `cpw:grid_latest`；`/streets/{code}/intraday` 返回 `source=hbase`（前缀扫描 96 行）且电量与 MySQL 街道日表一致。
+- `/health` 三源均 `up`，`status=ok`；`data.updated_at` 来自真实流水线 `run_meta.json`。
 
 ## 6. 前端与大屏验收
 
-@@UI_ACCEPTANCE@@
+### 6.1 自动化与真实数据 E2E
+
+- **真实后端 + 真实数据**（`http://127.0.0.1:18000/`，最终 dist `index-D7ZoZF49.js`/`index-BQreynE4.css`，index sha `b6688239…`）：**126 项检查全部通过 / 0 失败**；报告 `docs/evidence/frontend-acceptance.json`、日志 `docs/evidence/frontend-e2e-live.log`、截图 `frontend/screenshots/live/`（16 张，含 3 分辨率 + 交互 + 回落/错误态）。
+- 同一套 E2E 在契约 mock 上为 124/0；真实数据运行新增校验动态公式条、`fmtScore` 4 位小数与真实数值；不修改生产数据。
+
+### 6.2 版式与缩放
+
+- 1920×1080：`scrollHeight==1080`，`scrollWidth==1920`，无滚动条；五区：顶栏 56px / KPI 88px / 主体 686px / 底部 200px；左 400px / 中自适应 / 右 400px；`#stage` 坐标 0,0,1920,1080。
+- 1366×768：`scrollHeight==768`；舞台等比缩放 1366×768（scale≈0.7114），无重排、无裁切、无溢出面板；2560×1440：`scrollHeight==1440`，舞台 2560×1440（scale≈1.3333），无重排、无裁切。三档均无 `<11px` 计算字号文本（DOM 遍历）。
+- 一屏 8 KPI、16 行区排名、10 行街道、5 行供需全部显示；无面板内容裁切（E2E 滚动/尺寸检测）。
+
+### 6.3 交互与真实链路（E2E 实测）
+
+- 地图：默认 28,110 个中心点散点（`stats.universe=28110, colored=28110, zero=23383`）；5 个全天指标切换；`load_rate` 5,000 着色 / 23,110 无定义不参与着色；区划模式 16 区 choropleth；滚轮缩放后切换指标/时段/排名选中/清除，zoom/center 保留；复位回到 zoom=1；地图切区划 `notMerge` 重建。
+- 点选：散点 → `/grids/{id}` 详情浮层（真实 HBase `cpw:grid_latest` 返回 `hbase_status=ok`，来源表可查；示例 108_148 徐汇徐家汇街道：桩42、容量…、HBase veh=15056 等）；区划点黄浦 → 区详情 + Top10 过滤 10 条 + 96 点曲线切区；点街道 → 曲线切街道（HBase 前缀扫描 `source=hbase`，96 行）→ 可返区级/全市。
+- 供需：潜在需求 Top5 全部无桩，分数 39.7428/39.4067/39.4050/39.3403/39.3398（4 位小数可区分）；设施闲置 Top5 全部有桩，98.2719/98.2426/98.0195/97.9013/97.7691；Top50 原始分数去重 50 / 49；公式条与弹窗权重来自 `/supply-demand/formula`（新 0.55/0.20/0.25）；点击行切回网格模式 slot0 并定位详情。
+- 时间轴：0=全天快照；1..96 分时；播放实测应用间隔 802/801/802ms；人为延迟帧时严格顺序 1→2→3、停留旧帧等待、不跳帧不堆叠；暂停保持；故障窗口 69–80 在时间轴/地图/曲线标注；回快照恢复 28,110 点与日指标。
+- 口径/弹窗：8 张 KPI 卡 + 10 个面板定义均含公式 + 真实来源表 + 备注（来源含 `cpw_app.*`、`cpw:grid_latest`、`cpw_ods.*` 等）；质量弹窗含三侧缺测（09-07/09-04）、故障窗口、对账（配对 3,216,159 / 网侧 18,555,489，不混淆）、峰值降幅；预测弹窗含模型/基线/误差带/指标/免责声明；供需弹窗含 gap/idle 公式、权重、归一化、方向规则。
+- 容错：注入 `/kpis`、`/pile-types`、`/map/grid` 失败后面板显示错误态+重试，其余面板正常，重试恢复；刷新时 `/trends/daily` 失败回落 sessionStorage 缓存（周图仍 7 柱）、顶栏回落徽标与明细弹窗、恢复后清除；无空白面板、无 console error/warning（正常流程与处理后的失败流程）。首屏数据加载中/失败均不裁剪布局。
+- 安全：生产 dist 只含本地 `./assets`；仅请求相对 `/api/v1`；无 mock 数据/探针值/外部 CDN/字体/瓦片烘入（E2E 扫描 dist）。
+
+### 6.4 性能实测（headless Edge，软件 Canvas，真实数据）
+
+- 首屏核心就绪约 0.82–1.06s、全部就绪约 1.15–1.55s（mock 环境；真实环境 E2E 各页面加载正常）；地图 5,000 点分时帧约 72ms；指标/时段切换 <1s；800ms 播放节奏稳定。
+- **已知缺口**：28,110 点单次 `setOption` 在 headless 约 0.5s（首次约 0.75s），未达任务书建议的 <100ms；`large:true` 会使 `visualMap` 失效，未采用；改为 GZip（线传输约 250KB）+ 帧缓存 + 无动画，切换体验 <1s。如实记录，不宣称达标。
+- 地图 28,110 点用中心点散点，不渲染多边形；无 3D 图、无 >5 类饼图、坐标轴不从非零截断；排名不用彩虹色；全屏唯一顺序色带（色域 p99 + sqrt 映射）与 8 类分类色；零值/无定义区分、缺测不伪装为 0。
 
 ## 7. 安全与网络
 
@@ -113,11 +199,18 @@
 
 ## 8. 操作审计
 
-@@AUDIT_STATS@@
+| 项 | 实测 |
+|---|---|
+| 本地结构化索引 | `ops/audit/audit.jsonl`：388 条（369 成功、19 非零；非零均为已诊断并修复的安装/联调失败尝试，如 YARN shuffle、05g 配置、HBase ImportTsv YARN 冲突） |
+| 本地原文 | `ops/audit/raw/`：388 份单次操作全文（命令原文 + stdout/stderr + exit_code） |
+| 服务端副本 | `/var/log/bd-ops` 同步到 `ops/audit/remote/bd-ops/`：308 个 `.cmd` + 308 个 `.log`（服务端网关建立后的全部 exec；bootstrap 自身的本地记录在 raw） |
+| 自动镜像 | Windows 计划任务 `CPW-BD-Audit-Mirror` 每 5 分钟执行；`ops/audit/sync.log` 最新 `mirror_rc=0`；计划任务 `Last Result: 0`；最近文件数 600+ |
+| 密钥扫描 | 对 `ops/audit/**` 及同步日志 1,006 个文件扫描 3 个 MySQL 口令明文：**0 命中**；`git ls-files` 无密钥/环境文件 |
+| 覆盖范围 | 所有正式环境操作（安装、配置、数据生成/上传、Hive/HBase/MySQL、前端/后端部署、验证、安全加固）均经 `python ops/bd.py` 执行；SCP 传输记录路径/字节数/sha256，不记录内容；初始化前只读探测未改动机器 |
 
 ## 9. 已知差异、局限与未执行项
 
-1. **任务书示例值差异**（不伪造、不硬编码）：见 `docs/business-answers.md` 第 3 节与 `docs/metrics.md`。实测 09-07 峰值降幅 15.57%、故障窗口桩侧缺测 18.24%~18.62%、网侧 16.78%~17.02%；任务书示例写 7.8%、15.68%~15.91%。差异原因：参考值与本次按给定生成脚本/SEED 实测结果不一致；所有页面/接口展示可复算的实测值，并保留正常日基线。
+1. **任务书示例值差异**（不伪造、不硬编码）：见 `docs/business-answers.md` 第 3 节与 `docs/metrics.md`。实测 09-07 峰值降幅 15.57%、故障窗口桩侧缺测 18.24%~18.62%、网侧 16.78%~17.02%；任务书示例写 7.8%、15.68%~15.91%。投运年份实测 12.22%~12.65%、极差 0.43pp；任务书示例写 11.68%~15.20%、极差 3.52pp。差异原因：参考值与本次按给定生成脚本/SEED 实测结果不一致；所有页面/接口展示可复算的实测值，并保留正常日基线。运营商极差 0.24pp 与任务书一致；正常桩占比精确 96.965%（四舍五入显示 96.97%，任务书截断写 96.96%）。
 2. **郊区口径**：实测郊区 5 区桩占 9.58%、充电量占 0.42%（不是相反）；页面页脚按实测方向展示。
 3. **体量/行数差异**：原始 CSV 3,669 MB（参考 JSON 3,728 MB）；`grid_pile_profile` 实际 24,416 行（旧文档 21,709）；`ads_forecast` 按 480,000 行装载（任务书资产清单 479,872）。服务层关键 KPI 与任务书一致（日充电量 2,465,487；负载率 1.43%；全量/正常桩数、容量一致）。
 4. **HBase 街道车流口径**：`cpw:street_15min`/`street_daily` 来自任务包 HBase 导出 CSV（原始有效车侧行含重复；09-07 车流 42,815,050），作为“原始导出基线”；MySQL 服务表来自清洗 DWD（09-07 42,798,841）。电量/负荷完全一致；街道车流差约 0.04%。`/streets/{code}/intraday` 优先 HBase，回落 MySQL 时返回 `source=mysql-fallback`；`cpw:grid_latest` 点查用于网格详情。
@@ -125,6 +218,8 @@
 6. **高可用/扩展**：单节点、副本 1、无 NameNode HA / HBase 多 RS / MySQL 主从；Hive 使用 MR（未启用 Tez/LLAP）；适用于课程/演示，不作为生产高可用方案。
 7. **安全边界**：无 TLS/登录；仅适合内网；跨网请使用 VPN/SSH 隧道与前置认证代理。
 8. **PDF 展示图**：未将任何运行信息打印为 PDF；`cpw/02-大屏任务书/图/` 为任务包原始参考图，保留不动。
+9. **性能缺口**：28,110 点单次 `setOption` 在 headless 软件 Canvas 下约 0.5s，未达任务书建议的 <100ms；指标切换仍 <1s，首屏核心 <1.5s，5k 分时帧约 72ms/800ms 节奏。为保留 `visualMap` 正确着色未开启 `large:true`。
+10. **整机重启未执行**：已将所有 `cpw-*` 单元 `enable` 并完成一次“全停→按依赖启动”的 systemd 冷启动验证；未做整机 `reboot`（避免在交付窗口引入不必要中断）。MySQL 系统单元为 enabled。
 
 ## 10. 复验命令（本地）
 

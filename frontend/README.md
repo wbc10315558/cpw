@@ -1,4 +1,4 @@
-﻿# CPW 上海市车桩网充电服务运行监测大屏 · 前端
+# CPW 上海市车桩网充电服务运行监测大屏 · 前端
 
 > Vue 3 + Vite + ECharts 5 · 固定 1920×1080 一屏 · 所有数据来自相对 `/api/v1`，生产包不含任何业务数据。
 > 口径、公式、来源表名全部由后端返回（`/meta`、`/kpis`、`/supply-demand/formula`、`/quality`、`/forecast`），前端不内置、不改写。
@@ -43,9 +43,9 @@ frontend/
                                           # TimelineBar IntradayChart WeeklyChart ForecastChart
                                           # PanelFrame PanelState InfoModal FloatingTip
   dev/mock-data.mjs  dev/mock-api.mjs     # 仅开发：契约同构的确定性上海数据 + HTTP 服务
-  tests/e2e.mjs                           # Playwright（系统 Edge）全量验收：124 项断言
-  tests/.artifacts/report.json  tests/.artifacts/live/report.json
-  screenshots/                            # mock 截图；screenshots/live/ 为真实后端截图
+  tests/e2e.mjs                           # Playwright（系统 Edge）全量验收：126 项断言
+  tests/.artifacts/report.json  tests/.artifacts/live/{report.json,e2e.log}
+  screenshots/                            # mock 夹具截图（screenshots/live/ 为真实后端截图）
 ```
 
 ## 3. 版式与视觉规范
@@ -112,32 +112,34 @@ $env:DASH_URL='http://127.0.0.1:18000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
 
 `RUN_TAG` 为空时产物写原路径（mock）；`RUN_TAG=live` 时写 `screenshots/live/` 与 `tests/.artifacts/live/`，互不覆盖。脚本只用系统 `msedge`（`playwright-core` + `channel:'msedge'`），不下载浏览器。
 
-### 最近一次 mock 验收（2026-12-24，dist `index-BItMG7zD.js`，Edge headless，1920×1080 基准）
+### 最终验收（2026-12-24 16:49 构建 `index-D7ZoZF49.js` + `index-BQreynE4.css`，Edge headless，1920×1080 基准）
 
-**124 passed / 0 failed**（`tests/.artifacts/report.json`）。
+**mock：126 passed / 0 failed**（`tests/.artifacts/report.json`、`tests/.artifacts/e2e-mock.log`）
+**live：126 passed / 0 failed**（`http://127.0.0.1:18000/`，16:50–16:52 全新浏览器上下文；`tests/.artifacts/live/report.json`、`tests/.artifacts/live/e2e.log`、`screenshots/live/`）
 
 - 布局：1920×1080 / 1366×768 / 2560×1440 三档：`scrollWidth×scrollHeight == viewport`；舞台实际尺寸 = `1920×1080 × min(w/1920,h/1080)`（1366×768 → 1365.33×768，x=0.33）；无面板/浮层内部裁切；无 <11px 文本；三档均无 console error / warning、无回落；全部请求同源。
-- 时序（headless Edge，mock 本地 API）：首屏核心就绪 0.82–1.06s，全部数据就绪 1.15–1.55s；首次 `setOption` 28,110 点 ≈ 0.75–0.78s；切换到 5,000 点/28k 复切 ≈ 0.5s；**播放预热后 5,000 点帧 `setOption` ≈ 72ms**，实测应用间隔 802/801/805ms；切指标 / 切时段 <1s。`28,110 点单帧 <100ms` 在 headless 软件渲染下未达到（约 0.5s），见 §8。
-- 交互：scatter 点击 → 网格详情（字段/HBase/来源）；滚轮缩放后切指标（网格 & 区划）、切时段、rank 高亮前后 zoom/center 全保留；区划点击黄浦 → 详情 + Top10 过滤 10 条 + 曲线切区 + 选中描边；街道下钻 → 曲线切街道 + 行选中 + 区详情 drill 注记 → 返回区级 → 清除回全市；rank 普陀 → 高亮+过滤+曲线 + 保留缩放；供需闲置/潜在行 → 网格模式+slot0+详情+选中；时间轴 72/73 帧、vmax 稳定、游标、回快照；播放正常 + 延迟预取两种场景；8 KPI + 10 面板口径弹窗；Escape 关闭；桩型分段浮层与散点 tooltip；刷新失败回落（周图仍 7 柱 + 徽标「1 个接口回落」+ 明细弹窗 + 恢复后清除）；三接口注入失败时 KPI/桩型/地图错误态 + 其余面板正常 + 重试恢复且无 console error。
-- 产物：`screenshots/01-overview-1920x1080.png`、`01-overview-1366x768.png`、`01-overview-2560x1440.png`、`02-grid-detail.png`、`03-district-huangpu.png`、`04-street-drilldown.png`、`05-rank-linked.png`、`06-supply-idle.png`、`07-slot72-grid.png`、`08-slot73-district.png`、`09-playback.png`、`10-modal-supply-formula.png`、`11-modal-quality.png`、`12-fallback.png`、`13-error-states.png`。
+- 时序（headless 软件 Canvas）：mock 核心 0.89–1.02s / 全部 1.21–2.18s / 首次 28k `setOption` 0.56–0.69s；**live 核心 0.89–1.38s / 全部 1.22–2.30s / 首次 28k `setOption` 0.51–0.63s**（均 <5s 首屏要求）；切指标 / 切时段 <1s；**播放预热后 5,000 点帧 `setOption` ≈ 72ms**，应用间隔 802/801/802ms；延迟预取测试 live 应用间隔 1840/1495ms、等待态保持旧 slot 不跳帧。`28,110 点单帧 <100ms` 在 headless 下未达到（约 0.5–0.7s），见 §8。
+- 交互：scatter 点击 → 网格详情（字段/HBase/来源）；滚轮缩放后切指标（网格 & 区划）、切时段、rank 高亮前后 zoom/center 全保留；区划点击黄浦 → 详情 + Top10 过滤 10 条 + 曲线切区 + 选中描边；街道下钻 → 曲线切街道 + 行选中 + 区详情 drill 注记 → 返回区级 → 清除回全市；rank 普陀 → 高亮+过滤+曲线 + 保留缩放；供需闲置/潜在行 → 网格模式+slot0+详情+选中；时间轴 72/73 帧、vmax 稳定、游标、回快照；播放正常 + 延迟预取两种场景；8 KPI + 10 面板口径弹窗；Escape 关闭；桩型分段浮层与散点 tooltip；**供需短公式条权重与 `/supply-demand/formula` 一致**（live 闲置 0.55/0.20/0.25，潜在 0.45/0.25/0.30）；刷新失败回落（周图仍 7 柱 + 徽标「N 个接口回落」+ 明细弹窗 + 恢复后清除）；三接口注入失败时 KPI/桩型/地图错误态 + 其余面板正常 + 重试恢复且无 console error。
+- 产物：mock 截图 `screenshots/01-overview-1920x1080.png`、`01-overview-1366x768.png`、`01-overview-2560x1440.png`、`02-grid-detail.png`、`03-district-huangpu.png`、`04-street-drilldown.png`、`05-rank-linked.png`、`06-supply-idle.png`、`07-slot72-grid.png`、`08-slot73-district.png`、`09-playback.png`、`10-modal-supply-formula.png`、`11-modal-quality.png`、`12-fallback.png`、`13-error-states.png`；**真实后端截图** `screenshots/live/` 同名 15 张（另有早期 `screenshots/live-data-not-ready.png`）。
 
-> 说明：少量断言在首轮曾失败，已逐项定位：多数是测试假设有误（地图用 2 个 canvas 属 ECharts 内部；`geo.regions` 恒列 16 区，改为断言自定义描边样式；`/meta` 的 intraday 定义已包含公式/来源，只是正文没有字面 “96”；回落原因被 `api.js` 统一包装为“网络异常或接口不可达”；播放首帧采样被首次渲染阻塞导致首间隔偏短，改为读取应用内 `playTrace` 的应用时刻）。真实修复：区划分时头部补“分时”；KPI 与图例 `nowrap` 溢出；mock 闲置榜前 5 因两项归一化同时饱和全为 100 → 给有桩网格加交通量底噪并保留 2 位得分（62.53/62.47/61.95/61.35/61.14；99.29/99.26/99.22/99.07/99.01），前端 `fmtScore` 展示 1–2 位小数。
+> 说明：少量断言在首轮曾失败，已逐项定位：多数是测试假设有误（地图用 2 个 canvas 属 ECharts 内部；`geo.regions` 恒列 16 区，改为断言自定义描边样式；`/meta` 的 intraday 定义已包含公式/来源，只是正文没有字面 “96”；回落原因被 `api.js` 统一包装为“网络异常或接口不可达”；播放首帧采样被首次渲染阻塞导致首间隔偏短，改为读取应用内 `playTrace` 的应用时刻）。真实修复：区划分时头部补“分时”；KPI 与图例 `nowrap` 溢出；mock 闲置榜前 5 因两项归一化同时饱和全为 100 → 给有桩网格加交通量底噪并保留 2 位得分，前端 `fmtScore` 展示最多 4 位小数去尾零（lead 调整；live Top5 现为 39.7428/39.4067/39.405/39.3403/39.3398；闲置 98.2719/98.2426/98.0195/97.9013/97.7691）；**live 检查发现 `SupplyDemand` 短公式条仍硬编码旧闲置权重 0.70/0.30 → 改为由 `/supply-demand/formula` 权重动态生成并新增 2 条 E2E 断言；重建 `index-D7ZoZF49.js` 后 lead 于 16:49:45 重新部署**。
 
 ## 8. 已知限制 / 说明
 
-1. **28k 单帧渲染耗时**：headless Edge（软件 Canvas）下首次 28,110 点 `setOption` ≈0.75s，后续 ≈0.5s，高于任务书 `<100ms` 目标；5,000 点播放帧预热后 ≈72ms，满足 800ms 帧节奏。ECharts `visualMap` 需要 `large:false`（设计规范已指出 `large:true` 会使维度映射失效），未用 `large` 换取速度；真实大屏 GPU/常规浏览器下预计更快，但未在目标拼接屏上实测。指标切换 / 时段切换 / 首屏均 <1s / <5s。
-2. **真实后端待联调**：本报告为 mock 结果。真实后端 `/health`、`/meta` 可达；截至 15:55 `/kpis` 等数据接口仍 503（MySQL 装载中）。待 lead 宣布数据就绪后，用 §7 的 live 命令复跑并把结果写入 `tests/.artifacts/live/report.json`、`screenshots/live/`；真实数据下若出现 top5 并列、某区无桩、HBase 回落（`source=mysql-fallback`）、定义文案差异等，界面已有 0/无定义/回落/空态处理，E2E 期望值已改为从 API 动态推导。
-3. **mock 只是开发夹具**：`dev/mock-data.mjs` 用真实 214×264 网格原点 + 16 区边界生成 28,110 格，并按 lead 探测到的真实 KPI、7 日电量/峰值、缺测/故障窗口/峰值低估、16 区电量排序、top3 负载率、郊区桩/电量占比、桩型 ac/dc_480 callout 等对齐；它不是真实数据，也不会进入 `dist`。地图形状、Top 街道等由合成夹具决定，仅用于开发截图与交互验证。
+1. **28k 单帧渲染耗时**：headless Edge（软件 Canvas）下首次 28,110 点 `setOption`：mock 0.56–0.69s、live 0.51–0.63s，高于任务书 `<100ms` 目标；5,000 点播放帧预热后 ≈72ms，满足 800ms 帧节奏。ECharts `visualMap` 需要 `large:false`（设计规范已指出 `large:true` 会使维度映射失效），未用 `large` 换取速度；真实大屏 GPU/常规浏览器下预计更快，但未在目标拼接屏上实测。指标切换 / 时段切换 / 首屏均 <1s / <5s（live 全部就绪 1.22–2.30s）。
+2. **真实后端联调已完成（16:50–16:52）**：`http://127.0.0.1:18000/` 部署 `index-D7ZoZF49.js` + `index-BQreynE4.css`（与本地 `dist` 逐文件 sha256 一致）；全新浏览器上下文 live E2E **126 passed / 0 failed**，三档 1920/1366/2560 无滚动、无裁切、无 <11px 文本、0 console error/warning、0 回落。真实数据核对：KPI 28,110 / 5,000 / 11,401 / 56,708 / 717.6 万 / 246.5 万 / 1.43% / 226；16 区日电量排序与探测一致（杨浦 39.2 万 → 崇明 139）；负载率 普陀 3.91% / 长宁 3.56% / 徐汇 3.36%；郊区 5 区桩 9.58% / 电量 0.42%；投运年份极差 0.43pp；ac 数量 41.92% / 容量 2.32%、dc_480 6.5% / 24.7%；故障窗口桩侧 18.24–18.62%、网侧 16.78–17.02%、观测峰值 204,551 vs 基线均值 242,283、drop 15.57%；对账 `配对 3,216,159 / 网侧 18,555,489 行`，中位差 0.000 kW、>1kW 失配 0；预测 WAPE 46.86% / MAE 9.98 / RMSE 30.47 / 基线 53.53% / 改善 6.68pp；HBase 网格详情 `hbase_status=ok`。实测 live 交互全部通过：区划黄浦、街道 S221 小东门、rank 普陀、scatter 网格 100_145、idle/potential 行、72/73 帧、播放/慢帧、全部弹窗、回落与错误隔离。早期数据未就绪错误态也已验证（0 空白面板、`链路降级`+`21 项异常`；`screenshots/live-data-not-ready.png`、`tests/.artifacts/live-data-not-ready.log`）。
+   live 数据侧小注记（非前端问题）：`/quality.highlights[0]` 原文写“低估 15.6%”，`highlights[1]` 写“= 15.57%”，面板原样展示 API 字符串、详情弹窗两条都在；较长信息行在质量面板 2 行截断但 `title` 与详情弹窗完整（核心 18.24–18.62%、16.78–17.02% 完整可见）；供需 Top5 由后端给 4 位小数，前端 `fmtScore` 最多 4 位并去尾零。
+3. **mock 只是开发夹具**：`dev/mock-data.mjs` 用真实 214×264 网格原点 + 16 区边界生成 28,110 格，并按 lead 探测到的真实 KPI、7 日电量/峰值、缺测/故障窗口/峰值低估、16 区电量排序、top3 负载率、郊区桩/电量占比、桩型 ac/dc_480 callout 等对齐；它不是真实数据，也不会进入 `dist`。mock 的 `idle_score` 夹具仍为旧 0.70/0.30，但面板短公式条与弹窗都从 mock `/supply-demand/formula` 动态读取，所以 mock 截图显示 0.70/0.30、live 截图显示 0.55/0.20/0.25——都以各自 API 为准。地图形状、Top 街道等由合成夹具决定；真实截图见 `screenshots/live/`。
 4. **口径弹窗依赖 `/meta`**：这是契约要求（所有公式/来源表来自后端）。`/meta` 失败时 KPI 卡与 `?` 弹窗显示错误+重试，不以内置文案冒充口径；`/supply-demand/formula`、`/quality`、`/forecast` 明细分别有局部错误/重试态。
 5. **供需方向切换**：首次切换按需请求（提升首屏），第二次走缓存；若该方向失败，仅该方向面板显示错误与重试，不影响另一方向。
 6. **地图提示**：散点 hover 显示网格 ID + 当前指标格式化值 + t 值；区划 hover 显示区名、指标 display、t 值；无定义区 tooltip 说明不参与着色。地图 tooltip 为 ECharts 内置 HTML（`confine:true`），位于地图容器内；右上详情/右下 图例为 HTML 浮层，互不遮挡。
 7. **浏览器**：目标 Chromium/Edge（验收用 Playwright + 系统 Edge）。未做 Firefox/Safari 专项测试；slider 同时写了 `-moz` 样式但未实测。
-8. **构建体积**：ECharts 5 全量引入（`echarts` chunk ≈1.04MB / gzip 343KB）；本地打包、无外部 CDN；首屏在 mock 下 1.15–1.55s 就绪。未做按需分包（风险/收益不高）。
+8. **构建体积**：ECharts 5 全量引入（`echarts` chunk ≈1.04MB / gzip 343KB）；本地打包、无外部 CDN；首屏 live 1.22–2.30s、mock 1.21–2.18s 就绪。未做按需分包（风险/收益不高）。
 
 ## 9. 交付清单
 
 - 源码：`frontend/src/**`、`frontend/dev/**`、`frontend/tests/e2e.mjs`、`README.md`、锁定的 `package.json`/`package-lock.json`。
 - 可部署产物：`frontend/dist/`（5 个文件；`base:'./'` 相对资源）。
-- 自动化：`tests/e2e.mjs` + `tests/.artifacts/report.json`（mock）；live 运行落 `tests/.artifacts/live/`。
-- 截图：`frontend/screenshots/`（三档总览 + 交互/弹窗/回落/错误态）；live 截图另存 `screenshots/live/`。
-
+- 自动化：`tests/e2e.mjs`（126 项）+ `tests/.artifacts/report.json`、`tests/.artifacts/e2e-mock.log`（mock 126/0）+ `tests/.artifacts/live/report.json`、`tests/.artifacts/live/e2e.log`（live 126/0）。
+- 截图：`frontend/screenshots/`（mock 三档总览 + 交互/弹窗/回落/错误态）；`screenshots/live/`（真实后端同名 15 张）；`screenshots/live-data-not-ready.png`（真实后端 503 错误态）。
+- 最终 dist：`index.html` 900B + `index-D7ZoZF49.js` 210,702B + `index-BQreynE4.css` 59,130B + `vue-CeSP78cX.js` 66,429B + `echarts-BZGC1G0S.js` 1,035,356B；combined sha256 `fb054f1ce2c34afb99a14daef73ec37bc718b1893a7ea3eb7f6c487d683d231b`；16:49:24 构建、16:49:45 部署到 `:18000`（逐文件 sha256 与本地一致）。

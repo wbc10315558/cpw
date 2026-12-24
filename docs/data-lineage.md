@@ -32,7 +32,7 @@ Python 3.10 预处理（仅评分/预测/质量键/格式化；见 §6）
         │
         ├─► /data/cpw/tsv/ads_grid_snapshot.tsv, ads_forecast.tsv, ads_data_quality.tsv ─┐
         ├─► /data/cpw/stage/ads_*.tsv (header+TSV) → HDFS /cpw/ads/* → Hive cpw_ads 外部表 │
-        └─► /data/cpw/stage/hbase/*.tsv → HDFS /cpw/hbase/* → ImportTsv → HBase cpw:*       │
+└─► /data/cpw/stage/hbase/*.tsv → HDFS /cpw/hbase/* → ImportTsv(local mode) → HBase cpw:* │
         ▼                                                                                   ▼
 MySQL cpw_app（恰好 20 表；PyMySQL LOAD DATA LOCAL INFILE）                    HBase cpw 命名空间 3 表（REST 8085）
         │                                                                                   │
@@ -55,7 +55,7 @@ MySQL cpw_app（恰好 20 表；PyMySQL LOAD DATA LOCAL INFILE）               
 | `hbase/grid_latest.csv` | 28,110 | 同上 | HBase 原始导出基线 |
 | `hbase/street_dim.csv` | 226 | 不加载（其 street_id=STxxxxx 为随机 id，不用于大屏；统一用 S001..S226） | — |
 
-HDFS 其它目录：`/cpw/export/exp_*`（Hive 导出，18 个）、`/cpw/hbase/*.tsv`（ImportTsv 输入 3 个）、`/cpw/ads/<table>/<table>.tsv`（cpw_ads 外部表数据 5 个）、`/cpw/warehouse`（Hive 托管表，ORC 约 719MB）。
+HDFS 其它目录：`/cpw/export/exp_*`（Hive 导出，**17 个**）、`/cpw/hbase/*.tsv`（ImportTsv 输入 3 个）、`/cpw/ads/<table>/<table>.tsv`（cpw_ads 外部表数据 5 个）、`/cpw/warehouse`（Hive 托管表，ORC 约 719MB）。
 
 ## 3. Hive 库表与 SQL 血缘
 
@@ -112,7 +112,7 @@ HDFS 其它目录：`/cpw/export/exp_*`（Hive 导出，18 个）、`/cpw/hbase/
 | `dws_grid_15min` | 480,000 | `05d_grid.sql` | 5,000 有桩网格 × 96 slot：power 当日按 grid,slot SUM（缺测 NULL，不填 0）+ DWD 车流 SUM（无行 NULL）；load_rate=charge_load/capacity；is_fault_window=slot 69..80 |
 | `tmp_street_power_15min` / `tmp_street_vehicle_15min` | 151,872 / 151,872 | `05e_street.sql` | ODS power/DWD vehicle JOIN dim_grid 按 ymd,slot,street_code 聚合（车流用清洗 DWD） |
 | `dws_street_15min` | 151,872 | `05e_street.sql` | 226×7×96 全量零填充：车流/充电车流来自 DWD（clean）；负荷/台区/光伏来自 power 原始；pile_cnt 静态；pile_occupied=ROUND(charge_load/30,1)；is_fault_window |
-| `dws_street_daily` | 1,582 | `05e_street.sql` | 226×7：车流 SUM(clean)；energy=ROUND(Σcharge*0.25,1)；peak=max；avg=AVG(96 slots)；capacity=桩容量；load_rate=energy/(cap*24)；avg_daily_traffic=7 日车流/7；ratio=日车流/pile_cnt |
+| `dws_street_daily` | 1,582 | `05e_street.sql` | 226×7 最终 ads_street_daily 列：车流 SUM(clean)；energy=ROUND(Σcharge*0.25,1)（Hive 物化值，服务表已修正为未舍入，见 §9）；peak=max；avg=AVG(96 slots)；capacity=桩容量；load_rate=energy/(cap*24)；avg_daily_traffic=7 日车流/7；ratio=日车流/pile_cnt |
 | `dws_district_15min` | 10,752 | `05e_street.sql` | 由 `dws_street_15min` 按 dt,slot,xzq_name 求和（data-model §1.3） |
 | `tmp_district_*` | 16 / 112 / 112 / 16 | `05e_street.sql` | 区静态、区日电量（由 tmp_street_power 汇总，不 rounding）、区日车流、7 日均车流 |
 | `dws_district_daily` | 112 | `05e_street.sql` | 16×7：energy=Σpower*0.25（原始、不 rounding）；capacity/pile/station 静态；load_rate；vehicle=Σ街道 clean 车流；avg_daily_traffic=7 日均；ratio |
@@ -121,7 +121,7 @@ HDFS 其它目录：`/cpw/export/exp_*`（Hive 导出，18 个）、`/cpw/hbase/
 | `dws_power_checks` | 1 | `05g_recon_checks.sql` | 网侧全行：checked_rows、station<charge-0.01 违反、夜间 pv>0.01（slot 89..96/1..24）违反 |
 | `dws_pile_checks` | 1 | `05g_recon_checks.sql` | 桩侧：rows、含负 _p 行数、负 _p 单元格数、t≠o+f 行数 |
 | `dws_outage_slots` | 24 | `05g_recon_checks.sql` | 09-07 slot 69..80 逐 slot 桩侧/网侧观测行数（用于 outage min/max） |
-| `dws_table_counts` | 33 | `09_counts.sql` | 所有 Hive 表物化 `COUNT(*)`（校验/run_meta 证据） |
+| `dws_table_counts` | 可选（本次未物化） | `09_counts.sql` | 所有 Hive 表 `COUNT(*)`；为省 ~10min 关键路径未执行，行数证据由 `dws_source_quality`（Hive COUNT）+ 17 个导出文件行数提供；`09_counts.sql`/`10_export_counts.sql` 保留供审计复跑 |
 
 ### 3.5 ADS（cpw_ads）
 
@@ -186,7 +186,7 @@ DDL：`data-pipeline/sql/mysql/schema.sql`；装载：`scripts/load_mysql.py`（
   `demand_score=100×(0.60×traffic_norm+0.40×charging_norm)`；
   `supply_score=100×clip(capacity_kw/capacity_p99,0,1)`；
   `gap_score=100×(0.45×traffic_norm+0.25×charging_norm+0.30×shortage_norm)`（全 28,110）；
-  `idle_score=100×(0.70×low_utilization+0.30×low_traffic)`，`low_utilization=1-clip((load_rate-load_rate_p5)/(load_rate_p95-load_rate_p5),0,1)`，`low_traffic=1-clip((avg_daily_traffic-traffic_low_p5)/(traffic_low_p95-traffic_low_p5),0,1)`；仅 pile_cnt>0（5,000），否则 NULL；
+`idle_score=100×(0.55×low_utilization+0.20×low_traffic+0.25×spare_capacity_scale)`（v1.1，2026-12-24 修订），`low_utilization=1-clip((load_rate-load_rate_p5)/(load_rate_p95-load_rate_p5),0,1)`，`low_traffic=1-clip((avg_daily_traffic-traffic_low_p5)/(traffic_low_p95-traffic_low_p5),0,1)`，`spare_capacity_scale=clip(capacity_kw/capacity_p95_pile,0,1)`（`capacity_p95_pile`=5,000 有桩网格 P95=3750.25）；仅 pile_cnt>0（5,000），否则 NULL；
   `gap_rank`：全网格按 (gap_score DESC, avg_daily_traffic DESC, grid_id ASC) 1..28,110；`idle_rank`：有桩网格按 (idle_score DESC, load_rate ASC, grid_id ASC) 1..5,000。
 
 **`ads_grid_15min`**：5,000 有桩网格×96 slot 笛卡尔；`charge_load_kw/station_load_kw/pv_gen_kw`=09-07 该 grid+slot 的 power SUM（缺测 NULL，不填 0）；`vehicle_count/charging_vehicle_count`=该 grid+slot 的 DWD clean SUM（无行 NULL，0 保留）；`load_rate=charge_load_kw/capacity_kw`（load 非空且 capacity>0，否则 NULL）；`is_fault_window=1 iff slot∈[69,80]`。
@@ -194,7 +194,7 @@ DDL：`data-pipeline/sql/mysql/schema.sql`；装载：`scripts/load_mysql.py`（
 **`ads_forecast`**：`actual_kw`=09-07 charge_load；`baseline_kw`=09-06 charge_load；`pred_kw=Σ w_d×charge_load_{g,d,slot}/Σw_d`，d∈{09-04:0.35, 09-03:0.25, 09-02:0.25, 09-01:0.15}，仅对实际值非空的日期并归一化权重，四天全缺测→NULL；不使用 09-05/06/07 预测，不插补。
 - 指标（`forecast.py`，`forecast_meta.json`）：`WAPE=Σ|pred-actual|/Σactual`、`MAE=mean|pred-actual|`、`RMSE=sqrt(mean((pred-actual)^2))`，样本 = actual&pred 均非空（n_grid_slot）；`baseline_*` 在 actual/pred/baseline 三者均非空同一批（n_baseline_pairs）；`wape_improvement_pp=(baseline_wape-wape)×100`；城市曲线：每 slot 对匹配样本求和；`rmse_city_kw=sqrt(mean((Σpred-Σactual)^2))`（96 slot）；`lower/upper=pred±1.28×rmse_city_kw`。
 
-**`ads_street_daily` / `ads_street_15min` / `ads_district_*`**：见 §3.4 与 §6；区 15min 由街道 15min 聚合；区日电量 = 区全部 power 行×0.25（不 rounding）；街道日电量按街×日 ROUND(…,1)；车流全部使用 DWD clean（坏 grid 剔除、重复行去重）。
+**`ads_street_daily` / `ads_street_15min` / `ads_district_*`**：见 §3.4 与 §6；区 15min 由街道 15min 聚合；区日电量 = 区全部 power 行×0.25（不 rounding）；街道日电量 MySQL 最终 = `SUM(ads_street_15min.charge_load_kw)×0.25`（未舍入，2026-12-24 修正，见 §9）；车流全部使用 DWD clean（坏 grid 剔除、重复行去重）。
 
 **`ads_data_quality`**（38 键）：
 - 缺测：`missing_vehicle_rate=1-vehicle_grid_slots/(28,110×96)`（distinct 有效 grid+slot；09-07 observed=2,525,969 / 09-04=2,529,075）；`missing_pile_rate=1-pile_rows/(5,000×96)`；`missing_power_rate=1-power_rows/(28,110×96)`；`normal_*` 用 09-04；expected/observed 同源。
@@ -247,3 +247,16 @@ Hive 批次日志：`/data/cpw/logs/hive/status.tsv`（每步 rc/耗时）、`<s
 5. **日电量**：原始观测含脏负功率/异常放大；09-07 = 2,465,487.45 kWh；不剔除、不插补；KPI 以 DECIMAL(16,2) 存储。
 6. **ads_data_quality 行数 38**：必需 32 键 + 6 补充键（`recon_checked_rows`、`rows_vehicle_clean`、`vehicle_bad_grid_rows`、`vehicle_dup_rows`、`pile_neg_power_rows`、`pile_invariant_violations`）。
 7. `grid_pile_profile` 实际 24,416 行（旧文档 21,709）；`dim_street` 的 pile_cnt 合计 56,708。
+
+## 9. 最终修订记录（v1.1，2026-12-24 16:50；以 MySQL 服务表 + 本报告为准）
+
+1. **HBase 装载方式（实际执行）**：本集群 HBase 2.5.10 内置 Hadoop 3.2.4/protobuf 与集群 Hadoop 3.3.6 YARN MRAppMaster 不兼容，`ImportTsv` 走 YARN 会 `ClassCastException`。实际由 lead 以本地模式 `-Dmapreduce.framework.name=local` 成功导入（`ops/steps/36,37`），三表行数 151,872 / 1,582 / 28,110，经 HBase shell `count` 与 REST 点查/prefix scan 验证（`reports/hbase_validation.json`）；`remote/hbase_load.sh` 已加入该参数，**不要经 YARN 重载**。HBase 内容为导出 CSV 原始基线（raw-export baseline）。
+2. **Hive 3.1.3 COUNT 缺陷与服务层修正**：物化 `dws_grid_snapshot.pile_cnt/station_cnt/pile_type_cnt`、`dws_district_daily.pile_cnt/station_cnt`（来自 `tmp_district_static`）、`dws_pile_type_stats.pile_count` 时为 0（capacity/share 正确）。`score_and_format.py` 从 `dim_pile_info.csv`/`dim_station_info.csv` 重算 grid 静态计数/容量；`ads_district_daily` 计数与比、`ads_pile_type_stats.pile_count` 由 lead 的 `ops/steps/47,49` SQL 修正。现 MySQL：grid Σpile=56,708、Σstation=11,401；district 同；pile_type Σ=56,708（ac=23,772、dc_480=3,689）。**已物化 Hive DWS 的三处计数列保留旧值**，重跑 `05c/05d/05e`（已改为关闭向量化 + `CAST(COUNT AS INT)` + DOUBLE）可修正；服务层/接口/校验以 MySQL 为准。
+3. **idle_score v1.1**：`100×(0.55×low_utilization + 0.20×low_traffic + 0.25×spare_capacity_scale)`，`spare_capacity_scale=clip(capacity_kw/capacity_p95_pile,0,1)`，`capacity_p95_pile=3750.25`；`score_meta.json`、`/supply-demand/formula`、`data-model.md`、`api-contract.md` 已同步。`idle_score`/`idle_rank` 仅 5,000 有桩网格；排序同前（idle DESC, load_rate ASC, grid_id ASC）。旧 0.70/0.30 公式作废。
+4. **街道日电量修正**：`remote/fix_street_energy.sh`（lead 同意）把 `ads_street_daily.energy_kwh` 更新为 `SUM(ads_street_15min.charge_load_kw)*0.25`（未舍入），并重算 `load_rate`；校验 Σ街道=Σ区=全市（误差<1e-6）。Hive `dws_street_daily`/HBase `cpw:street_daily` 保留街×日 0.1 kWh 舍入基线（旧 Σ 偏差最大 1.20 kWh）；服务表以 MySQL 修正值为准。已 `systemctl restart cpw-web` 清缓存。
+5. **missing_rate**：现物化值来自 Hive DECIMAL 运算（8 位截断，如 0.01496354 vs 精确 0.014963536108…，误差<5e-9）；`05b/05b2` 已改 CAST DOUBLE；校验容差 1e-8。`ads_data_quality.missing_*_rate` 不受影响（Python 计算）。
+6. **车侧缺测 observed**：valid-grid distinct 口径（09-07 2,525,969 → 6.3957%；09-04 2,529,075 → 6.2806%）；含坏 grid 的 6.32% 口径作废。
+7. **对账**：`recon_matched_rows=3,216,159`（power⋈pile 两边均有行，直方图仅 `0.0→3,216,159` 一桶），`recon_checked_rows=18,555,489`（全部网侧行），`recon_median_abs_diff_kw=0.0`、`recon_max_abs_diff_kw=0.0`、`recon_mismatch_gt_1kw=0`；`station_ge_charge_violations=0/18,555,489`；`night_pv_violations=0`；`pile_invariant_violations=0`；`pile_neg_power_rows=386`（含任一负 `_p` 的行，546 个负单元格；旧 README 232 为 `Σ_p<0` 行口径）。
+8. **结构实值**：year share 2019 12.2205% … 2026 12.5679% → `year_range_pct=0.4303pp`（任务书 3.52pp 不可复现；`6930..7174` 是桩数）；operator range 0.2434pp；normal 0.969652（54,987/56,708=96.9647%）；ac 23,772/41.920%/166,404kW/2.319%；dc_480 3,689/6.505%/1,770,720kW/24.675%。
+9. **可达性/校验**：`reports/validation.md` 274 项全部通过（0 失败）；`run_meta.updated_at` 为校验完成时间；`ads_data_quality` 38 键 = 必需 32 + 补充 6（recon_checked_rows、rows_vehicle_clean、vehicle_bad_grid_rows、vehicle_dup_rows、pile_neg_power_rows、pile_invariant_violations）。
+10. **导出数量**：`07_export.sql` 实际 17 个导出（不含可选 `exp_table_counts`）；`09_counts.sql`/`10_export_counts.sql` 未在关键路径执行。

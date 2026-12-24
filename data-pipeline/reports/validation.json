@@ -1,0 +1,2190 @@
+{
+ "generated_at": "2026-12-24T16:49:45+08:00",
+ "elapsed_sec": 25.5,
+ "all_passed": true,
+ "total_checks": 274,
+ "failed": 0,
+ "failures": [],
+ "checks": [
+  {
+   "check": "mysql.exactly_20_tables",
+   "ok": true,
+   "detail": "n=20 names=['ads_city_15min', 'ads_daily_trend', 'ads_data_quality', 'ads_district_15min', 'ads_district_daily', 'ads_forecast', 'ads_grid_15min', 'ads_grid_snapshot', 'ads_kpi', 'ads_pile_type_stats', 'ads_street_15min', 'ads_street_daily', 'ads_supply_structure', 'dim_district', 'dim_grid', 'dim_operator', 'dim_pile_info', 'dim_pile_type', 'dim_station_info', 'dim_street']"
+  },
+  {
+   "check": "rows.dim_grid=28110",
+   "ok": true,
+   "detail": "actual=28110"
+  },
+  {
+   "check": "rows.dim_district=16",
+   "ok": true,
+   "detail": "actual=16"
+  },
+  {
+   "check": "rows.dim_street=226",
+   "ok": true,
+   "detail": "actual=226"
+  },
+  {
+   "check": "rows.dim_pile_info=56708",
+   "ok": true,
+   "detail": "actual=56708"
+  },
+  {
+   "check": "rows.dim_station_info=11401",
+   "ok": true,
+   "detail": "actual=11401"
+  },
+  {
+   "check": "rows.dim_pile_type=12",
+   "ok": true,
+   "detail": "actual=12"
+  },
+  {
+   "check": "rows.dim_operator=6",
+   "ok": true,
+   "detail": "actual=6"
+  },
+  {
+   "check": "rows.ads_kpi=7",
+   "ok": true,
+   "detail": "actual=7"
+  },
+  {
+   "check": "rows.ads_daily_trend=7",
+   "ok": true,
+   "detail": "actual=7"
+  },
+  {
+   "check": "rows.ads_city_15min=672",
+   "ok": true,
+   "detail": "actual=672"
+  },
+  {
+   "check": "rows.ads_district_daily=112",
+   "ok": true,
+   "detail": "actual=112"
+  },
+  {
+   "check": "rows.ads_district_15min=10752",
+   "ok": true,
+   "detail": "actual=10752"
+  },
+  {
+   "check": "rows.ads_pile_type_stats=12",
+   "ok": true,
+   "detail": "actual=12"
+  },
+  {
+   "check": "rows.ads_supply_structure=18",
+   "ok": true,
+   "detail": "actual=18"
+  },
+  {
+   "check": "rows.ads_grid_snapshot=28110",
+   "ok": true,
+   "detail": "actual=28110"
+  },
+  {
+   "check": "rows.ads_grid_15min=480000",
+   "ok": true,
+   "detail": "actual=480000"
+  },
+  {
+   "check": "rows.ads_street_daily=1582",
+   "ok": true,
+   "detail": "actual=1582"
+  },
+  {
+   "check": "rows.ads_street_15min=151872",
+   "ok": true,
+   "detail": "actual=151872"
+  },
+  {
+   "check": "rows.ads_forecast=480000",
+   "ok": true,
+   "detail": "actual=480000"
+  },
+  {
+   "check": "rows.ads_data_quality=38",
+   "ok": true,
+   "detail": "actual=38"
+  },
+  {
+   "check": "dim_grid.rows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "dim_grid.xzq=16,street=226,big_grid=357",
+   "ok": true,
+   "detail": "16/226/357"
+  },
+  {
+   "check": "dim_grid.street_codes_S001..S226",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "dim_district.rows=16,grid_sum=28110,street_sum=226,suburban=5",
+   "ok": true,
+   "detail": "n=16 grids=28110 streets=226 suburban=5"
+  },
+  {
+   "check": "dim_district.adcode_unique",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "dim_street.rows=226,pile_sum=56708,grid_sum=28110",
+   "ok": true,
+   "detail": "n=226 piles=56708 grids=28110"
+  },
+  {
+   "check": "dim_street.codes_ordered",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "dim_pile_info.rows=56708,types=12,ops=6,years=8,grids=5000",
+   "ok": true,
+   "detail": "status={'正常': 54987, '故障': 587, '检修': 572, '离线': 562} types=12 ops=6 years=8 grids=5000"
+  },
+  {
+   "check": "dim_pile_info.capacity_total=7176144",
+   "ok": true,
+   "detail": "7176144"
+  },
+  {
+   "check": "dim_pile_info.normal=54987,normal_capacity=6972965",
+   "ok": true,
+   "detail": "normal=54987 normal_cap=6972965"
+  },
+  {
+   "check": "dim_station_info.rows=11401,pile_sum=56708,v2g=3995",
+   "ok": true,
+   "detail": "n=11401 piles=56708 v2g=3995"
+  },
+  {
+   "check": "dim_pile_type.12_seq",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "dim_pile_type.rated_kw",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "dim_pile_type.groups",
+   "ok": true,
+   "detail": "{'ac': 1, 'dc': 6, 'unlimited': 2, 'v2g': 3}"
+  },
+  {
+   "check": "dim_operator.6",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ref.pile.grid in dim_grid",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ref.pile.type in dim_pile_type",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ref.pile.operator in dim_operator",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ref.station.grid in dim_grid",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ref.grid.street_code in dim_street",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ref.dim_street.pile_cnt == pile_info per street",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ads_kpi.7_days",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "kpi.land_grids=28110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "kpi.pile_grids=5000",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "kpi.stations=11401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "kpi.streets=226,districts=16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "kpi.piles_total=56708,piles_normal=54987",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "kpi.capacity_total=7176144,normal=6972965",
+   "ok": true,
+   "detail": "7176144.0/6972965.0"
+  },
+  {
+   "check": "kpi.daily_energy_0907=2465487.45_raw_observed",
+   "ok": true,
+   "detail": "2465487.45"
+  },
+  {
+   "check": "kpi.avg_load_rate_formula",
+   "ok": true,
+   "detail": "np.float64(0.014315298543340276) vs np.float64(0.01431529854334027)"
+  },
+  {
+   "check": "kpi.avg_load_rate~0.014315",
+   "ok": true,
+   "detail": "0.014315298543340276"
+  },
+  {
+   "check": "kpi.vehicles_total=clean_sum",
+   "ok": true,
+   "detail": "42798841/965207"
+  },
+  {
+   "check": "ads_daily_trend.7_days",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "trend.weekday_mapping",
+   "ok": true,
+   "detail": "['周二', '周三', '周四', '周五', '周六', '周日', '周一']"
+  },
+  {
+   "check": "trend.is_weekend",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "trend.is_fault_day",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "trend.energy==kpi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "trend.vehicle==kpi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "trend.missing_rate_formula",
+   "ok": true,
+   "detail": "[0.01496354, 0.0148683, 0.01494501, 0.0149565, 0.01503802, 0.01501875, 0.03413932]"
+  },
+  {
+   "check": "trend.avg_load=energy/24",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "trend.load_rate=energy/(cap*24)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "ads_city_15min.672=7x96",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "city15.time_str",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "city15.energy==trend",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "city15.peak==trend",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "city15.vehicle==trend",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "city15.charging==trend",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "city15.peak_slot==trend",
+   "ok": true,
+   "detail": "{'2026-09-01': 73, '2026-09-02': 73, '2026-09-03': 74, '2026-09-04': 74, '2026-09-05': 72, '2026-09-06': 75, '2026-09-07': 72}"
+  },
+  {
+   "check": "city15.fault_window=09-07 slots 69..80",
+   "ok": true,
+   "detail": "12 rows slots=69..80"
+  },
+  {
+   "check": "city15.station>=charge all rows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "city15.pv_night_zero",
+   "ok": true,
+   "detail": "0.0"
+  },
+  {
+   "check": "pile_type.12_rows_seq",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pile_type.sums",
+   "ok": true,
+   "detail": "count=56708 cap=7176144.0 pshare=1.0 cshare=1.0"
+  },
+  {
+   "check": "pile_type.ac=23772/41.92%/166404",
+   "ok": true,
+   "detail": "[{'pile_count': 23772, 'pile_share': 0.4192001128588559, 'capacity_kw': 166404.0, 'capacity_share': 0.023188497889674455}]"
+  },
+  {
+   "check": "pile_type.dc_480=3689/6.505%/1770720",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pile_type.shares_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "supply.18_rows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "supply.dims_6_8_4",
+   "ok": true,
+   "detail": "{'operator': 6, 'status': 4, 'year': 8}"
+  },
+  {
+   "check": "supply.operator.sum_56708_share_1",
+   "ok": true,
+   "detail": "count=56708 share=1.000000000000"
+  },
+  {
+   "check": "supply.year.sum_56708_share_1",
+   "ok": true,
+   "detail": "count=56708 share=1.000000000000"
+  },
+  {
+   "check": "supply.status.sum_56708_share_1",
+   "ok": true,
+   "detail": "count=56708 share=1.000000000000"
+  },
+  {
+   "check": "supply.operator_desc",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "supply.year_asc",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "supply.status_fixed_order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "supply.shares_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "supply.normal_share=0.96965",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district_daily.112=16x7",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district_15min.10752=7x96x16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street_15min.151872=226x7x96",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street_daily.1582=226x7",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-01.district_energy==city",
+   "ok": true,
+   "detail": "1.3969838619232178e-09"
+  },
+  {
+   "check": "cons.2026-09-01.street_energy==city(+-1kWh)",
+   "ok": true,
+   "detail": "1.3969838619232178e-09"
+  },
+  {
+   "check": "cons.2026-09-01.district_vehicle==city",
+   "ok": true,
+   "detail": "43003267 vs 43003267"
+  },
+  {
+   "check": "cons.2026-09-01.street_vehicle==city",
+   "ok": true,
+   "detail": "43003267 vs 43003267"
+  },
+  {
+   "check": "cons.2026-09-01.street_charging==city",
+   "ok": true,
+   "detail": "968994 vs 968994"
+  },
+  {
+   "check": "cons.2026-09-01.piles_56708",
+   "ok": true,
+   "detail": "56708/56708"
+  },
+  {
+   "check": "cons.2026-09-01.grids_28110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-01.stations_11401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-02.district_energy==city",
+   "ok": true,
+   "detail": "3.259629011154175e-09"
+  },
+  {
+   "check": "cons.2026-09-02.street_energy==city(+-1kWh)",
+   "ok": true,
+   "detail": "9.313225746154785e-10"
+  },
+  {
+   "check": "cons.2026-09-02.district_vehicle==city",
+   "ok": true,
+   "detail": "42934533 vs 42934533"
+  },
+  {
+   "check": "cons.2026-09-02.street_vehicle==city",
+   "ok": true,
+   "detail": "42934533 vs 42934533"
+  },
+  {
+   "check": "cons.2026-09-02.street_charging==city",
+   "ok": true,
+   "detail": "967198 vs 967198"
+  },
+  {
+   "check": "cons.2026-09-02.piles_56708",
+   "ok": true,
+   "detail": "56708/56708"
+  },
+  {
+   "check": "cons.2026-09-02.grids_28110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-02.stations_11401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-03.district_energy==city",
+   "ok": true,
+   "detail": "-9.313225746154785e-10"
+  },
+  {
+   "check": "cons.2026-09-03.street_energy==city(+-1kWh)",
+   "ok": true,
+   "detail": "-9.313225746154785e-10"
+  },
+  {
+   "check": "cons.2026-09-03.district_vehicle==city",
+   "ok": true,
+   "detail": "42783564 vs 42783564"
+  },
+  {
+   "check": "cons.2026-09-03.street_vehicle==city",
+   "ok": true,
+   "detail": "42783564 vs 42783564"
+  },
+  {
+   "check": "cons.2026-09-03.street_charging==city",
+   "ok": true,
+   "detail": "962551 vs 962551"
+  },
+  {
+   "check": "cons.2026-09-03.piles_56708",
+   "ok": true,
+   "detail": "56708/56708"
+  },
+  {
+   "check": "cons.2026-09-03.grids_28110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-03.stations_11401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-04.district_energy==city",
+   "ok": true,
+   "detail": "4.656612873077393e-10"
+  },
+  {
+   "check": "cons.2026-09-04.street_energy==city(+-1kWh)",
+   "ok": true,
+   "detail": "9.313225746154785e-10"
+  },
+  {
+   "check": "cons.2026-09-04.district_vehicle==city",
+   "ok": true,
+   "detail": "42874630 vs 42874630"
+  },
+  {
+   "check": "cons.2026-09-04.street_vehicle==city",
+   "ok": true,
+   "detail": "42874630 vs 42874630"
+  },
+  {
+   "check": "cons.2026-09-04.street_charging==city",
+   "ok": true,
+   "detail": "968468 vs 968468"
+  },
+  {
+   "check": "cons.2026-09-04.piles_56708",
+   "ok": true,
+   "detail": "56708/56708"
+  },
+  {
+   "check": "cons.2026-09-04.grids_28110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-04.stations_11401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-05.district_energy==city",
+   "ok": true,
+   "detail": "1.3969838619232178e-09"
+  },
+  {
+   "check": "cons.2026-09-05.street_energy==city(+-1kWh)",
+   "ok": true,
+   "detail": "9.313225746154785e-10"
+  },
+  {
+   "check": "cons.2026-09-05.district_vehicle==city",
+   "ok": true,
+   "detail": "36591992 vs 36591992"
+  },
+  {
+   "check": "cons.2026-09-05.street_vehicle==city",
+   "ok": true,
+   "detail": "36591992 vs 36591992"
+  },
+  {
+   "check": "cons.2026-09-05.street_charging==city",
+   "ok": true,
+   "detail": "803270 vs 803270"
+  },
+  {
+   "check": "cons.2026-09-05.piles_56708",
+   "ok": true,
+   "detail": "56708/56708"
+  },
+  {
+   "check": "cons.2026-09-05.grids_28110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-05.stations_11401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-06.district_energy==city",
+   "ok": true,
+   "detail": "1.862645149230957e-09"
+  },
+  {
+   "check": "cons.2026-09-06.street_energy==city(+-1kWh)",
+   "ok": true,
+   "detail": "-4.656612873077393e-10"
+  },
+  {
+   "check": "cons.2026-09-06.district_vehicle==city",
+   "ok": true,
+   "detail": "36403230 vs 36403230"
+  },
+  {
+   "check": "cons.2026-09-06.street_vehicle==city",
+   "ok": true,
+   "detail": "36403230 vs 36403230"
+  },
+  {
+   "check": "cons.2026-09-06.street_charging==city",
+   "ok": true,
+   "detail": "794742 vs 794742"
+  },
+  {
+   "check": "cons.2026-09-06.piles_56708",
+   "ok": true,
+   "detail": "56708/56708"
+  },
+  {
+   "check": "cons.2026-09-06.grids_28110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-06.stations_11401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-07.district_energy==city",
+   "ok": true,
+   "detail": "-3.259629011154175e-09"
+  },
+  {
+   "check": "cons.2026-09-07.street_energy==city(+-1kWh)",
+   "ok": true,
+   "detail": "-1.3969838619232178e-09"
+  },
+  {
+   "check": "cons.2026-09-07.district_vehicle==city",
+   "ok": true,
+   "detail": "42798841 vs 42798841"
+  },
+  {
+   "check": "cons.2026-09-07.street_vehicle==city",
+   "ok": true,
+   "detail": "42798841 vs 42798841"
+  },
+  {
+   "check": "cons.2026-09-07.street_charging==city",
+   "ok": true,
+   "detail": "965207 vs 965207"
+  },
+  {
+   "check": "cons.2026-09-07.piles_56708",
+   "ok": true,
+   "detail": "56708/56708"
+  },
+  {
+   "check": "cons.2026-09-07.grids_28110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "cons.2026-09-07.stations_11401",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district.avg_daily_traffic_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street.avg_daily_traffic_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district.load_rate_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district.ratio_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district.avg_power_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street.load_rate_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street.ratio_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district_daily.energy==district_15min*0.25",
+   "ok": true,
+   "detail": "1.4551915228366852e-09"
+  },
+  {
+   "check": "cons.2026-09-01.district15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=9.8953e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-01.street15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=9.8953e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-02.district15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=8.73115e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-02.street15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=8.73115e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-03.district15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=4.94765e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-03.street15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=5.23869e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-04.district15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=6.98492e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-04.street15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=6.98492e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-05.district15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=7.27596e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-05.street15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=7.27596e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-06.district15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=8.73115e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-06.street15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=8.44011e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-07.district15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=8.44011e-10 veh_diff=0"
+  },
+  {
+   "check": "cons.2026-09-07.street15_vs_city15",
+   "ok": true,
+   "detail": "load_diff=8.44011e-10 veh_diff=0"
+  },
+  {
+   "check": "street15.is_fault_window",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "district15.is_fault_window",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street15.rows_per_street_day_96",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "street15.total_vehicle_7day==trend_sum",
+   "ok": true,
+   "detail": "287390057 vs 287390057"
+  },
+  {
+   "check": "grid_snapshot.28110_unique",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid_snapshot.grid_ids==dim_grid",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid_snapshot.pile_grids=5000,no_pile=23110",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid_snapshot.pile_sum=56708,cap_sum=7176144",
+   "ok": true,
+   "detail": "56708/7176144.0"
+  },
+  {
+   "check": "grid_snapshot.energy_sum==city(+-1e-4)",
+   "ok": true,
+   "detail": "2465487.45 vs 2465487.45"
+  },
+  {
+   "check": "grid_snapshot.vehicle_sum==city",
+   "ok": true,
+   "detail": "42798841/965207"
+  },
+  {
+   "check": "grid_snapshot.avg_daily_traffic_sum==7day/7",
+   "ok": true,
+   "detail": "41055722.428571425 vs 41055722.428571425"
+  },
+  {
+   "check": "grid_snapshot.avg_load=energy/24",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid_snapshot.load_rate_null_pattern",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid_snapshot.ratio_null_pattern",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid_snapshot.idle_null_pattern",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid_snapshot.load_rate_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid_snapshot.ratio_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid_snapshot.station_cnt==dim",
+   "ok": true,
+   "detail": "11401"
+  },
+  {
+   "check": "score.threshold.traffic_p5==state",
+   "ok": true,
+   "detail": "recompute=164.42857142857142 state=164.42857142857142"
+  },
+  {
+   "check": "score.threshold.traffic_p99==state",
+   "ok": true,
+   "detail": "recompute=11697.598571428573 state=11697.598571428573"
+  },
+  {
+   "check": "score.threshold.charging_p5==state",
+   "ok": true,
+   "detail": "recompute=0.0 state=0.0"
+  },
+  {
+   "check": "score.threshold.charging_p99==state",
+   "ok": true,
+   "detail": "recompute=571.4028571428571 state=571.4028571428571"
+  },
+  {
+   "check": "score.threshold.capacity_p99==state",
+   "ok": true,
+   "detail": "recompute=3657.8199999999997 state=3657.8199999999997"
+  },
+  {
+   "check": "score.threshold.capacity_p95_pile==state",
+   "ok": true,
+   "detail": "recompute=3750.250000000001 state=3750.250000000001"
+  },
+  {
+   "check": "score.threshold.load_rate_p5==state",
+   "ok": true,
+   "detail": "recompute=0.0 state=0.0"
+  },
+  {
+   "check": "score.threshold.load_rate_p95==state",
+   "ok": true,
+   "detail": "recompute=0.1049625302837238 state=0.1049625302837238"
+  },
+  {
+   "check": "score.threshold.traffic_low_p5==state",
+   "ok": true,
+   "detail": "recompute=164.42857142857142 state=164.42857142857142"
+  },
+  {
+   "check": "score.threshold.traffic_low_p95==state",
+   "ok": true,
+   "detail": "recompute=2956.3142857142852 state=2956.3142857142852"
+  },
+  {
+   "check": "score.recompute_max_abs_diff<=1e-9",
+   "ok": true,
+   "detail": "{'traffic_norm': 0.0, 'charging_norm': 0.0, 'shortage_norm': 0.0, 'demand_score': 0.0, 'supply_score': 0.0, 'gap_score': 0.0, 'idle_score': 0.0}"
+  },
+  {
+   "check": "score.gap_rank_recompute_equal",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "score.idle_rank_recompute_equal",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "score.gap_order_monotonic",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "score.idle_order_monotonic",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "score.global_gap_top5_informational",
+   "ok": true,
+   "detail": "global gap top5 pile_cnt=[25, 25, 17, 18, 12] (potential pool excludes these; see potential top5)"
+  },
+  {
+   "check": "score.gap_distribution_sane",
+   "ok": true,
+   "detail": "{'n': 28110, 'mean': 34.40909710636046, 'min': 1.3919571230956573, 'p05': 28.098218877854425, 'p25': 30.041247487526352, 'p50': 31.227391453148982, 'p75': 37.32797846806831, 'p95': 41.5821347016296, 'p99': 83.49251631395362, 'max': 96.41639068574939, 'std': 9.974696556219936}"
+  },
+  {
+   "check": "score.idle_distribution_sane",
+   "ok": true,
+   "detail": "{'n': 5000, 'mean': 58.932375121459785, 'min': 0.18665422305179652, 'p05': 6.222695507447291, 'p25': 51.204559361980316, 'p50': 62.72868458803233, 'p75': 73.61924335295174, 'p95': 82.87295258320451, 'p99': 90.75781149978303, 'max': 98.27185133521645, 'std': 20.436407653742705}"
+  },
+  {
+   "check": "score.potential_top5_all_no_pile",
+   "ok": true,
+   "detail": "['135_166', '97_126', '88_132', '74_138', '112_171'] vs ['135_166', '97_126', '88_132', '74_138', '112_171']"
+  },
+  {
+   "check": "score.idle_top5_match_stats",
+   "ok": true,
+   "detail": "['155_102', '152_99', '155_101', '89_247', '87_242'] vs ['155_102', '152_99', '155_101', '89_247', '87_242']"
+  },
+  {
+   "check": "grid15.480000=5000x96",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid15.grids==pile grids",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid15.fault_flag",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "grid15.load_rate_formula",
+   "ok": true,
+   "detail": "0.0"
+  },
+  {
+   "check": "grid15.null_not_zero",
+   "ok": true,
+   "detail": "charge_load null=16791, fault-window null=10519"
+  },
+  {
+   "check": "grid15.slot_charge_sum==city15",
+   "ok": true,
+   "detail": "8.440110832452774e-10"
+  },
+  {
+   "check": "grid15.slot_station_sum_subset_of_city15",
+   "ok": true,
+   "detail": "pile-grid station sum / city = 0.4777"
+  },
+  {
+   "check": "grid15.slot_pv_sum_subset_of_city15",
+   "ok": true,
+   "detail": "pile-grid pv sum / city = 0.1384"
+  },
+  {
+   "check": "grid15.slot_vehicle_sum_subset_of_city15",
+   "ok": true,
+   "detail": "pile-grid vehicle sum / city = 0.4851"
+  },
+  {
+   "check": "grid15.slot_charging_sum_subset_of_city15",
+   "ok": true,
+   "detail": "pile-grid charging sum / city = 1.0000"
+  },
+  {
+   "check": "map_scales.recompute==state",
+   "ok": true,
+   "detail": "{'daily.energy': 0.0, 'daily.load_rate': 0.0, 'daily.pile_cnt': 0.0, 'daily.vehicle_pile_ratio': 0.0, 'daily.traffic': 0.0, 'slot.charge_load': 0.0, 'slot.load_rate': 0.0, 'slot.traffic': 0.0}"
+  },
+  {
+   "check": "forecast.480000=5000x96",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "forecast.grids==pile grids",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "forecast.input_cover_480k",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "forecast.pred_recompute==DB",
+   "ok": true,
+   "detail": "0.0"
+  },
+  {
+   "check": "forecast.actual==l07",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "forecast.baseline==l06",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "forecast.metrics_recompute==state",
+   "ok": true,
+   "detail": "{'wape': 2.7755575615628914e-16, 'mae_kw': 3.552713678800501e-15, 'rmse_kw': 3.552713678800501e-15, 'baseline_wape': 4.440892098500626e-16, 'baseline_mae_kw': 5.329070518200751e-15, 'baseline_rmse_kw': 7.105427357601002e-15, 'wape_improvement_pp': 7.283063041541027e-14}"
+  },
+  {
+   "check": "forecast.counts==state",
+   "ok": true,
+   "detail": "463209/456297 vs 463209/456297"
+  },
+  {
+   "check": "forecast.rmse_city==state",
+   "ok": true,
+   "detail": "4425.229844270472 vs 4425.229844270472"
+  },
+  {
+   "check": "forecast.slots_curves==state",
+   "ok": true,
+   "detail": "maxdiff=0"
+  },
+  {
+   "check": "forecast.band_formula",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "forecast.fault_slots_marked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "forecast.pred_null_only_when_all_workdays_missing",
+   "ok": true,
+   "detail": "pred_null=0"
+  },
+  {
+   "check": "hbase.rest_version",
+   "ok": true,
+   "detail": "2.5.10-hadoop3"
+  },
+  {
+   "check": "hbase.count.street_15min=151872",
+   "ok": true,
+   "detail": "hbase shell count=151872 (from /data/cpw/out/hbase_counts.json)"
+  },
+  {
+   "check": "hbase.count.street_daily=1582",
+   "ok": true,
+   "detail": "hbase shell count=1582 (from /data/cpw/out/hbase_counts.json)"
+  },
+  {
+   "check": "hbase.count.grid_latest=28110",
+   "ok": true,
+   "detail": "hbase shell count=28110 (from /data/cpw/out/hbase_counts.json)"
+  },
+  {
+   "check": "hbase.3_tables_in_counts",
+   "ok": true,
+   "detail": "{'street_15min': 151872, 'street_daily': 1582, 'grid_latest': 28110}"
+  },
+  {
+   "check": "hbase.sample.street_15min(8/8)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "hbase.sample.street_daily(5/5)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "hbase.sample.grid_latest(5/5)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "hbase.prefix_scan.S001|20260907",
+   "ok": true,
+   "detail": "96"
+  },
+  {
+   "check": "export.kpi.lines=7",
+   "ok": true,
+   "detail": "lines=7"
+  },
+  {
+   "check": "export.daily_trend.lines=7",
+   "ok": true,
+   "detail": "lines=7"
+  },
+  {
+   "check": "export.city_15min.lines=672",
+   "ok": true,
+   "detail": "lines=672"
+  },
+  {
+   "check": "export.district_daily.lines=112",
+   "ok": true,
+   "detail": "lines=112"
+  },
+  {
+   "check": "export.district_15min.lines=10752",
+   "ok": true,
+   "detail": "lines=10752"
+  },
+  {
+   "check": "export.pile_type_stats.lines=12",
+   "ok": true,
+   "detail": "lines=12"
+  },
+  {
+   "check": "export.supply_structure.lines=18",
+   "ok": true,
+   "detail": "lines=18"
+  },
+  {
+   "check": "export.grid_snapshot_base.lines=28110",
+   "ok": true,
+   "detail": "lines=28110"
+  },
+  {
+   "check": "export.grid_15min.lines=480000",
+   "ok": true,
+   "detail": "lines=480000"
+  },
+  {
+   "check": "export.source_quality.lines=7",
+   "ok": true,
+   "detail": "lines=7"
+  },
+  {
+   "check": "export.recon_hist.lines>0",
+   "ok": true,
+   "detail": "lines=1"
+  },
+  {
+   "check": "export.power_checks.lines=1",
+   "ok": true,
+   "detail": "lines=1"
+  },
+  {
+   "check": "export.pile_checks.lines=1",
+   "ok": true,
+   "detail": "lines=1"
+  },
+  {
+   "check": "export.outage_slots.lines=24",
+   "ok": true,
+   "detail": "lines=24"
+  },
+  {
+   "check": "export.street_15min.lines=151872",
+   "ok": true,
+   "detail": "lines=151872"
+  },
+  {
+   "check": "export.street_daily.lines=1582",
+   "ok": true,
+   "detail": "lines=1582"
+  },
+  {
+   "check": "export.forecast_input.lines=480000",
+   "ok": true,
+   "detail": "lines=480000"
+  },
+  {
+   "check": "hive.ods_vehicle=36151694",
+   "ok": true,
+   "detail": "36151694"
+  },
+  {
+   "check": "hive.ods_power=18555489",
+   "ok": true,
+   "detail": "18555489"
+  },
+  {
+   "check": "hive.ods_pile=3265025",
+   "ok": true,
+   "detail": "3265025"
+  },
+  {
+   "check": "hive.dwd_vehicle=36122792",
+   "ok": true,
+   "detail": "36122792"
+  },
+  {
+   "check": "hive.dwd_pile=3265025,dwd_power=18555489",
+   "ok": true,
+   "detail": "3265025/18555489"
+  },
+  {
+   "check": "hive.dws.dws_city_15min==export_lines",
+   "ok": true,
+   "detail": "672"
+  },
+  {
+   "check": "hive.dws.dws_city_daily==export_lines",
+   "ok": true,
+   "detail": "7"
+  },
+  {
+   "check": "hive.dws.dws_kpi==export_lines",
+   "ok": true,
+   "detail": "7"
+  },
+  {
+   "check": "hive.dws.dws_pile_type_stats==export_lines",
+   "ok": true,
+   "detail": "12"
+  },
+  {
+   "check": "hive.dws.dws_supply_structure==export_lines",
+   "ok": true,
+   "detail": "18"
+  },
+  {
+   "check": "hive.dws.dws_grid_snapshot==export_lines",
+   "ok": true,
+   "detail": "28110"
+  },
+  {
+   "check": "hive.dws.dws_grid_15min==export_lines",
+   "ok": true,
+   "detail": "480000"
+  },
+  {
+   "check": "hive.dws.dws_street_15min==export_lines",
+   "ok": true,
+   "detail": "151872"
+  },
+  {
+   "check": "hive.dws.dws_street_daily==export_lines",
+   "ok": true,
+   "detail": "1582"
+  },
+  {
+   "check": "hive.dws.dws_district_15min==export_lines",
+   "ok": true,
+   "detail": "10752"
+  },
+  {
+   "check": "hive.dws.dws_district_daily==export_lines",
+   "ok": true,
+   "detail": "112"
+  },
+  {
+   "check": "hive.dws.dws_forecast_input==export_lines",
+   "ok": true,
+   "detail": "480000"
+  }
+ ],
+ "actual_kpi": {
+  "dt": "2026-09-07",
+  "land_grids": 28110,
+  "pile_grids": 5000,
+  "stations": 11401,
+  "streets": 226,
+  "districts": 16,
+  "piles_total": 56708,
+  "piles_normal": 54987,
+  "capacity_total_kw": 7176144.0,
+  "capacity_normal_kw": 6972965.0,
+  "daily_energy_kwh": 2465487.45,
+  "avg_load_rate": 0.014315298543340276,
+  "vehicles_total": 42798841,
+  "charging_vehicles_total": 965207,
+  "vehicle_rows": 5207190,
+  "pile_rows": 458400,
+  "power_rows": 2606433,
+  "daily_trend": [
+   {
+    "dt": "2026-09-01",
+    "weekday": "周二",
+    "is_weekend": 0,
+    "is_fault_day": 0,
+    "energy_kwh": 2566769.074999999,
+    "peak_load_kw": 239976.09999999966,
+    "peak_slot": 73,
+    "avg_load_kw": 106948.71145833329,
+    "load_rate": 0.014903367526952259,
+    "vehicle_count": 43003267,
+    "charging_vehicle_count": 968994,
+    "missing_rate": 0.01496354
+   },
+   {
+    "dt": "2026-09-02",
+    "weekday": "周三",
+    "is_weekend": 0,
+    "is_fault_day": 0,
+    "energy_kwh": 2569595.9749999987,
+    "peak_load_kw": 240740.40000000087,
+    "peak_slot": 73,
+    "avg_load_kw": 107066.49895833328,
+    "load_rate": 0.014919781286207924,
+    "vehicle_count": 42934533,
+    "charging_vehicle_count": 967198,
+    "missing_rate": 0.0148683
+   },
+   {
+    "dt": "2026-09-03",
+    "weekday": "周四",
+    "is_weekend": 0,
+    "is_fault_day": 0,
+    "energy_kwh": 2545088.125000001,
+    "peak_load_kw": 245745.89999999988,
+    "peak_slot": 74,
+    "avg_load_kw": 106045.3385416667,
+    "load_rate": 0.014777481965477101,
+    "vehicle_count": 42783564,
+    "charging_vehicle_count": 962551,
+    "missing_rate": 0.01494501
+   },
+   {
+    "dt": "2026-09-04",
+    "weekday": "周五",
+    "is_weekend": 0,
+    "is_fault_day": 0,
+    "energy_kwh": 2565085.5999999987,
+    "peak_load_kw": 242671.3,
+    "peak_slot": 74,
+    "avg_load_kw": 106878.56666666661,
+    "load_rate": 0.014893592807873784,
+    "vehicle_count": 42874630,
+    "charging_vehicle_count": 968468,
+    "missing_rate": 0.0149565
+   },
+   {
+    "dt": "2026-09-05",
+    "weekday": "周六",
+    "is_weekend": 1,
+    "is_fault_day": 0,
+    "energy_kwh": 2100236.1499999994,
+    "peak_load_kw": 205379.0000000003,
+    "peak_slot": 72,
+    "avg_load_kw": 87509.8395833333,
+    "load_rate": 0.012194548992235009,
+    "vehicle_count": 36591992,
+    "charging_vehicle_count": 803270,
+    "missing_rate": 0.01503802
+   },
+   {
+    "dt": "2026-09-06",
+    "weekday": "周日",
+    "is_weekend": 1,
+    "is_fault_day": 0,
+    "energy_kwh": 2089761.4500000004,
+    "peak_load_kw": 204097.50000000035,
+    "peak_slot": 75,
+    "avg_load_kw": 87073.39375000002,
+    "load_rate": 0.012133730001794837,
+    "vehicle_count": 36403230,
+    "charging_vehicle_count": 794742,
+    "missing_rate": 0.01501875
+   },
+   {
+    "dt": "2026-09-07",
+    "weekday": "周一",
+    "is_weekend": 0,
+    "is_fault_day": 1,
+    "energy_kwh": 2465487.4500000016,
+    "peak_load_kw": 204550.59999999957,
+    "peak_slot": 72,
+    "avg_load_kw": 102728.64375000006,
+    "load_rate": 0.014315298543340276,
+    "vehicle_count": 42798841,
+    "charging_vehicle_count": 965207,
+    "missing_rate": 0.03413932
+   }
+  ],
+  "peak_0907_kw": 204550.5999999996,
+  "peak_slot": 72,
+  "peak_baseline_kw": 242283.4250000001,
+  "peak_drop_pct": 0.15573836716234504,
+  "missing": {
+   "vehicle_rate": 0.06395670283410415,
+   "pile_rate": 0.04500000000000004,
+   "power_rate": 0.03413931874777654,
+   "pile_normal_rate": 0.026262499999999966,
+   "power_normal_rate": 0.01495649531602039,
+   "vehicle_normal_rate": 0.06280571860547846
+  },
+  "outage": {
+   "pile_min": 0.1824,
+   "pile_max": 0.18620000000000003,
+   "power_min": 0.16780505158306658,
+   "power_max": 0.17015297047314126
+  },
+  "recon": {
+   "matched_rows": 3216159,
+   "checked_rows": 18555489,
+   "median_abs_diff_kw": 0.0,
+   "max_abs_diff_kw": 0.0,
+   "mismatch_gt_1kw": 0
+  },
+  "sources": [
+   "cpw_dws.dws_kpi",
+   "cpw_dws.dws_city_daily",
+   "cpw_dws.dws_source_quality",
+   "cpw_dws.dws_recon_hist",
+   "cpw_app.ads_kpi",
+   "cpw_app.ads_daily_trend",
+   "cpw_app.ads_data_quality"
+  ]
+ },
+ "forecast": {
+  "metrics": {
+   "wape": 0.4685510127578742,
+   "mae_kw": 9.975683906308632,
+   "rmse_kw": 30.473069052031807,
+   "baseline_wape": 0.5353237976992481,
+   "baseline_mae_kw": 11.394117208747813,
+   "baseline_rmse_kw": 35.49762646528606,
+   "n_grid_slot": 463209,
+   "n_baseline_pairs": 456297,
+   "wape_improvement_pp": 6.67727849413739
+  },
+  "state_metrics": {
+   "wape": 0.4685510127578745,
+   "mae_kw": 9.975683906308635,
+   "rmse_kw": 30.47306905203181,
+   "baseline_wape": 0.5353237976992476,
+   "baseline_mae_kw": 11.394117208747808,
+   "baseline_rmse_kw": 35.497626465286054,
+   "wape_improvement_pp": 6.677278494137317,
+   "n_grid_slot": 463209,
+   "n_baseline_pairs": 456297
+  },
+  "band": {
+   "rmse_city_kw": 4425.229844270472,
+   "state": {
+    "method": "±1.28 × 城市级残差 RMSE",
+    "rmse_city_kw": 4425.229844270472
+   }
+  },
+  "counts": {
+   "candidates": 480000,
+   "actual_nonnull": 463209,
+   "pred_nonnull": 480000,
+   "baseline_nonnull": 472828,
+   "matched_actual_pred": 463209,
+   "matched_triple": 456297
+  },
+  "slot_curve_max_abs_diff": 0.0,
+  "pred_null": 0,
+  "city_peak_actual_kw": 204550.59999999998,
+  "city_peak_pred_kw": 205311.2609049774,
+  "city_peak_actual_slot": 72,
+  "city_peak_pred_slot": 73
+ },
+ "score": {
+  "gap_score_distribution": {
+   "n": 28110,
+   "mean": 34.40909710636046,
+   "min": 1.3919571230956573,
+   "p05": 28.098218877854425,
+   "p25": 30.041247487526352,
+   "p50": 31.227391453148982,
+   "p75": 37.32797846806831,
+   "p95": 41.5821347016296,
+   "p99": 83.49251631395362,
+   "max": 96.41639068574939,
+   "std": 9.974696556219936
+  },
+  "idle_score_distribution": {
+   "n": 5000,
+   "mean": 58.932375121459785,
+   "min": 0.18665422305179652,
+   "p05": 6.222695507447291,
+   "p25": 51.204559361980316,
+   "p50": 62.72868458803233,
+   "p75": 73.61924335295174,
+   "p95": 82.87295258320451,
+   "p99": 90.75781149978303,
+   "max": 98.27185133521645,
+   "std": 20.436407653742705
+  },
+  "thresholds": {
+   "traffic_p5": 164.42857142857142,
+   "traffic_p99": 11697.598571428573,
+   "charging_p5": 0.0,
+   "charging_p99": 571.4028571428571,
+   "capacity_p99": 3657.8199999999997,
+   "capacity_p95_pile": 3750.250000000001,
+   "load_rate_p5": 0.0,
+   "load_rate_p95": 0.1049625302837238,
+   "traffic_low_p5": 164.42857142857142,
+   "traffic_low_p95": 2956.3142857142852
+  },
+  "potential_top5_all_no_pile": true,
+  "potential_top5_ids": [
+   "135_166",
+   "97_126",
+   "88_132",
+   "74_138",
+   "112_171"
+  ],
+  "global_gap_top5_pile_cnts": [
+   25,
+   25,
+   17,
+   18,
+   12
+  ],
+  "top_potential": [
+   {
+    "grid_id": "135_166",
+    "xzq_name": "浦东新区",
+    "jd_name": "周浦镇",
+    "pile_cnt": 0,
+    "capacity_kw": 0.0,
+    "energy_kwh": 0.0,
+    "load_rate": NaN,
+    "avg_daily_traffic": 2661.428571428572,
+    "gap_score": 39.74276803342013,
+    "gap_rank": 1749
+   },
+   {
+    "grid_id": "97_126",
+    "xzq_name": "宝山区",
+    "jd_name": "大场镇",
+    "pile_cnt": 0,
+    "capacity_kw": 0.0,
+    "energy_kwh": 0.0,
+    "load_rate": NaN,
+    "avg_daily_traffic": 2575.285714285714,
+    "gap_score": 39.40665674992837,
+    "gap_rank": 1811
+   },
+   {
+    "grid_id": "88_132",
+    "xzq_name": "嘉定区",
+    "jd_name": "江桥镇",
+    "pile_cnt": 0,
+    "capacity_kw": 0.0,
+    "energy_kwh": 0.0,
+    "load_rate": NaN,
+    "avg_daily_traffic": 2574.8571428571427,
+    "gap_score": 39.40498455448812,
+    "gap_rank": 1813
+   },
+   {
+    "grid_id": "74_138",
+    "xzq_name": "闵行区",
+    "jd_name": "华漕镇",
+    "pile_cnt": 0,
+    "capacity_kw": 0.0,
+    "energy_kwh": 0.0,
+    "load_rate": NaN,
+    "avg_daily_traffic": 2558.285714285714,
+    "gap_score": 39.340326330798156,
+    "gap_rank": 1829
+   },
+   {
+    "grid_id": "112_171",
+    "xzq_name": "闵行区",
+    "jd_name": "吴泾镇",
+    "pile_cnt": 0,
+    "capacity_kw": 0.0,
+    "energy_kwh": 0.0,
+    "load_rate": NaN,
+    "avg_daily_traffic": 2558.1428571428573,
+    "gap_score": 39.33976893231807,
+    "gap_rank": 1830
+   }
+  ],
+  "top_gap_all": [
+   {
+    "grid_id": "131_120",
+    "xzq_name": "杨浦区",
+    "jd_name": "殷行街道",
+    "pile_cnt": 12,
+    "capacity_kw": 250.0,
+    "energy_kwh": 1843.5,
+    "load_rate": 0.30725,
+    "avg_daily_traffic": 11458.142857142857,
+    "gap_score": 96.41639068574939,
+    "gap_rank": 1
+   },
+   {
+    "grid_id": "116_126",
+    "xzq_name": "虹口区",
+    "jd_name": "凉城新村街道",
+    "pile_cnt": 18,
+    "capacity_kw": 308.0,
+    "energy_kwh": 2195.7500000000005,
+    "load_rate": 0.2970441017316018,
+    "avg_daily_traffic": 11596.0,
+    "gap_score": 96.29107860871648,
+    "gap_rank": 2
+   },
+   {
+    "grid_id": "105_138",
+    "xzq_name": "普陀区",
+    "jd_name": "曹杨新村街道",
+    "pile_cnt": 25,
+    "capacity_kw": 488.0,
+    "energy_kwh": 3076.925000000001,
+    "load_rate": 0.2627155908469946,
+    "avg_daily_traffic": 11750.0,
+    "gap_score": 95.9976160664002,
+    "gap_rank": 3
+   },
+   {
+    "grid_id": "109_153",
+    "xzq_name": "徐汇区",
+    "jd_name": "漕河泾街道",
+    "pile_cnt": 17,
+    "capacity_kw": 490.0,
+    "energy_kwh": 1569.0249999999996,
+    "load_rate": 0.1334204931972789,
+    "avg_daily_traffic": 11919.285714285714,
+    "gap_score": 95.98121285355758,
+    "gap_rank": 4
+   },
+   {
+    "grid_id": "106_146",
+    "xzq_name": "长宁区",
+    "jd_name": "新华路街道",
+    "pile_cnt": 25,
+    "capacity_kw": 530.0,
+    "energy_kwh": 2122.2750000000005,
+    "load_rate": 0.1668455188679245,
+    "avg_daily_traffic": 12225.42857142857,
+    "gap_score": 95.65314859670512,
+    "gap_rank": 5
+   }
+  ],
+  "top_idle": [
+   {
+    "grid_id": "155_102",
+    "xzq_name": "崇明区",
+    "jd_name": "长兴镇",
+    "pile_cnt": 7,
+    "capacity_kw": 3497.0,
+    "energy_kwh": 1.15,
+    "load_rate": 1.3702220951291582e-05,
+    "avg_daily_traffic": 169.0,
+    "idle_score": 98.27185133521645,
+    "idle_rank": 1.0
+   },
+   {
+    "grid_id": "152_99",
+    "xzq_name": "崇明区",
+    "jd_name": "长兴镇",
+    "pile_cnt": 6,
+    "capacity_kw": 3490.0,
+    "energy_kwh": 0.0,
+    "load_rate": 0.0,
+    "avg_daily_traffic": 167.57142857142858,
+    "idle_score": 98.24260143405942,
+    "idle_rank": 2.0
+   },
+   {
+    "grid_id": "155_101",
+    "xzq_name": "崇明区",
+    "jd_name": "长兴镇",
+    "pile_cnt": 8,
+    "capacity_kw": 3457.0,
+    "energy_kwh": 0.0,
+    "load_rate": 0.0,
+    "avg_daily_traffic": 168.0,
+    "idle_score": 98.01954597817158,
+    "idle_rank": 3.0
+   },
+   {
+    "grid_id": "89_247",
+    "xzq_name": "金山区",
+    "jd_name": "山阳镇",
+    "pile_cnt": 10,
+    "capacity_kw": 4154.0,
+    "energy_kwh": 17.875,
+    "load_rate": 0.00017929505697319854,
+    "avg_daily_traffic": 444.2857142857143,
+    "idle_score": 97.90126062545633,
+    "idle_rank": 4.0
+   },
+   {
+    "grid_id": "87_242",
+    "xzq_name": "金山区",
+    "jd_name": "张堰镇",
+    "pile_cnt": 11,
+    "capacity_kw": 4830.0,
+    "energy_kwh": 9.95,
+    "load_rate": 8.583505866114561e-05,
+    "avg_daily_traffic": 469.57142857142856,
+    "idle_score": 97.76909616576559,
+    "idle_rank": 5.0
+   }
+  ],
+  "idle_formula": "100 × (0.55*low_utilization + 0.20*low_traffic + 0.25*spare_capacity_scale); spare_capacity_scale=clip(capacity_kw/capacity_p95_pile,0,1)（v1.1，2026-12-24 lead 修订；capacity_p95_pile 取 5,000 有桩网格 P95）"
+ },
+ "hbase": {
+  "rest": "http://192.168.0.168:8085",
+  "tables": {
+   "street_15min": {
+    "expected": 151872,
+    "count": 151872
+   },
+   "street_daily": {
+    "expected": 1582,
+    "count": 1582
+   },
+   "grid_latest": {
+    "expected": 28110,
+    "count": 28110
+   }
+  },
+  "samples": {
+   "street_15min": {
+    "checked": 8,
+    "ok": 8,
+    "bad": [],
+    "example": {
+     "_rowkey": "S001|20260907|072",
+     "v:chg": "0",
+     "v:load": "0",
+     "v:occupied": "0",
+     "v:pile_cnt": "0",
+     "v:pv": "1335.95",
+     "v:station_load": "84530.25",
+     "v:street": "华亭镇",
+     "v:veh": "6358",
+     "v:xzq_name": "嘉定区"
+    }
+   },
+   "street_daily": {
+    "checked": 5,
+    "ok": 5,
+    "bad": [],
+    "example": {
+     "_rowkey": "S001|20260907",
+     "v:chg_day": "0",
+     "v:energy_kwh": "0",
+     "v:load_avg": "0",
+     "v:load_peak": "0",
+     "v:piles": "0",
+     "v:street": "华亭镇",
+     "v:veh_day": "316662",
+     "v:xzq_name": "嘉定区"
+    }
+   },
+   "grid_latest": {
+    "checked": 5,
+    "ok": 5,
+    "bad": [],
+    "example": {
+     "_rowkey": "0_168",
+     "v:charge_load": "0",
+     "v:chg": "0",
+     "v:jd_name": "金泽镇",
+     "v:lat": "31.107428",
+     "v:lon": "120.859428",
+     "v:pile_cnt": "0",
+     "v:station_load": "9835.42",
+     "v:veh": "478",
+     "v:xzq_name": "青浦区"
+    }
+   }
+  },
+  "prefix_scan": {
+   "url": "http://192.168.0.168:8085/cpw:street_15min/S001%7C20260907%7C*",
+   "http": 200,
+   "rows": 96
+  },
+  "raw_vs_clean": {
+   "street_15min_vehicle_raw_export_sum_0907": 42815050,
+   "mysql_clean_vehicle_sum_0907": 42798841,
+   "diff": 16209,
+   "hbase_grid_latest_veh_sum": 42815050,
+   "mysql_grid_daily_vehicle_sum": 42798841,
+   "note": "HBase 3 tables are raw-export baseline (valid-grid raw vehicle rows incl. exact duplicates); MySQL/Hive aggregates use cleaned DWD. Energy/loads identical."
+  },
+  "version": "2.5.10-hadoop3",
+  "version_http": 200
+ },
+ "conservation": {
+  "2026-09-01": {
+   "dt": "2026-09-01",
+   "city_energy": 2566769.074999999,
+   "city_vehicle": 43003267,
+   "city_charging": 968994,
+   "district_energy_sum": 2566769.075,
+   "district_vehicle_sum": 43003267,
+   "street_energy_sum": 2566769.075,
+   "street_vehicle_sum": 43003267,
+   "street_charging_sum": 968994,
+   "district_pile_sum": 56708,
+   "street_pile_sum": 56708,
+   "district_grid_sum": 28110,
+   "street_grid_sum": 28110,
+   "district_station_sum": 11401,
+   "street_count": 226,
+   "district_energy_diff": 1.3969838619232178e-09,
+   "street_energy_diff": 1.3969838619232178e-09
+  },
+  "2026-09-02": {
+   "dt": "2026-09-02",
+   "city_energy": 2569595.9749999987,
+   "city_vehicle": 42934533,
+   "city_charging": 967198,
+   "district_energy_sum": 2569595.975000002,
+   "district_vehicle_sum": 42934533,
+   "street_energy_sum": 2569595.9749999996,
+   "street_vehicle_sum": 42934533,
+   "street_charging_sum": 967198,
+   "district_pile_sum": 56708,
+   "street_pile_sum": 56708,
+   "district_grid_sum": 28110,
+   "street_grid_sum": 28110,
+   "district_station_sum": 11401,
+   "street_count": 226,
+   "district_energy_diff": 3.259629011154175e-09,
+   "street_energy_diff": 9.313225746154785e-10
+  },
+  "2026-09-03": {
+   "dt": "2026-09-03",
+   "city_energy": 2545088.125000001,
+   "city_vehicle": 42783564,
+   "city_charging": 962551,
+   "district_energy_sum": 2545088.125,
+   "district_vehicle_sum": 42783564,
+   "street_energy_sum": 2545088.125,
+   "street_vehicle_sum": 42783564,
+   "street_charging_sum": 962551,
+   "district_pile_sum": 56708,
+   "street_pile_sum": 56708,
+   "district_grid_sum": 28110,
+   "street_grid_sum": 28110,
+   "district_station_sum": 11401,
+   "street_count": 226,
+   "district_energy_diff": -9.313225746154785e-10,
+   "street_energy_diff": -9.313225746154785e-10
+  },
+  "2026-09-04": {
+   "dt": "2026-09-04",
+   "city_energy": 2565085.5999999987,
+   "city_vehicle": 42874630,
+   "city_charging": 968468,
+   "district_energy_sum": 2565085.599999999,
+   "district_vehicle_sum": 42874630,
+   "street_energy_sum": 2565085.5999999996,
+   "street_vehicle_sum": 42874630,
+   "street_charging_sum": 968468,
+   "district_pile_sum": 56708,
+   "street_pile_sum": 56708,
+   "district_grid_sum": 28110,
+   "street_grid_sum": 28110,
+   "district_station_sum": 11401,
+   "street_count": 226,
+   "district_energy_diff": 4.656612873077393e-10,
+   "street_energy_diff": 9.313225746154785e-10
+  },
+  "2026-09-05": {
+   "dt": "2026-09-05",
+   "city_energy": 2100236.1499999994,
+   "city_vehicle": 36591992,
+   "city_charging": 803270,
+   "district_energy_sum": 2100236.150000001,
+   "district_vehicle_sum": 36591992,
+   "street_energy_sum": 2100236.1500000004,
+   "street_vehicle_sum": 36591992,
+   "street_charging_sum": 803270,
+   "district_pile_sum": 56708,
+   "street_pile_sum": 56708,
+   "district_grid_sum": 28110,
+   "street_grid_sum": 28110,
+   "district_station_sum": 11401,
+   "street_count": 226,
+   "district_energy_diff": 1.3969838619232178e-09,
+   "street_energy_diff": 9.313225746154785e-10
+  },
+  "2026-09-06": {
+   "dt": "2026-09-06",
+   "city_energy": 2089761.4500000004,
+   "city_vehicle": 36403230,
+   "city_charging": 794742,
+   "district_energy_sum": 2089761.4500000023,
+   "district_vehicle_sum": 36403230,
+   "street_energy_sum": 2089761.45,
+   "street_vehicle_sum": 36403230,
+   "street_charging_sum": 794742,
+   "district_pile_sum": 56708,
+   "street_pile_sum": 56708,
+   "district_grid_sum": 28110,
+   "street_grid_sum": 28110,
+   "district_station_sum": 11401,
+   "street_count": 226,
+   "district_energy_diff": 1.862645149230957e-09,
+   "street_energy_diff": -4.656612873077393e-10
+  },
+  "2026-09-07": {
+   "dt": "2026-09-07",
+   "city_energy": 2465487.4500000016,
+   "city_vehicle": 42798841,
+   "city_charging": 965207,
+   "district_energy_sum": 2465487.4499999983,
+   "district_vehicle_sum": 42798841,
+   "street_energy_sum": 2465487.45,
+   "street_vehicle_sum": 42798841,
+   "street_charging_sum": 965207,
+   "district_pile_sum": 56708,
+   "street_pile_sum": 56708,
+   "district_grid_sum": 28110,
+   "street_grid_sum": 28110,
+   "district_station_sum": 11401,
+   "street_count": 226,
+   "district_energy_diff": -3.259629011154175e-09,
+   "street_energy_diff": -1.3969838619232178e-09
+  }
+ },
+ "row_counts": {
+  "mysql": {
+   "dim_grid": 28110,
+   "dim_district": 16,
+   "dim_street": 226,
+   "dim_pile_info": 56708,
+   "dim_station_info": 11401,
+   "dim_pile_type": 12,
+   "dim_operator": 6,
+   "ads_kpi": 7,
+   "ads_daily_trend": 7,
+   "ads_city_15min": 672,
+   "ads_district_daily": 112,
+   "ads_district_15min": 10752,
+   "ads_pile_type_stats": 12,
+   "ads_supply_structure": 18,
+   "ads_grid_snapshot": 28110,
+   "ads_grid_15min": 480000,
+   "ads_street_daily": 1582,
+   "ads_street_15min": 151872,
+   "ads_forecast": 480000,
+   "ads_data_quality": 38
+  },
+  "hbase": {
+   "street_15min": 151872,
+   "street_daily": 1582,
+   "grid_latest": 28110
+  },
+  "hive": {
+   "ods.vehicle_15min": 36151694,
+   "ods.pile_15min": 3265025,
+   "ods.power_15min": 18555489,
+   "dim.dim_grid": 28110,
+   "dim.dim_district": 16,
+   "dim.dim_street": 226,
+   "dim.dim_pile_info": 56708,
+   "dim.dim_station_info": 11401,
+   "dim.dim_pile_type": 12,
+   "dim.dim_operator": 6,
+   "dim.dim_pile_profile": 24416,
+   "dim.dim_date": 7,
+   "dim.dim_slot": 96,
+   "dwd.dwd_vehicle_15min": 36122792,
+   "dwd.dwd_pile_15min": 3265025,
+   "dwd.dwd_power_15min": 18555489,
+   "dws.dws_source_quality": 7,
+   "dws.dws_city_15min": 672,
+   "dws.dws_city_daily": 7,
+   "dws.dws_kpi": 7,
+   "dws.dws_pile_type_stats": 12,
+   "dws.dws_supply_structure": 18,
+   "dws.dws_grid_snapshot": 28110,
+   "dws.dws_grid_15min": 480000,
+   "dws.dws_street_15min": 151872,
+   "dws.dws_street_daily": 1582,
+   "dws.dws_district_15min": 10752,
+   "dws.dws_district_daily": 112,
+   "dws.dws_forecast_input": 480000,
+   "dws.dws_recon_hist": 1,
+   "dws.dws_power_checks": 1,
+   "dws.dws_pile_checks": 1,
+   "dws.dws_outage_slots": 24
+  }
+ },
+ "run_meta": {
+  "pipeline_version": "1.0",
+  "generated_at": "2026-12-24T15:26:00+08:00",
+  "updated_at": "2026-12-24T16:49:45+08:00",
+  "dt": "2026-09-07",
+  "data_time": "2026-09-07 23:45:00",
+  "range_start": "2026-09-01",
+  "range_end": "2026-09-07",
+  "rows": {
+   "vehicle": 36151694,
+   "pile": 3265025,
+   "power": 18555489
+  },
+  "mysql_tables": 20,
+  "hbase_tables": 3,
+  "checks": {
+   "kpi": {
+    "daily_energy_kwh": 2465487.45,
+    "avg_load_rate": 0.014315298543340276,
+    "piles_total": 56708,
+    "piles_normal": 54987,
+    "peak_0907_kw": 204550.5999999996,
+    "peak_drop_pct": 0.15573836716234504,
+    "energy_raw_observed_includes_dirty_rows": true
+   },
+   "forecast": {
+    "wape": 0.4685510127578742,
+    "mae_kw": 9.975683906308632,
+    "rmse_kw": 30.473069052031807,
+    "baseline_wape": 0.5353237976992481,
+    "baseline_mae_kw": 11.394117208747813,
+    "baseline_rmse_kw": 35.49762646528606,
+    "wape_improvement_pp": 6.67727849413739,
+    "n_grid_slot": 463209,
+    "n_baseline_pairs": 456297,
+    "rmse_city_kw": 4425.229844270472
+   },
+   "hbase": {
+    "tables": 3,
+    "counts": {
+     "street_15min": 151872,
+     "street_daily": 1582,
+     "grid_latest": 28110
+    },
+    "rest_version": "2.5.10-hadoop3",
+    "raw_export_baseline": true,
+    "raw_vs_clean_vehicle_diff_0907": 16209
+   },
+   "hive": {
+    "databases": [
+     "cpw_ods",
+     "cpw_dim",
+     "cpw_dwd",
+     "cpw_dws",
+     "cpw_ads"
+    ],
+    "dwd_vehicle": 36122792,
+    "dwd_pile": 3265025,
+    "dwd_power": 18555489,
+    "dws_tables": 17,
+    "exports": 17
+   },
+   "validation": {
+    "total_checks": 274,
+    "failed_checks": 0,
+    "all_passed": true
+   },
+   "score": {
+    "idle_formula": "100*(0.55*low_utilization+0.20*low_traffic+0.25*spare_capacity_scale)",
+    "capacity_p95_pile": 3750.250000000001,
+    "potential_top5_ids": [
+     "135_166",
+     "97_126",
+     "88_132",
+     "74_138",
+     "112_171"
+    ],
+    "global_gap_top5_pile_cnts": [
+     25,
+     25,
+     17,
+     18,
+     12
+    ]
+   }
+  }
+ }
+}

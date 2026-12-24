@@ -1,0 +1,277 @@
+{
+ "dt": "2026-09-07",
+ "computed_at": "2026-12-24T16:41:09+08:00",
+ "count": 38,
+ "keys": {
+  "fault_start_slot": {
+   "value": 69.0,
+   "note": "09-07 平台采集故障窗口起始 slot（17:00，含）"
+  },
+  "fault_end_slot": {
+   "value": 80.0,
+   "note": "09-07 平台采集故障窗口结束 slot（19:45，含）"
+  },
+  "missing_vehicle_rate": {
+   "value": 0.06395670283410415,
+   "note": "09-07 车侧缺测率 = 1 - 有效 grid_id 的去重 (grid_id,slot) 数 / (28,110×96)；observed 来自清洗后 DWD"
+  },
+  "missing_pile_rate": {
+   "value": 0.04500000000000004,
+   "note": "09-07 桩侧缺测率 = 1 - 桩侧观测行数 / (5,000×96)；原始观测量，含故障窗口"
+  },
+  "missing_power_rate": {
+   "value": 0.03413931874777654,
+   "note": "09-07 网侧缺测率 = 1 - 网侧观测行数 / (28,110×96)；原始观测量，含故障窗口"
+  },
+  "missing_vehicle_expected": {
+   "value": 2698560.0,
+   "note": "09-07 车侧期望网格×时段数 = 28,110×96"
+  },
+  "missing_vehicle_observed": {
+   "value": 2525969.0,
+   "note": "09-07 车侧有效 grid_id 且至少一行记录的 distinct (grid_id,slot) 数（清洗去重后不影响 distinct）"
+  },
+  "missing_pile_expected": {
+   "value": 480000.0,
+   "note": "09-07 桩侧期望行数 = 5,000×96"
+  },
+  "missing_pile_observed": {
+   "value": 458400.0,
+   "note": "09-07 桩侧原始观测行数"
+  },
+  "missing_power_expected": {
+   "value": 2698560.0,
+   "note": "09-07 网侧期望行数 = 28,110×96"
+  },
+  "missing_power_observed": {
+   "value": 2606433.0,
+   "note": "09-07 网侧原始观测行数"
+  },
+  "missing_vehicle_normal_rate": {
+   "value": 0.06280571860547846,
+   "note": "09-04（最近正常工作日）车侧缺测率 = 1 - 有效 grid_id 的 distinct (grid_id,slot) 数 / (28,110×96)"
+  },
+  "missing_pile_normal_rate": {
+   "value": 0.026262499999999966,
+   "note": "09-04 桩侧缺测率 = 1 - 桩侧行数 / (5,000×96)"
+  },
+  "missing_power_normal_rate": {
+   "value": 0.01495649531602039,
+   "note": "09-04 网侧缺测率 = 1 - 网侧行数 / (28,110×96)"
+  },
+  "outage_pile_min": {
+   "value": 0.1824,
+   "note": "09-07 slot 69..80 逐 slot 桩侧缺测率 1 - 桩侧行数/5,000 的最小值"
+  },
+  "outage_pile_max": {
+   "value": 0.18620000000000003,
+   "note": "09-07 slot 69..80 逐 slot 桩侧缺测率 1 - 桩侧行数/5,000 的最大值"
+  },
+  "outage_power_min": {
+   "value": 0.16780505158306658,
+   "note": "09-07 slot 69..80 逐 slot 网侧缺测率 1 - 网侧行数/28,110 的最小值"
+  },
+  "outage_power_max": {
+   "value": 0.17015297047314126,
+   "note": "09-07 slot 69..80 逐 slot 网侧缺测率 1 - 网侧行数/28,110 的最大值"
+  },
+  "peak_0907_kw": {
+   "value": 204550.5999999996,
+   "note": "09-07 逐 slot 全市 SUM(charge_load) 的最大值（原始观测，不插补；峰值 slot=72）"
+  },
+  "peak_baseline_kw": {
+   "value": 242283.4250000001,
+   "note": "09-01..09-04 各日峰值（逐 slot 全市 SUM(charge_load) 的最大值）的均值"
+  },
+  "peak_drop_pct": {
+   "value": 0.15573836716234504,
+   "note": "(peak_baseline_kw - peak_0907_kw) / peak_baseline_kw；工作日基线 09-01..09-04；实际值非参考手册的 7.8%"
+  },
+  "peak_baseline_days": {
+   "value": 4.0,
+   "note": "峰值基线工作日数 = 4；日期 2026-09-01, 2026-09-02, 2026-09-03, 2026-09-04"
+  },
+  "recon_matched_rows": {
+   "value": 3216159.0,
+   "note": "全 7 天按 (dt,grid_id,slot) 内连接配对：网侧与桩侧宽表两边均有行的配对数 = Σ直方图计数；非全部网侧行"
+  },
+  "recon_checked_rows": {
+   "value": 18555489.0,
+   "note": "对账检查的网侧总行数（全 7 天 18,555,489）；其中 matched 行参与 |charge_load-Σ_p| 统计，无桩/桩侧缺测行不按 0 计"
+  },
+  "recon_median_abs_diff_kw": {
+   "value": 0.0,
+   "note": "matched 样本上 ABS(charge_load - Σ48桩型_p) 的精确加权中位数（0.001 kW 直方图桶）"
+  },
+  "recon_max_abs_diff_kw": {
+   "value": 0.0,
+   "note": "matched 样本上 ABS(charge_load - Σ48桩型_p) 的最大值"
+  },
+  "recon_mismatch_gt_1kw": {
+   "value": 0.0,
+   "note": "matched 样本上 ABS(charge_load - Σ48桩型_p) > 1 kW 的配对数"
+  },
+  "station_ge_charge_violations": {
+   "value": 0.0,
+   "note": "网侧全行中 station_load < charge_load - 0.01 的行数（全 7 天）"
+  },
+  "station_ge_charge_checked": {
+   "value": 18555489.0,
+   "note": "station_load>=charge_load 检查的网侧总行数（全 7 天）"
+  },
+  "night_pv_violations": {
+   "value": 0.0,
+   "note": "pv_gen > 0.01 且 slot 属于 22:00–06:00（slot 89..96 与 1..24）的网侧行数（全 7 天）"
+  },
+  "rows_vehicle": {
+   "value": 36151694.0,
+   "note": "7 天车侧原始 CSV 行数（含坏 grid_id 与重复行；不含表头）"
+  },
+  "rows_pile": {
+   "value": 3265025.0,
+   "note": "7 天桩侧原始 CSV 行数（55 列宽表；不含表头）"
+  },
+  "rows_power": {
+   "value": 18555489.0,
+   "note": "7 天网侧原始 CSV 行数（不含表头）"
+  },
+  "rows_vehicle_clean": {
+   "value": 36122792.0,
+   "note": "7 天清洗后 DWD 车侧行数（有效 grid_id + 8 列完全重复去重）"
+  },
+  "vehicle_bad_grid_rows": {
+   "value": 14457.0,
+   "note": "7 天车侧 grid_id 不在 dim_grid 的坏行数（清洗剔除）"
+  },
+  "vehicle_dup_rows": {
+   "value": 14445.0,
+   "note": "7 天有效 grid 车侧行中 8 列完全重复的多余行数（去重剔除）"
+  },
+  "pile_neg_power_rows": {
+   "value": 386.0,
+   "note": "7 天桩侧含至少一个负 _p 的行数（原始脏数据保留、不剔除）"
+  },
+  "pile_invariant_violations": {
+   "value": 0.0,
+   "note": "7 天桩侧非缺测行中 Σ_t ≠ Σ_o + Σ_f 的行数（按 12 桩型汇总校验）"
+  }
+ },
+ "outage_by_slot": {
+  "pile": {
+   "69": 0.18620000000000003,
+   "70": 0.1844,
+   "71": 0.18279999999999996,
+   "72": 0.1854,
+   "73": 0.18479999999999996,
+   "74": 0.18400000000000005,
+   "75": 0.1844,
+   "76": 0.18359999999999999,
+   "77": 0.1824,
+   "78": 0.18400000000000005,
+   "79": 0.1846,
+   "80": 0.18320000000000003
+  },
+  "power": {
+   "69": 0.16894343649946642,
+   "70": 0.1680184987548915,
+   "71": 0.17015297047314126,
+   "72": 0.168409818569904,
+   "73": 0.16780505158306658,
+   "74": 0.16826752045535398,
+   "75": 0.16890786197082885,
+   "76": 0.16837424404126644,
+   "77": 0.16947705442902883,
+   "78": 0.16784062611170403,
+   "79": 0.1693347563144788,
+   "80": 0.16787620064034148
+  }
+ },
+ "peak_by_day": {
+  "2026-09-01": 239976.0999999997,
+  "2026-09-02": 240740.40000000087,
+  "2026-09-03": 245745.89999999988,
+  "2026-09-04": 242671.3,
+  "2026-09-05": 205379.0000000003,
+  "2026-09-06": 204097.50000000035,
+  "2026-09-07": 204550.5999999996
+ },
+ "recon_hist": {
+  "buckets": 1,
+  "matched": 3216159,
+  "max": 0.0,
+  "gt_1kw": 0,
+  "median": 0.0
+ },
+ "cleaning_by_day": {
+  "20260905": {
+   "rows_vehicle": 5067732,
+   "rows_pile": 467138,
+   "rows_power": 2657979,
+   "vehicle_valid_raw": 5065705,
+   "vehicle_clean": 5063679,
+   "vehicle_grid_slots": 2506682,
+   "vehicle_bad_grid": 2027,
+   "vehicle_dup_rows": 2026
+  },
+  "20260906": {
+   "rows_vehicle": 5036123,
+   "rows_pile": 467473,
+   "rows_power": 2658031,
+   "vehicle_valid_raw": 5034109,
+   "vehicle_clean": 5032096,
+   "vehicle_grid_slots": 2489647,
+   "vehicle_bad_grid": 2014,
+   "vehicle_dup_rows": 2013
+  },
+  "20260907": {
+   "rows_vehicle": 5207190,
+   "rows_pile": 458400,
+   "rows_power": 2606433,
+   "vehicle_valid_raw": 5205108,
+   "vehicle_clean": 5203029,
+   "vehicle_grid_slots": 2525969,
+   "vehicle_bad_grid": 2082,
+   "vehicle_dup_rows": 2079
+  },
+  "20260901": {
+   "rows_vehicle": 5226153,
+   "rows_pile": 468521,
+   "rows_power": 2658180,
+   "vehicle_valid_raw": 5224063,
+   "vehicle_clean": 5221975,
+   "vehicle_grid_slots": 2533235,
+   "vehicle_bad_grid": 2090,
+   "vehicle_dup_rows": 2088
+  },
+  "20260902": {
+   "rows_vehicle": 5214788,
+   "rows_pile": 468258,
+   "rows_power": 2658437,
+   "vehicle_valid_raw": 5212703,
+   "vehicle_clean": 5210620,
+   "vehicle_grid_slots": 2529689,
+   "vehicle_bad_grid": 2085,
+   "vehicle_dup_rows": 2083
+  },
+  "20260903": {
+   "rows_vehicle": 5198161,
+   "rows_pile": 467841,
+   "rows_power": 2658230,
+   "vehicle_valid_raw": 5196082,
+   "vehicle_clean": 5194004,
+   "vehicle_grid_slots": 2525366,
+   "vehicle_bad_grid": 2079,
+   "vehicle_dup_rows": 2078
+  },
+  "20260904": {
+   "rows_vehicle": 5201547,
+   "rows_pile": 467394,
+   "rows_power": 2658199,
+   "vehicle_valid_raw": 5199467,
+   "vehicle_clean": 5197389,
+   "vehicle_grid_slots": 2529075,
+   "vehicle_bad_grid": 2080,
+   "vehicle_dup_rows": 2078
+  }
+ }
+}

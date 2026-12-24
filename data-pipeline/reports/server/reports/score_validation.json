@@ -1,0 +1,541 @@
+{
+ "dt": "2026-09-07",
+ "thresholds": {
+  "version": "1.0",
+  "dt": "2026-09-07",
+  "percentile_method": "numpy.percentile linear interpolation",
+  "traffic_p5": 164.42857142857142,
+  "traffic_p99": 11697.598571428573,
+  "charging_p5": 0.0,
+  "charging_p99": 571.4028571428571,
+  "capacity_p99": 3657.8199999999997,
+  "capacity_p95_pile": 3750.250000000001,
+  "load_rate_p5": 0.0,
+  "load_rate_p95": 0.1049625302837238,
+  "traffic_low_p5": 164.42857142857142,
+  "traffic_low_p95": 2956.3142857142852,
+  "counts": {
+   "all_grids": 28110,
+   "pile_grids": 5000,
+   "no_pile_grids": 23110,
+   "gap_ranked": 28110,
+   "idle_ranked": 5000
+  },
+  "weights": {
+   "demand_score": {
+    "traffic_norm": 0.6,
+    "charging_norm": 0.4
+   },
+   "supply_score": {
+    "capacity_ratio": 1.0
+   },
+   "gap_score": {
+    "traffic_norm": 0.45,
+    "charging_norm": 0.25,
+    "shortage_norm": 0.3
+   },
+   "idle_score": {
+    "low_utilization": 0.55,
+    "low_traffic": 0.2,
+    "spare_capacity_scale": 0.25
+   }
+  },
+  "notes": [
+   "P5/P95/P99 are linear-interpolated sample percentiles (numpy.percentile).",
+   "idle_score / idle_rank are defined only for pile_cnt>0 (5,000 grids); gap_score for all 28,110."
+  ],
+  "computed_at": "2026-12-24T16:45:31+08:00"
+ },
+ "recompute_max_abs_diff": {
+  "traffic_norm": 0.0,
+  "charging_norm": 0.0,
+  "shortage_norm": 0.0,
+  "demand_score": 0.0,
+  "supply_score": 0.0,
+  "gap_score": 0.0,
+  "idle_score": 0.0
+ },
+ "gap_score_distribution": {
+  "n": 28110,
+  "mean": 34.40909710636046,
+  "min": 1.3919571230956573,
+  "p05": 28.098218877854425,
+  "p25": 30.041247487526352,
+  "p50": 31.227391453148982,
+  "p75": 37.32797846806831,
+  "p95": 41.5821347016296,
+  "p99": 83.49251631395362,
+  "max": 96.41639068574939,
+  "std": 9.974696556219936
+ },
+ "idle_score_distribution": {
+  "n": 5000,
+  "mean": 58.932375121459785,
+  "min": 0.18665422305179652,
+  "p05": 6.222695507447291,
+  "p25": 51.204559361980316,
+  "p50": 62.72868458803233,
+  "p75": 73.61924335295174,
+  "p95": 82.87295258320451,
+  "p99": 90.75781149978303,
+  "max": 98.27185133521645,
+  "std": 20.436407653742705
+ },
+ "demand_score_distribution": {
+  "n": 28110,
+  "mean": 8.940099759022374,
+  "min": 0.0,
+  "p05": 0.0,
+  "p25": 1.4284265049666058,
+  "p50": 1.7160441206908916,
+  "p75": 10.16025949500441,
+  "p95": 23.897634281391483,
+  "p99": 99.78001844335355,
+  "max": 100.0,
+  "std": 17.865225177711515
+ },
+ "supply_score_distribution": {
+  "n": 28110,
+  "mean": 6.7155724382539095,
+  "min": 0.0,
+  "p05": 0.0,
+  "p25": 0.0,
+  "p50": 0.0,
+  "p75": 0.0,
+  "p95": 52.24696677255848,
+  "p99": 99.99552192289396,
+  "max": 100.0,
+  "std": 18.73152949516832
+ },
+ "top_potential": [
+  {
+   "grid_id": "135_166",
+   "xzq_name": "浦东新区",
+   "jd_name": "周浦镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2661.428571428572,
+   "gap_score": 39.74276803342013,
+   "gap_rank": 1749
+  },
+  {
+   "grid_id": "97_126",
+   "xzq_name": "宝山区",
+   "jd_name": "大场镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2575.285714285714,
+   "gap_score": 39.40665674992837,
+   "gap_rank": 1811
+  },
+  {
+   "grid_id": "88_132",
+   "xzq_name": "嘉定区",
+   "jd_name": "江桥镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2574.8571428571427,
+   "gap_score": 39.40498455448812,
+   "gap_rank": 1813
+  },
+  {
+   "grid_id": "74_138",
+   "xzq_name": "闵行区",
+   "jd_name": "华漕镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2558.285714285714,
+   "gap_score": 39.340326330798156,
+   "gap_rank": 1829
+  },
+  {
+   "grid_id": "112_171",
+   "xzq_name": "闵行区",
+   "jd_name": "吴泾镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2558.1428571428573,
+   "gap_score": 39.33976893231807,
+   "gap_rank": 1830
+  },
+  {
+   "grid_id": "111_167",
+   "xzq_name": "闵行区",
+   "jd_name": "梅陇镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2557.8571428571427,
+   "gap_score": 39.3386541353579,
+   "gap_rank": 1832
+  },
+  {
+   "grid_id": "151_126",
+   "xzq_name": "浦东新区",
+   "jd_name": "曹路镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2556.714285714286,
+   "gap_score": 39.33419494751721,
+   "gap_rank": 1833
+  },
+  {
+   "grid_id": "143_167",
+   "xzq_name": "浦东新区",
+   "jd_name": "周浦镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2535.714285714286,
+   "gap_score": 39.2522573709446,
+   "gap_rank": 1846
+  },
+  {
+   "grid_id": "102_168",
+   "xzq_name": "闵行区",
+   "jd_name": "莘庄镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2533.714285714286,
+   "gap_score": 39.244453792223396,
+   "gap_rank": 1849
+  },
+  {
+   "grid_id": "83_122",
+   "xzq_name": "嘉定区",
+   "jd_name": "南翔镇",
+   "pile_cnt": 0,
+   "capacity_kw": 0.0,
+   "energy_kwh": 0.0,
+   "load_rate": NaN,
+   "avg_daily_traffic": 2529.8571428571427,
+   "gap_score": 39.229404033261076,
+   "gap_rank": 1852
+  }
+ ],
+ "top_gap_all": [
+  {
+   "grid_id": "131_120",
+   "xzq_name": "杨浦区",
+   "jd_name": "殷行街道",
+   "pile_cnt": 12,
+   "capacity_kw": 250.0,
+   "energy_kwh": 1843.5,
+   "load_rate": 0.30725,
+   "avg_daily_traffic": 11458.142857142857,
+   "gap_score": 96.41639068574939,
+   "gap_rank": 1
+  },
+  {
+   "grid_id": "116_126",
+   "xzq_name": "虹口区",
+   "jd_name": "凉城新村街道",
+   "pile_cnt": 18,
+   "capacity_kw": 308.0,
+   "energy_kwh": 2195.7500000000005,
+   "load_rate": 0.2970441017316018,
+   "avg_daily_traffic": 11596.0,
+   "gap_score": 96.29107860871648,
+   "gap_rank": 2
+  },
+  {
+   "grid_id": "105_138",
+   "xzq_name": "普陀区",
+   "jd_name": "曹杨新村街道",
+   "pile_cnt": 25,
+   "capacity_kw": 488.0,
+   "energy_kwh": 3076.925000000001,
+   "load_rate": 0.2627155908469946,
+   "avg_daily_traffic": 11750.0,
+   "gap_score": 95.9976160664002,
+   "gap_rank": 3
+  },
+  {
+   "grid_id": "109_153",
+   "xzq_name": "徐汇区",
+   "jd_name": "漕河泾街道",
+   "pile_cnt": 17,
+   "capacity_kw": 490.0,
+   "energy_kwh": 1569.0249999999996,
+   "load_rate": 0.1334204931972789,
+   "avg_daily_traffic": 11919.285714285714,
+   "gap_score": 95.98121285355758,
+   "gap_rank": 4
+  },
+  {
+   "grid_id": "106_146",
+   "xzq_name": "长宁区",
+   "jd_name": "新华路街道",
+   "pile_cnt": 25,
+   "capacity_kw": 530.0,
+   "energy_kwh": 2122.2750000000005,
+   "load_rate": 0.1668455188679245,
+   "avg_daily_traffic": 12225.42857142857,
+   "gap_score": 95.65314859670512,
+   "gap_rank": 5
+  },
+  {
+   "grid_id": "110_133",
+   "xzq_name": "普陀区",
+   "jd_name": "宜川路街道",
+   "pile_cnt": 18,
+   "capacity_kw": 550.0,
+   "energy_kwh": 1831.4249999999995,
+   "load_rate": 0.1387443181818181,
+   "avg_daily_traffic": 12503.142857142857,
+   "gap_score": 95.48911646827891,
+   "gap_rank": 6
+  },
+  {
+   "grid_id": "124_134",
+   "xzq_name": "杨浦区",
+   "jd_name": "平凉路街道",
+   "pile_cnt": 17,
+   "capacity_kw": 603.0,
+   "energy_kwh": 2296.5750000000003,
+   "load_rate": 0.1586909203980099,
+   "avg_daily_traffic": 12653.285714285714,
+   "gap_score": 95.05443132794943,
+   "gap_rank": 7
+  },
+  {
+   "grid_id": "131_130",
+   "xzq_name": "杨浦区",
+   "jd_name": "定海路街道",
+   "pile_cnt": 17,
+   "capacity_kw": 354.0,
+   "energy_kwh": 1863.925,
+   "load_rate": 0.2193885357815442,
+   "avg_daily_traffic": 11363.714285714286,
+   "gap_score": 95.03872619102991,
+   "gap_rank": 8
+  },
+  {
+   "grid_id": "108_134",
+   "xzq_name": "普陀区",
+   "jd_name": "甘泉路街道",
+   "pile_cnt": 12,
+   "capacity_kw": 605.0,
+   "energy_kwh": 2055.6500000000005,
+   "load_rate": 0.1415736914600551,
+   "avg_daily_traffic": 11708.285714285714,
+   "gap_score": 95.03802811510681,
+   "gap_rank": 9
+  },
+  {
+   "grid_id": "105_142",
+   "xzq_name": "普陀区",
+   "jd_name": "长风新村街道",
+   "pile_cnt": 16,
+   "capacity_kw": 617.0,
+   "energy_kwh": 1802.65,
+   "load_rate": 0.1217348730415991,
+   "avg_daily_traffic": 12134.714285714286,
+   "gap_score": 94.93960883805107,
+   "gap_rank": 10
+  }
+ ],
+ "top_idle": [
+  {
+   "grid_id": "155_102",
+   "xzq_name": "崇明区",
+   "jd_name": "长兴镇",
+   "pile_cnt": 7,
+   "capacity_kw": 3497.0,
+   "energy_kwh": 1.15,
+   "load_rate": 1.3702220951291582e-05,
+   "avg_daily_traffic": 169.0,
+   "idle_score": 98.27185133521645,
+   "idle_rank": 1.0
+  },
+  {
+   "grid_id": "152_99",
+   "xzq_name": "崇明区",
+   "jd_name": "长兴镇",
+   "pile_cnt": 6,
+   "capacity_kw": 3490.0,
+   "energy_kwh": 0.0,
+   "load_rate": 0.0,
+   "avg_daily_traffic": 167.57142857142858,
+   "idle_score": 98.24260143405942,
+   "idle_rank": 2.0
+  },
+  {
+   "grid_id": "155_101",
+   "xzq_name": "崇明区",
+   "jd_name": "长兴镇",
+   "pile_cnt": 8,
+   "capacity_kw": 3457.0,
+   "energy_kwh": 0.0,
+   "load_rate": 0.0,
+   "avg_daily_traffic": 168.0,
+   "idle_score": 98.01954597817158,
+   "idle_rank": 3.0
+  },
+  {
+   "grid_id": "89_247",
+   "xzq_name": "金山区",
+   "jd_name": "山阳镇",
+   "pile_cnt": 10,
+   "capacity_kw": 4154.0,
+   "energy_kwh": 17.875,
+   "load_rate": 0.00017929505697319854,
+   "avg_daily_traffic": 444.2857142857143,
+   "idle_score": 97.90126062545633,
+   "idle_rank": 4.0
+  },
+  {
+   "grid_id": "87_242",
+   "xzq_name": "金山区",
+   "jd_name": "张堰镇",
+   "pile_cnt": 11,
+   "capacity_kw": 4830.0,
+   "energy_kwh": 9.95,
+   "load_rate": 8.583505866114561e-05,
+   "avg_daily_traffic": 469.57142857142856,
+   "idle_score": 97.76909616576559,
+   "idle_rank": 5.0
+  },
+  {
+   "grid_id": "117_213",
+   "xzq_name": "奉贤区",
+   "jd_name": "南桥镇",
+   "pile_cnt": 11,
+   "capacity_kw": 4197.0,
+   "energy_kwh": 6.25,
+   "load_rate": 6.204828846001111e-05,
+   "avg_daily_traffic": 481.0,
+   "idle_score": 97.6996904417222,
+   "idle_rank": 6.0
+  },
+  {
+   "grid_id": "95_244",
+   "xzq_name": "金山区",
+   "jd_name": "山阳镇",
+   "pile_cnt": 8,
+   "capacity_kw": 3730.0,
+   "energy_kwh": 9.825,
+   "load_rate": 0.0001097520107238606,
+   "avg_daily_traffic": 459.1428571428572,
+   "idle_score": 97.69627905735474,
+   "idle_rank": 7.0
+  },
+  {
+   "grid_id": "82_148",
+   "xzq_name": "青浦区",
+   "jd_name": "徐泾镇",
+   "pile_cnt": 7,
+   "capacity_kw": 4067.0,
+   "energy_kwh": 12.05,
+   "load_rate": 0.00012345299565609378,
+   "avg_daily_traffic": 495.2857142857143,
+   "idle_score": 97.5651772032965,
+   "idle_rank": 8.0
+  },
+  {
+   "grid_id": "65_187",
+   "xzq_name": "松江区",
+   "jd_name": "永丰街道",
+   "pile_cnt": 10,
+   "capacity_kw": 5657.0,
+   "energy_kwh": 7.7,
+   "load_rate": 5.6714395144658536e-05,
+   "avg_daily_traffic": 508.2857142857143,
+   "idle_score": 97.50702097616988,
+   "idle_rank": 9.0
+  },
+  {
+   "grid_id": "83_159",
+   "xzq_name": "松江区",
+   "jd_name": "九里亭街道",
+   "pile_cnt": 14,
+   "capacity_kw": 5894.0,
+   "energy_kwh": 13.375,
+   "load_rate": 9.455236964144328e-05,
+   "avg_daily_traffic": 514.2857142857143,
+   "idle_score": 97.44421230735027,
+   "idle_rank": 10.0
+  }
+ ],
+ "potential_top5_all_no_pile": true,
+ "potential_top5_ids": [
+  "135_166",
+  "97_126",
+  "88_132",
+  "74_138",
+  "112_171"
+ ],
+ "global_gap_top5_pile_cnts": [
+  25,
+  25,
+  17,
+  18,
+  12
+ ],
+ "idle_formula": "100 × (0.55*low_utilization + 0.20*low_traffic + 0.25*spare_capacity_scale); spare_capacity_scale=clip(capacity_kw/capacity_p95_pile,0,1)（v1.1，2026-12-24 lead 修订；capacity_p95_pile 取 5,000 有桩网格 P95）",
+ "weights": {
+  "demand_score": {
+   "traffic_norm": 0.6,
+   "charging_norm": 0.4
+  },
+  "supply_score": {
+   "capacity_ratio": 1.0
+  },
+  "gap_score": {
+   "traffic_norm": 0.45,
+   "charging_norm": 0.25,
+   "shortage_norm": 0.3
+  },
+  "idle_score": {
+   "low_utilization": 0.55,
+   "low_traffic": 0.2,
+   "spare_capacity_scale": 0.25
+  }
+ },
+ "counts": {
+  "all_grids": 28110,
+  "pile_grids": 5000,
+  "no_pile_grids": 23110
+ },
+ "map_scales": {
+  "dt": "2026-09-07",
+  "daily": {
+   "energy": 1928.46875,
+   "load_rate": 0.3297131904157602,
+   "pile_cnt": 26.0,
+   "vehicle_pile_ratio": 1255.00125,
+   "traffic": 11697.598571428573
+  },
+  "slot": {
+   "charge_load": 228.0,
+   "load_rate": 0.46101526127013115,
+   "traffic": 269.0
+  }
+ },
+ "map_scales_recompute_diff": {
+  "daily.energy": 0.0,
+  "daily.load_rate": 0.0,
+  "daily.pile_cnt": 0.0,
+  "daily.vehicle_pile_ratio": 0.0,
+  "daily.traffic": 0.0,
+  "slot.charge_load": 0.0,
+  "slot.load_rate": 0.0,
+  "slot.traffic": 0.0
+ }
+}

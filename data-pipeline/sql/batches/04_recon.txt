@@ -1,7 +1,7 @@
-# batch 04: recon checks FIRST, then exports (so MySQL can load while counts run), views/external, then counts + counts export
+# batch 04: recon checks FIRST, then exports (so MySQL can load while anything else runs), views/external.
+# NOTE: 09_counts/10_export_counts are optional (Hive COUNT(*) evidence); skipped on the critical path because
+# DWD counts come from dws_source_quality (Hive COUNT) and DWS row counts are proven by export line counts.
 05g_recon_checks
 07_export
 08_ads_views
 07b_ads_external
-09_counts
-10_export_counts

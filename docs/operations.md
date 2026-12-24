@@ -140,6 +140,23 @@ python ops/bd.py execf <data-pipeline/remote/verify_all.sh>
 - 只重建 MySQL 服务表：运行 MySQL 建表/装载脚本；`cpw_app` 20 张表会重建；Hive/HBase 无需变动。
 - 仅重启大屏：`systemctl restart cpw-web`，不触碰数据链路。
 
+### HBase 重载注意事项（实测）
+
+本环境 HBase 2.5.10-hadoop3 自带 Hadoop 3.2.4 客户端；若用默认 YARN 模式运行 `ImportTsv`，MRAppMaster 会因 protobuf 版本冲突失败（`GetFileInfoRequestProto cannot be cast to com.google.protobuf.Message`）。必须使用本地模式：
+
+```bash
+# 1) 生成 TSV（可重复；输出 /data/cpw/stage/hbase 三文件）
+/data/src/cpw/runtime/python/bin/python3.10 /data/cpw/scripts/build_street_hbase.py
+# 2) 上传到 HDFS（/cpw/hbase/input/）
+# 3) 每张表依次执行（已封装在 ops/steps/36-hbase-import-local.sh、37-hbase-import-rest.sh）
+hbase org.apache.hadoop.hbase.mapreduce.ImportTsv \
+  -Dmapreduce.framework.name=local -Dimporttsv.separator=$'\t' \
+  -Dimporttsv.columns='HBASE_ROW_KEY,v:veh,v:chg,v:load,v:station_load,v:pv,v:pile_cnt,v:occupied,v:street,v:xzq_name' \
+  cpw:street_15min /cpw/hbase/input/street_15min.tsv
+```
+
+三表实测行数：`grid_latest=28,110`、`street_daily=1,582`、`street_15min=151,872`；`Bad Lines=0`。REST 健康路径 `/version/cluster`；点查需 `Accept: application/json`；前缀 glob 与 scanner 均可用。
+
 ## 7. 备份与恢复
 
 ```bash

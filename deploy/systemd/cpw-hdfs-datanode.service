@@ -1,0 +1,19 @@
+[Unit]
+Description=CPW HDFS DataNode (Hadoop 3.3.6)
+After=network-online.target cpw-hdfs-namenode.service
+Requires=cpw-hdfs-namenode.service
+
+[Service]
+Type=forking
+User=root
+EnvironmentFile=/etc/cpw/services.env
+PIDFile=/data/run/hadoop/hadoop-root-datanode.pid
+ExecStart=/data/opt/hadoop/bin/hdfs --daemon start datanode
+ExecStop=/data/opt/hadoop/bin/hdfs --daemon stop datanode
+TimeoutStartSec=180
+TimeoutStopSec=180
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

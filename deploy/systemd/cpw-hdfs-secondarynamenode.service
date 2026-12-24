@@ -1,0 +1,19 @@
+[Unit]
+Description=CPW HDFS SecondaryNameNode
+After=cpw-hdfs-namenode.service
+Wants=cpw-hdfs-namenode.service
+
+[Service]
+Type=forking
+User=root
+EnvironmentFile=/etc/cpw/services.env
+PIDFile=/data/run/hadoop/hadoop-root-secondarynamenode.pid
+ExecStart=/data/opt/hadoop/bin/hdfs --daemon start secondarynamenode
+ExecStop=/data/opt/hadoop/bin/hdfs --daemon stop secondarynamenode
+TimeoutStartSec=120
+TimeoutStopSec=120
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

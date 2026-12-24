@@ -1,0 +1,19 @@
+[Unit]
+Description=CPW YARN NodeManager
+After=cpw-yarn-resourcemanager.service
+Wants=cpw-yarn-resourcemanager.service
+
+[Service]
+Type=forking
+User=root
+EnvironmentFile=/etc/cpw/services.env
+PIDFile=/data/run/hadoop/hadoop-root-nodemanager.pid
+ExecStart=/data/opt/hadoop/bin/yarn --daemon start nodemanager
+ExecStop=/data/opt/hadoop/bin/yarn --daemon stop nodemanager
+TimeoutStartSec=180
+TimeoutStopSec=180
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

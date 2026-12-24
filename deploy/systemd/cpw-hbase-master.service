@@ -1,0 +1,19 @@
+[Unit]
+Description=CPW HBase Master
+After=cpw-hdfs-namenode.service cpw-hdfs-datanode.service cpw-hbase-zookeeper.service
+Requires=cpw-hdfs-namenode.service cpw-hdfs-datanode.service cpw-hbase-zookeeper.service
+
+[Service]
+Type=forking
+User=root
+EnvironmentFile=/etc/cpw/services.env
+PIDFile=/data/run/hbase/hbase-root-master.pid
+ExecStart=/data/opt/hbase/bin/hbase-daemon.sh --config /data/opt/hbase/conf start master
+ExecStop=/data/opt/hbase/bin/hbase-daemon.sh --config /data/opt/hbase/conf stop master
+TimeoutStartSec=240
+TimeoutStopSec=180
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target

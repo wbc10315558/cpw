@@ -1,0 +1,18 @@
+[Unit]
+Description=CPW HiveServer2 (Hive 3.1.3)
+After=cpw-hive-metastore.service cpw-yarn-resourcemanager.service cpw-yarn-nodemanager.service
+Wants=cpw-hive-metastore.service cpw-yarn-resourcemanager.service cpw-yarn-nodemanager.service
+
+[Service]
+Type=simple
+User=root
+EnvironmentFile=/etc/cpw/services.env
+ExecStart=/data/opt/hive/bin/hive --service hiveserver2
+ExecStop=/bin/kill -TERM $MAINPID
+TimeoutStartSec=180
+TimeoutStopSec=120
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+[Unit]
+Description=CPW HBase-managed ZooKeeper
+After=network-online.target
+Wants=network-online.target
+Before=cpw-hbase-master.service
+
+[Service]
+Type=forking
+User=root
+EnvironmentFile=/etc/cpw/services.env
+PIDFile=/data/run/hbase/hbase-root-zookeeper.pid
+ExecStart=/data/opt/hbase/bin/hbase-daemon.sh --config /data/opt/hbase/conf start zookeeper
+ExecStop=/data/opt/hbase/bin/hbase-daemon.sh --config /data/opt/hbase/conf stop zookeeper
+TimeoutStartSec=180
+TimeoutStopSec=180
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,37 @@
+# --- secrets (never commit) ---
+ops/secrets/
+**/.env
+**/.env.*
+*.pem
+*.key
+
+# --- local runtime / dependencies ---
+cpw/runtime/
+backend/.venv/
+frontend/node_modules/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+frontend/.vite/
+backend/.pytest_cache/
+
+# --- large / generated data ---
+cpw/01-数据/ods/
+cpw/01-数据/dim/
+cpw/01-数据/hbase/
+ops/upload/
+*.tar.gz
+*.zip
+*.log
+
+# --- audit transcripts (kept in workspace for inspection, not in git) ---
+ops/audit/raw/
+ops/audit/remote/
+ops/audit/audit.jsonl
+ops/audit/sync.log
+
+# --- screenshots / test artifacts ---
+frontend/screenshots/*.png
+!frontend/screenshots/.gitkeep
+frontend/test-results/
+frontend/playwright-report/

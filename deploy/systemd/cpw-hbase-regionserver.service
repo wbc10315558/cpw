@@ -1,0 +1,19 @@
+[Unit]
+Description=CPW HBase RegionServer
+After=cpw-hbase-master.service
+Requires=cpw-hbase-master.service
+
+[Service]
+Type=forking
+User=root
+EnvironmentFile=/etc/cpw/services.env
+PIDFile=/data/run/hbase/hbase-root-regionserver.pid
+ExecStart=/data/opt/hbase/bin/hbase-daemon.sh --config /data/opt/hbase/conf start regionserver
+ExecStop=/data/opt/hbase/bin/hbase-daemon.sh --config /data/opt/hbase/conf stop regionserver
+TimeoutStartSec=240
+TimeoutStopSec=180
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=multi-user.target

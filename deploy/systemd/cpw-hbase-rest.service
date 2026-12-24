@@ -1,0 +1,18 @@
+[Unit]
+Description=CPW HBase REST gateway (8085, read gateway for API)
+After=cpw-hbase-master.service cpw-hbase-regionserver.service
+Wants=cpw-hbase-master.service cpw-hbase-regionserver.service
+
+[Service]
+Type=simple
+User=root
+EnvironmentFile=/etc/cpw/services.env
+ExecStart=/data/opt/hbase/bin/hbase rest start -p 8085 -i 8086
+ExecStop=/bin/kill -TERM $MAINPID
+TimeoutStartSec=120
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

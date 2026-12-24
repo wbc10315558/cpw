@@ -1,0 +1,92 @@
+[
+  {
+    "fieldName": "jd_name",
+    "type": "STRING",
+    "comment": "街道名称"
+  },
+  {
+    "fieldName": "xzq_name",
+    "type": "STRING",
+    "comment": "行政区名称"
+  },
+  {
+    "fieldName": "centroid_x",
+    "type": "DOUBLE",
+    "comment": "网格中心经度"
+  },
+  {
+    "fieldName": "centroid_y",
+    "type": "DOUBLE",
+    "comment": "网格中心纬度"
+  },
+  {
+    "fieldName": "x_row",
+    "type": "INT",
+    "comment": "网格行号(跨度214)"
+  },
+  {
+    "fieldName": "y_row",
+    "type": "INT",
+    "comment": "网格列号(跨度264)"
+  },
+  {
+    "fieldName": "grid_id",
+    "type": "STRING",
+    "comment": "网格编号,格式行_列"
+  },
+  {
+    "fieldName": "ln2",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点2经度"
+  },
+  {
+    "fieldName": "la2",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点2纬度"
+  },
+  {
+    "fieldName": "ln3",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点3经度"
+  },
+  {
+    "fieldName": "la3",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点3纬度"
+  },
+  {
+    "fieldName": "ln4",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点4经度"
+  },
+  {
+    "fieldName": "la4",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点4纬度"
+  },
+  {
+    "fieldName": "ln5",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点5经度"
+  },
+  {
+    "fieldName": "la5",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点5纬度"
+  },
+  {
+    "fieldName": "ln1",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点1经度"
+  },
+  {
+    "fieldName": "la1",
+    "type": "DOUBLE",
+    "comment": "边界多边形顶点1纬度"
+  },
+  {
+    "fieldName": "big_grid_id",
+    "type": "STRING",
+    "comment": "所属大网格编号"
+  }
+]

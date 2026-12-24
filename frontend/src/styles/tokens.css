@@ -1,0 +1,36 @@
+:root {
+  /* background & text (design spec §3.1) */
+  --bg-0: #070b14;
+  --bg-1: #0d1424;
+  --bg-2: #131c30;
+  --bg-3: #1a2540;
+  --line-1: #1a2440;
+  --line-2: #26344f;
+  --text-1: #e8eefb;
+  --text-2: #93a3c0;
+  --text-3: #5d6e8e;
+
+  /* semantic (fixed meaning) */
+  --acc: #4da3ff;
+  --good: #2fd18a;
+  --warn: #ffb454;
+  --bad: #ff6b6b;
+  --info: #3fd0d8;
+
+  /* categorical (unordered categories only, max 8) */
+  --cat-1: #4da3ff;
+  --cat-2: #2fd18a;
+  --cat-3: #ffb454;
+  --cat-4: #ff6b6b;
+  --cat-5: #b18cff;
+  --cat-6: #3fd0d8;
+  --cat-7: #f78fb3;
+  --cat-8: #8fa0bd;
+
+  --font-cn: "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", "Noto Sans SC", "Segoe UI", sans-serif;
+  --font-num: "Bahnschrift", "DIN Alternate", "Roboto Mono", "Consolas", monospace;
+
+  --radius: 10px;
+  --panel-border: rgba(46, 72, 116, 0.46);
+  --panel-bg: linear-gradient(165deg, rgba(17, 29, 53, 0.96) 0%, rgba(11, 19, 36, 0.97) 58%, rgba(9, 16, 31, 0.98) 100%);
+}

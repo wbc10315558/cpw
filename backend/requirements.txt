@@ -1,0 +1,22 @@
+# CPW 大屏后端运行 + 测试依赖（目标运行环境：Python 3.10）
+# 说明：选择 2024-2025 稳定版本，均可安装在 Python 3.10；本地 Python 3.14 亦验证通过。
+# 安装：python -m pip install -r requirements.txt
+
+# --- Web 框架 ---
+fastapi==0.115.6
+starlette==0.41.3
+uvicorn==0.34.0
+pydantic==2.12.5
+
+# --- 数据访问 ---
+PyMySQL==1.1.2
+requests==2.32.5
+
+# --- 测试（TestClient 依赖 httpx） ---
+pytest==8.3.5
+httpx==0.28.1
+
+# --- 可选：仅用于按 numpy.percentile 口径计算 p99（缺省时使用纯 Python 等价实现） ---
+# 代码在 import numpy 失败时自动回退；两个区间分别兼容 Python 3.10 与 3.11+ 的可用 wheel。
+numpy>=2.0,<2.6; python_version < "3.11"
+numpy>=2.3,<3; python_version >= "3.11"

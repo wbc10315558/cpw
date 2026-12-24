@@ -1,0 +1,21 @@
+[Unit]
+Description=CPW dashboard web/API (FastAPI, private 192.168.0.168:8000)
+After=network-online.target mysql.service cpw-hbase-rest.service cpw-hive-server2.service
+Wants=mysql.service cpw-hbase-rest.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/data/cpw/web/backend
+EnvironmentFile=/etc/cpw/cpw.env
+ExecStart=/data/cpw/web/venv/bin/python run.py
+ExecStop=/bin/kill -TERM $MAINPID
+TimeoutStartSec=60
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/data/cpw/web/logs/web.out.log
+StandardError=append:/data/cpw/web/logs/web.err.log
+
+[Install]
+WantedBy=multi-user.target

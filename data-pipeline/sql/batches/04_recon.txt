@@ -1,0 +1,7 @@
+# batch 04: recon checks FIRST, then exports (so MySQL can load while counts run), views/external, then counts + counts export
+05g_recon_checks
+07_export
+08_ads_views
+07b_ads_external
+09_counts
+10_export_counts

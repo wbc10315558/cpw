@@ -1,0 +1,23 @@
+{
+  "name": "cpw-shanghai-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "上海市车桩网充电服务运行监测大屏 · Vue 3 + Vite + ECharts 5",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "serve:mock": "node dev/mock-api.mjs",
+    "preview:mock": "node dev/mock-api.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "echarts": "5.6.0",
+    "vue": "3.5.48"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.2",
+    "playwright-core": "1.66.1",
+    "vite": "7.3.8"
+  }
+}

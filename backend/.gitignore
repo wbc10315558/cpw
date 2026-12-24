@@ -1,0 +1,21 @@
+# 本地虚拟环境 / 缓存 / 测试产物
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# 本地配置（禁止提交真实密码）
+.env
+.env.*
+!.env.example
+
+# 运行时日志
+*.log
+logs/

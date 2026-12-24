@@ -1,0 +1,4 @@
+# batch 02: DWD power/pile map-only copies, then DWD vehicle (valid grid + dedupe) per day
+03b_dwd_power
+03c_dwd_pile
+03d_dwd_vehicle

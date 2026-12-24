@@ -1,0 +1,7 @@
+# batch 03: core aggregations (source quality, city, structure, grid, street/district, forecast input)
+05a_source_quality
+05b_city
+05c_structure
+05d_grid
+05e_street
+05f_forecast_input

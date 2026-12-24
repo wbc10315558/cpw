@@ -180,7 +180,7 @@
   ],
   "summary": {
     "suburban_areas": ["青浦区", "松江区", "奉贤区", "金山区", "崇明区"],
-    "suburban_energy_share": 0.096, "suburban_pile_share": 0.0042,
+    "suburban_energy_share": 0.0042, "suburban_pile_share": 0.0958,
     "total_energy_kwh": 2465487, "total_piles": 56708
   }
 }
@@ -189,7 +189,7 @@
 - 16 项全部返回，按 `metric` 降序；`rank` 1..16；`display` 与 `metric` 对应（energy：万/亿；avg_power：万 kW；load_rate：%；piles：根；ratio：辆/根）。
 - `is_top3` 表示前三；前三高亮但不用彩虹色。
 - `share` 为占全市该指标总量的比例（仅 volume 指标有；ratio/load_rate 可为 null）。
-- `summary.suburban_*` 来自最新 dt，用于左栏页脚（郊区 5 区：青浦、松江、奉贤、金山、崇明）。
+- `summary.suburban_*` 来自最新 dt，用于左栏页脚（郊区 5 区：青浦、松江、奉贤、金山、崇明）。实测：郊区 5 区持有 **9.58% 的桩**，却只贡献 **0.42% 的日充电量**（不要写反；页脚应表达“桩 9.6% · 充电量 0.42%”）。
 
 ## 8. `GET /districts/{name}?dt=2026-09-07`
 
@@ -419,7 +419,7 @@
     {"side": "power", "label": "网侧", "rate": 0.0, "normal_rate": 0.0, "expected": 2698560, "observed": 2606433, "definition": "1 - 实际行数/(28,110×96)，09-07 含故障窗口"}
   ],
   "reconciliation": {
-    "load_vs_pile": {"matched_rows": 18555489, "median_abs_diff_kw": 0.0, "max_abs_diff_kw": 0.2, "mismatch_gt_1kw": 0},
+    "load_vs_pile": {"checked_rows": 18555489, "matched_rows": 3200000, "median_abs_diff_kw": 0.0, "max_abs_diff_kw": 0.2, "mismatch_gt_1kw": 0},
     "station_ge_charge": {"violations": 0, "checked_rows": 18555489},
     "night_pv": {"violations": 0, "definition": "22:00–06:00 pv_gen>0 的行数"}
   },
@@ -431,7 +431,7 @@
 }
 ```
 
-- 数值全部由 `ads_data_quality` 的指标键读取；`highlights` 由后端按实际值拼装，不得写死。
+- 数值全部由 `ads_data_quality` 的指标键读取；`highlights` 由后端按实际值拼装，不得写死。`checked_rows` = 全部网侧观测行数（18,555,489）；`matched_rows` = 与桩侧同键可配对的样本数（实际值以 `ads_data_quality.recon_matched_rows` 为准）；`median_abs_diff_kw`/`max_abs_diff_kw`/`mismatch_gt_1kw` 在配对样本上计算。页面文案应写明“配对 X / 网侧 18,555,489 行”。
 - `missing.rate` 为 09-07 全天口径；`normal_rate` 为 09-04（最近正常工作日）口径。
 - `peak_drop_pct` 定义：`(前 4 个工作日峰值均值 − 09-07 峰值)/前 4 个工作日峰值均值`，工作日为 09-01..09-04。缺失/异常值不为此处重算。
 - 故障窗口缺测率：`1 - 09-07 该 slot 观测行数/候选网格数`（桩侧 5,000；网侧 28,110），逐 slot 取 min/max。

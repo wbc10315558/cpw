@@ -1,0 +1,5 @@
+# batch 01: databases, ODS external tables + partitions, DIM external tables, DWD DDL
+00_databases
+01_ods
+02_dim
+03a_dwd_ddl

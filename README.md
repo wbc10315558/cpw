@@ -1,0 +1,131 @@
+# 上海市车桩网充电服务运行监测大屏
+
+> 《大数据可视化》期末大作业 · 完整交付（数据构造 → Hadoop 3 伪集群 → Hive/HBase/MySQL → FastAPI → Vue 3 + ECharts 5）
+>
+> 交付环境：`bigdata`（4 vCPU / 31 GiB / 40 GB `/data` 数据盘 / 内网 `192.168.0.168`）  
+> 数据时点：2026-09-07 23:45（范围 2026-09-01~09-07）  
+> 代码与文档：本仓库；大屏服务：`http://192.168.0.168:8000/`（仅内网）；API 文档：`http://192.168.0.168:8000/docs`
+
+## 1. 交付内容
+
+| 交付物 | 位置 | 状态 |
+|---|---|---|
+| 可运行大屏（1920×1080 一屏不滚动） | `frontend/` → 部署 `/data/cpw/web/static` | 见 `docs/acceptance.md` |
+| 后端服务（FastAPI，≥10 接口，Pydantic 契约，`/docs`） | `backend/` → `/data/cpw/web/backend`，systemd `cpw-web` | 19 个业务路径 + OpenAPI |
+| 数据 SQL / 加工脚本（可复跑） | `data-pipeline/`（Hive DDL/DWD/DWS/ADS、评分、预测、MySQL 装载、HBase 装载） | 真实链路，见 `docs/data-lineage.md` |
+| 设计说明（8~12 页 PDF） | **按用户要求不生成 PDF**；设计说明以 Markdown 提供：`docs/architecture.md`、`docs/metrics.md`、`docs/business-answers.md`、`docs/api-contract.md` | 文档替代 PDF，无装饰性排版 |
+| 演示录屏（5 分钟） | **按用户要求不录制**；交互说明与可复现验收脚本见 `docs/acceptance.md`、`frontend/tests/` | 未生成视频 |
+| 分工说明 | `docs/team.md`（实际交付角色与文件归属；课程签名栏保留） | 已提供 |
+| 源码仓库 | 本目录 `git` 仓库；`.gitignore` 排除密钥/大数据/依赖/审计原文 | 见 `git log` |
+| 运维与审计 | `docs/operations.md`、`docs/audit.md`、`ops/`、`deploy/`、`ops/audit/` 本地记录 | 审计网关 + 定时镜像已启用 |
+
+> 用户明确“只关注代码和文档，不需要 PDF/图片等仅提高观赏性的操作”，因此 D4 以设计/口径 Markdown 交付，D5 不生成录屏；可运行系统、源码、文档与实测证据齐全。
+
+## 2. 现场访问
+
+- 内网直接访问：`http://192.168.0.168:8000/`、`/docs`、`/openapi.json`、`/api/v1/health`
+- 从外部（不开放公网 Web）：**SSH 隧道**（仅本机回环）
+
+```powershell
+ssh -N -L 18000:192.168.0.168:8000 bigdata
+# 浏览器或 curl: http://127.0.0.1:18000/
+```
+
+- 安全边界：UFW 默认拒绝入站，仅 `22/tcp` 与 `192.168.0.0/24` 可访问；Web 显式监听 `192.168.0.168:8000`；无公网反向代理/CDN/在线瓦片。
+- 详细运维命令见 `docs/operations.md`。
+
+### 实测 KPI（2026-09-07，全量口径）
+
+| 指标 | 值 | 口径 |
+|---|---|---|
+| 陆域网格 | 28,110 格 | 500m 网格，16 区、226 街道 |
+| 有桩网格 | 5,000 格 | 占陆域 17.79% |
+| 充电站 | 11,401 座 | 其中 V2G 3,995 座 |
+| 充电桩 | 56,708 根；正常 54,987 根（96.96%） | 主值全量，副行正常 |
+| 装机容量 | 7,176,144 kW；正常 6,972,965 kW | 主值全量，副行正常 |
+| 日充电量 | **2,465,487 kWh** | `Σ(charge_load)×0.25`，09-07 观测值，不插补 |
+| 日均负载率 | **1.43%**（0.014315） | 日充电量 ÷（全量装机 × 24h） |
+| 街道/镇 | 226 个 | 16 个行政区 |
+
+数据体量：原始 CSV 3.67 GB；车侧 36,151,694 行（坏网格 14,457 行、重复行约 0.04%，清洗后进入 DWD）；桩侧 3,265,025 行（负功率 232 行，保留为质量证据）；网侧 18,555,489 行。
+
+## 3. 架构速览
+
+```text
+cpw 生成 (SEED=20260905) → CSV 3.67GB
+  → HDFS /cpw/ods（Hadoop 3.3.6 伪集群，副本 1）
+  → Hive 3.1.3 (MR): cpw_ods → cpw_dwd → cpw_dws → cpw_ads
+  → MySQL 8.0.46 cpw_app（20 张服务表） + HBase 2.5.10-hadoop3（3 张表，REST 8085）
+  → FastAPI（只读 MySQL/HBase，19 路径，/docs）
+  → Vue 3 + ECharts 5（1920×1080 固定舞台，无外部依赖）
+```
+
+- 原生部署：Java 8 / Hadoop 3.3.6 / Hive 3.1.3 / HBase 2.5.10-hadoop3 / MySQL 8.0.46；无 Docker。
+- 服务由 systemd 管理并开机自启：`cpw-hdfs-*`、`cpw-yarn-*`、`cpw-hbase-*`、`cpw-hive-*`、`cpw-web`；MySQL 用系统单元。
+- 完整取舍、端口、限制见 `docs/architecture.md`；服务列表 `systemctl list-units 'cpw-*'`。
+
+## 4. 仓库导航
+
+| 路径 | 内容 |
+|---|---|
+| `docs/api-contract.md` | API 契约（字段、单位、错误语义、上限、轮询/回落约定） |
+| `docs/data-model.md` | 20 张 MySQL 表、HBase RowKey、Hive 层级、状态文件、评分/预测权威定义 |
+| `docs/architecture.md` | 版本、端口、安全边界、设计取舍、目录 |
+| `docs/metrics.md` | 指标口径、实测阈值、预测公式与评估、任务书数值差异说明（数据流水线维护） |
+| `docs/data-lineage.md` | 逐表来源：CSV → HDFS → Hive → MySQL/HBase → API；复跑命令 |
+| `docs/business-answers.md` | 五个业务问题的结论、证据、口径与局限 |
+| `docs/operations.md` | 启停、健康检查、备份恢复、常见故障、安全基线 |
+| `docs/audit.md` | 操作审计方案与检查方法 |
+| `docs/acceptance.md` | 验收结果：环境/数据/API/前端/安全/审计/重启/性能 |
+| `docs/team.md` | 分工与交接 |
+| `backend/` | FastAPI 源码、测试、requirements、README |
+| `frontend/` | Vue 3 + Vite + ECharts 源码、构建产物、交互自测 |
+| `data-pipeline/` | Hive SQL、Python 评分/预测/质量/装载、校验报告、复跑说明 |
+| `deploy/` | systemd 单元、远程部署脚本 |
+| `ops/` | 审计网关 `bd.py`、一次性安装步骤、验收脚本、本地审计记录（`ops/audit/`，不入库） |
+| `cpw/` | 原始任务包（数据构造、任务书、参考图；runtime/大数据不入库） |
+
+## 5. 本地开发与测试
+
+```powershell
+# 后端（Python 3.10+，需可访问 MySQL；本地可先跑单测）
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+$env:CPW_DB_PASSWORD='...'; .\.venv\Scripts\python -m pytest -q
+# 启动：$env:CPW_DB_PASSWORD='...'; .\.venv\Scripts\python run.py   (默认 192.168.0.168:8000，可用 CPW_HOST 覆盖)
+
+# 前端
+cd frontend
+npm ci
+npm run build        # 产出 dist/
+npm run dev          # 本地开发，/api 代理到 http://127.0.0.1:18000（SSH 隧道）
+```
+
+- 生产构建不含任何 mock 数据；所有数字来自相对路径 `/api/v1`。
+- 前端交互验收脚本与截图见 `frontend/tests/`、`frontend/screenshots/`；API 验收：`python ops/acceptance_api.py`（经 SSH 隧道 `127.0.0.1:18000`）。
+- 远程部署/重建见 `docs/operations.md`、`data-pipeline/README.md`。
+
+## 6. 与任务书示例的差异（必须阅读）
+
+详见 `docs/metrics.md` 的“与任务书参考值差异”与 `docs/acceptance.md`。要点：
+
+1. **峰值降幅/缺测率**：任务书示例写“低 7.8%”“缺测 15.68%~15.91%”；用给定生成脚本与 `SEED=20260905` 实测：09-07 观测峰值较 09-01~04 均值低 **15.57%**；故障窗口桩侧缺测 **18.24%~18.62%**、网侧 **16.78%~17.02%**。页面与接口一律使用可复算的实测值，不硬编码示例值；原因同为采集故障缺测。KPI 日充电量仍为任务书值 2,465,487 kWh。
+2. **郊区口径**：实测郊区 5 区持有 **9.58% 的桩**、贡献 **0.42% 的日充电量**；任务书参考图文字顺序易被误读为“电量 9.6%、桩 0.42%”，页面按实际方向展示。
+3. **`grid_pile_profile` 行数**：任务包 README/数据字典写 21,709 行，生成脚本实际输出 **24,416 行**（`Σ pile_cnt=56,708`，有桩网格仍为 5,000）；服务层 KPI/结构以 `dim_pile_info` 为准，不依赖该行数。
+4. **`ads_forecast` 行数**：任务书资产清单写 479,872；本实现按 5,000 有桩网格 × 96 时段完整候选集装载 **480,000 行**（actual/pred 可为 NULL，评估按匹配样本）。
+5. **HBase 街道车流**：`cpw:street_15min`/`street_daily` 按任务包 HBase 导出 CSV 装载（含 2,079 条 exact duplicate，车流比清洗后高约 0.04%）；MySQL `ads_street_*` 使用清洗后 DWD，电量一致。`/streets/{code}/intraday` 优先 HBase；回落 MySQL 时 `source=mysql-fallback`。详见 `docs/metrics.md`。
+6. **D4/D5**：不生成 PDF/录屏（用户明确指示）；D6 见 `docs/team.md`。
+
+## 7. 审计与可追溯
+
+- 所有远程操作经 `ops/bd.py` 自动落盘：`ops/audit/audit.jsonl`、`ops/audit/raw/`；服务器 `/var/log/bd-ops` 独立副本；Windows 计划任务 `CPW-BD-Audit-Mirror` 每 5 分钟拉取到 `ops/audit/remote/`。详见 `docs/audit.md`。
+- 每个页面数字可按 `ads_*` → Hive `dws_*`/`dwd_*` → `cpw_ods` → `/cpw/ods/dt=...` 倒查；每个口径浮层包含来源表名。
+- 旧版参考截图仅作为任务书输入保存在 `cpw/02-大屏任务书/图/`，不参与运行时。
+
+## 8. 已知限制
+
+- 单节点伪集群、副本 1、无 HA；仅适用于课程/演示与单机容量内使用。
+- Hive 使用 MR（4 核），大批量作业为分钟级；未启用 Tez/LLAP。
+- 数据仅一周且 09-07 故障；预测为星期感知历史加权模型，不能支撑全年规划（见 `docs/business-answers.md` 第 5 节）。
+- 系统未提供登录认证/TLS；访问控制依赖私网绑定 + UFW + SSH 隧道。跨网使用请加 VPN/认证反向代理。

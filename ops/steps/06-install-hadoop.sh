@@ -72,6 +72,8 @@ cat > $LINK/etc/hadoop/yarn-site.xml <<'XML'
   <property><name>yarn.resourcemanager.webapp.address</name><value>192.168.0.168:8088</value></property>
   <property><name>yarn.nodemanager.hostname</name><value>bigdata</value></property>
   <property><name>yarn.nodemanager.bind-host</name><value>192.168.0.168</value></property>
+  <property><name>yarn.nodemanager.aux-services</name><value>mapreduce_shuffle</value></property>
+  <property><name>yarn.nodemanager.aux-services.mapreduce_shuffle.class</name><value>org.apache.hadoop.mapred.ShuffleHandler</value></property>
   <property><name>yarn.nodemanager.address</name><value>192.168.0.168:45454</value></property>
   <property><name>yarn.nodemanager.webapp.address</name><value>192.168.0.168:8042</value></property>
   <property><name>yarn.nodemanager.local-dirs</name><value>/data/hadoop/yarn/local</value></property>

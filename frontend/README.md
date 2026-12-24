@@ -118,6 +118,8 @@ $env:DASH_URL='http://127.0.0.1:18000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
 **live：126 passed / 0 failed**（`http://127.0.0.1:18000/`，16:50–16:52 全新浏览器上下文；`tests/.artifacts/live/report.json`、`tests/.artifacts/live/e2e.log`、`screenshots/live/`）
 
 > 2026-12-24 18:54 起 Web 改绑 Tailscale `http://100.64.0.1:8000/`；18:56 直接经 Tailscale 复跑 live E2E **126 passed / 0 failed**（报告 `url=http://100.64.0.1:8000/`、截图已刷新），不再需要 18000 回环隧道。上面 16:50–16:52 的回环阶段记录保留为历史。
+>
+> **2026-12-24 22:26 起（当前）Web 监听 `0.0.0.0:8000` 且 UFW 放行 8000/tcp（所有接口，公网可访问）**；22:28 经公网 `http://116.63.111.56:8000/` 复跑 live E2E **126 passed / 0 failed**（报告 `url=http://116.63.111.56:8000/`、截图已刷新）。当前无登录/TLS，属临时演示状态。
 
 - 布局：1920×1080 / 1366×768 / 2560×1440 三档：`scrollWidth×scrollHeight == viewport`；舞台实际尺寸 = `1920×1080 × min(w/1920,h/1080)`（1366×768 → 1365.33×768，x=0.33）；无面板/浮层内部裁切；无 <11px 文本；三档均无 console error / warning、无回落；全部请求同源。
 - 时序（headless 软件 Canvas）：mock 核心 0.89–1.02s / 全部 1.21–2.18s / 首次 28k `setOption` 0.56–0.69s；**live 核心 0.89–1.38s / 全部 1.22–2.30s / 首次 28k `setOption` 0.51–0.63s**（均 <5s 首屏要求）；切指标 / 切时段 <1s；**播放预热后 5,000 点帧 `setOption` ≈ 72ms**，应用间隔 802/801/802ms；延迟预取测试 live 应用间隔 1840/1495ms、等待态保持旧 slot 不跳帧。`28,110 点单帧 <100ms` 在 headless 下未达到（约 0.5–0.7s），见 §8。

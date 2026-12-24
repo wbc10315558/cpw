@@ -2,19 +2,21 @@
 
 ## 1. 访问入口
 
-- **Tailscale 内直接访问（当前，无需隧道）**：`http://100.64.0.1:8000/`
-- API 文档：`http://100.64.0.1:8000/docs`、`/openapi.json`
-- 健康检查：`curl -s http://100.64.0.1:8000/api/v1/health`
-- **Web 只监听服务器 Tailscale 地址 `100.64.0.1:8000`**（`tailscale0`），不监听 `192.168.0.168`、`127.0.0.1`、`0.0.0.0` 或 `[::]`。`100.64.0.1` 属于 Tailscale/CGNAT 网段，仅 tailnet 内设备可直接访问（你的笔记本 `100.64.1.4` 已在 tailnet）。内网直连、服务器回环、公网均不可达 8000。
-- Tailscale 未启动/掉线时 `100.64.0.1` 不存在，`cpw-web` 会绑定失败并因 `Restart=on-failure` 每 5s 重试；unit 已配置 `After=tailscaled.service`、`Wants=tailscaled.service`。检查：`systemctl is-active tailscaled`、`tailscale status`。
-- 非 tailnet 设备/临时访问才用 SSH 隧道：
+- **当前（2026-12-24 22:26 起，按用户最新要求）Web 监听 `0.0.0.0:8000`：所有网络接口暴露；UFW 已放行 `8000/tcp`（Anywhere, v4+v6）。** 无需 SSH 隧道：
+  - 公网：`http://116.63.111.56:8000/`
+  - Tailscale：`http://100.64.0.1:8000/`
+  - 内网：`http://192.168.0.168:8000/`
+  - 服务器本机：`http://127.0.0.1:8000/`
+- API 文档：`http://116.63.111.56:8000/docs`、`/openapi.json`；健康检查：`curl -s http://127.0.0.1:8000/api/v1/health`（服务器本机）。
+- **安全警告**：此状态推翻了最初“Web 不得直接暴露公网”的约束。系统无登录/TLS，公网任何知道地址的人都能访问大屏与只读 API。数据为合成数据，但仍建议演示结束后立即收紧：
 
 ```bash
-ssh -N -L 8000:100.64.0.1:8000 bigdata
-# 然后本机浏览器打开 http://127.0.0.1:8000/
+ufw delete allow 8000/tcp                 # 收回公网；Tailscale 仍由 ts-input 放行
+# 或仅允许指定来源：
+ufw allow from <你的IP> to any port 8000 proto tcp
 ```
 
-- UFW 不变（默认 deny；仅 22/tcp 与 `192.168.0.0/24`）：Tailscale 的 `ts-input` 链在 UFW 之前对 `tailscale0` 放行（`iptables -S ts-input` 可见 `-i tailscale0 -j ACCEPT`），tailnet 访问 8000 不需要额外开 UFW；若你的环境改过 Tailscale 防火墙，再补 `ufw allow in on tailscale0 to 100.64.0.1 port 8000 proto tcp`（不要用无来源限制的 8000 放行）。
+- 回滚到 Tailscale 专用：`sed -i 's/^CPW_HOST=.*/CPW_HOST=100.64.0.1/' /etc/cpw/cpw.env`，并恢复 unit 的 `After=tailscaled.service`、`Wants=tailscaled.service`，`systemctl daemon-reload && systemctl restart cpw-web`，再 `ufw delete allow 8000/tcp`。回滚到回环：`CPW_HOST=127.0.0.1` + 删 8000 规则 + 用 SSH 隧道。
 
 - 远程管理：`ssh bigdata`（root 仅密钥；`bigdata` 已解析为 `192.168.0.168`）。
 - **所有远程操作请走审计网关**：在工作区根目录执行 `python ops/bd.py execf <脚本>`；不要直接手工 `ssh bigdata "..."`，否则该次交互不会进入本地审计。详见 `docs/audit.md`。
@@ -58,7 +60,7 @@ systemctl stop cpw-web cpw-hive-server2 cpw-hive-metastore cpw-hbase-rest \
 | `cpw-hbase-rest` | REST 8085（信息 UI 8086） | `journalctl -u cpw-hbase-rest` 或 `/data/logs/hbase/` |
 | `cpw-hive-metastore` | Metastore 9083 | `/data/logs/hive/metastore.out`、`/data/logs/hive/hive.log` |
 | `cpw-hive-server2` | HiveServer2 10000/10002 | `/data/logs/hive/hiveserver2.out`、`/data/logs/hive/hive.log` |
-| `cpw-web` | Uvicorn 100.64.0.1:8000（Tailscale） | `journalctl -u cpw-web`、`/data/cpw/web/logs/` |
+| `cpw-web` | Uvicorn 0.0.0.0:8000（所有接口） | `journalctl -u cpw-web`、`/data/cpw/web/logs/` |
 | `mysql` | MySQL 192.168.0.168:3306 | `/var/log/mysql/error.log` |
 
 > HBase REST 必须带 `-i 8086` 启动（`hbase rest start -p 8085 -i 8086`）；信息端口与 REST 端口不能相同，否则 HBase 2.5.10 原生启动会二次绑定失败。该参数已固化在 `cpw-hbase-rest.service`。
@@ -93,7 +95,7 @@ MYSQL_PWD="$MYSQL_API_PASSWORD" mysql -h192.168.0.168 -ucpw_api -N -e \
   "SELECT COUNT(*) AS tables_ FROM information_schema.tables WHERE table_schema='cpw_app';"
 
 # 大屏
-curl -s http://100.64.0.1:8000/api/v1/health | python3 -m json.tool | head -40
+curl -s http://127.0.0.1:8000/api/v1/health | python3 -m json.tool | head -40
 ```
 
 预期：HDFS `Live datanodes (1)`；HBase REST 返回 `2.5.10-hadoop3`；`cpw_app` 为 20；health 三源均 `up`。
@@ -103,18 +105,18 @@ curl -s http://100.64.0.1:8000/api/v1/health | python3 -m json.tool | head -40
 ```bash
 ufw status verbose
 # 默认 deny incoming; allow 22/tcp; allow from 192.168.0.0/24
-ss -lntp | grep ':8000'        # 必须是 100.64.0.1:8000；不能是 192.168.0.168、127.0.0.1、0.0.0.0 或 [::]
-curl -sS -m 4 http://192.168.0.168:8000/   # 预期 Connection refused（内网直连已关闭）
-curl -sS -m 4 http://127.0.0.1:8000/       # 预期 Connection refused（回环也已关闭）
-ip -4 -o addr show tailscale0               # 应为 100.64.0.1/32
-iptables -S ts-input | grep tailscale0      # tailnet 入站放行
+ss -lntp | grep ':8000'        # 当前应为 0.0.0.0:8000（所有接口）
+ufw status numbered | grep -E '8000/tcp|Status'   # 当前有 8000/tcp ALLOW IN Anywhere（v4+v6）
+curl -sS -m 5 -o /dev/null -w 'loopback %{http_code}\n' http://127.0.0.1:8000/
+curl -sS -m 5 -o /dev/null -w 'tailscale %{http_code}\n' http://100.64.0.1:8000/
+curl -sS -m 5 -o /dev/null -w 'public %{http_code}\n' http://116.63.111.56:8000/
 ```
 
 - 外部仅 SSH 22 开放；其余端口仅 `192.168.0.0/24` 可访问。
-- Web 显式绑定 Tailscale 地址 `100.64.0.1:8000`，仅 tailnet 可达；内网/回环/公网均不能直连；无公网反向代理、无端口映射、无外部 CDN/瓦片。
+- **Web 当前显式绑定 `0.0.0.0:8000` 且 UFW 放行 `8000/tcp` 给 Anywhere（v4+v6）：公网、Tailscale、内网、回环全部可达（按用户 2026-12-24 22:25 的要求）。** 无登录、无 TLS；无反向代理/外部 CDN/在线瓦片。演示后应收回 UFW 8000 或加认证与 TLS。
 - 数据库账户：`hive`（仅 `hive_metastore.*`）、`cpw_pipe`（仅 `cpw_app.*` 读写）、`cpw_api`（仅 `cpw_app.*` 只读）。所有账户使用独立随机口令；口令位于服务器 `/etc/cpw/secrets.env`（0600）与本地 `ops/secrets/secrets.env`（gitignore），不入库。
-- 应用只读查询；HBase REST 为内部网关，UFW 拦截外部访问。未启用 TLS/登录认证，符合内部大屏演示定位；Web 的访问边界是 Tailscale tailnet/ACL，非 tailnet 访问只经 SSH 隧道。注意 Tailscale `ts-input` 对 `tailscale0` 整体放行（不仅 8000），其他监听 `*` 的服务在 tailnet 内也可能可达，必要时应通过 Tailscale ACL 或改绑回环收紧。
-- Hive/HBase/MySQL 的后端依赖端口仍在 `192.168.0.168`（UFW 限制仅内网）；Web/API 已改为 `100.64.0.1:8000`（Tailscale），不改变后端数据访问地址。
+- 应用只读查询；HBase REST（8085）等后端端口仍被 UFW 拦截外部（公网 8085 超时）。**唯一对公网开放的端口是 8000/tcp（Web，无认证/TLS）**；其余仅 22/tcp 与内网 `192.168.0.0/24`。如需公网演示，建议限制来源 IP、加反向代理 Basic Auth 与 TLS；演示结束立即 `ufw delete allow 8000/tcp`。
+- Hive/HBase/MySQL 的后端依赖端口仍在 `192.168.0.168`（UFW 限制仅内网）；Web/API 已改为 `0.0.0.0:8000`（所有接口）并放行 UFW 8000，不改变后端数据访问地址。
 
 ## 5. 日志与审计
 
@@ -194,8 +196,8 @@ tar -czf /data/cpw/backup/state_$(date +%Y%m%d_%H%M%S).tar.gz -C /data/cpw state
 | HBase REST 启动失败 `Address already in use` | 是否手工 `hbase rest start` 未带 `-i` 或重复启动 | 只用 `cpw-hbase-rest.service`；确认 8086 未被占用 |
 | Hive 查询卡住 | `yarn application -list`、RM UI `http://192.168.0.168:8088` | 等队列释放；必要时 `yarn application -kill <app>`；单作业串行 |
 | DataNode 磁盘满 | `df -h /data`、`hdfs dfsadmin -report` | 清理旧日志/临时目录；保持 `/data` 使用率 <85% |
-| Web 无法从 tailnet 外访问 | 正常设计（绑定 `100.64.0.1`） | 确认 `tailscale status` 在线；非 tailnet 用隧道到 `100.64.0.1:8000`；勿放开 UFW 或改绑 `0.0.0.0` |
-| tailnet 内打不开 8000 | `cpw-web` 可能未绑定/未启动 | `systemctl status cpw-web`；`ss -lntp \| grep ':8000'`；`iptables -S ts-input`；`journalctl -u cpw-web -n 50` |
+| 公网/内网/tailnet 打不开 8000 | 检查监听与防火墙 | `systemctl status cpw-web`；`ss -lntp \| grep ':8000'`（应 0.0.0.0:8000）；`ufw status numbered`（应有 8000/tcp ALLOW Anywhere）；云安全组是否放行 8000；`journalctl -u cpw-web -n 50` |
+| 想停止公网暴露但保留大屏 | 收紧 UFW/绑定 | `ufw delete allow 8000/tcp`（保留 Tailscale）；或改 `CPW_HOST` 回 `100.64.0.1`/`127.0.0.1` 并重启 |
 | 页面部分面板报错 | 顶栏回落计数、`/api/v1/health`、`journalctl -u cpw-web` | 单接口失败会渲染错误/回落状态；按接口定位 |
 | 开机后服务未起 | `systemctl --failed` | `systemctl start cpw-...`；检查 `/etc/cpw/services.env` 与 PID 文件 |
 

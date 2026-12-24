@@ -4,7 +4,7 @@
 >
 > 交付环境：`bigdata`（4 vCPU / 31 GiB / 40 GB `/data` 数据盘 / 内网 `192.168.0.168`）  
 > 数据时点：2026-09-07 23:45（范围 2026-09-01~09-07）  
-> 代码与文档：本仓库；大屏服务：`http://100.64.0.1:8000/`（服务器 Tailscale 地址，仅 tailnet 内直连；不暴露内网/公网）；API 文档：`http://100.64.0.1:8000/docs`
+> 代码与文档：本仓库；大屏服务：`0.0.0.0:8000` **所有网络接口**（最新要求，2026-12-24 22:26 起 UFW 也放行 8000/tcp）：公网 `http://116.63.111.56:8000/`、Tailscale `http://100.64.0.1:8000/`、内网 `http://192.168.0.168:8000/`、本机 `http://127.0.0.1:8000/` 均可达；API 文档同上 `/docs`。**无登录/TLS，属于公网可访问状态**。
 
 ## 1. 交付内容
 
@@ -23,17 +23,26 @@
 
 ## 2. 现场访问
 
-- **Tailscale 内直接访问（推荐，无需 SSH 隧道）**：`http://100.64.0.1:8000/`、`/docs`、`/openapi.json`、`/api/v1/health`
-- Web 只监听服务器 `tailscale0` 的 `100.64.0.1:8000`，**不监听 `192.168.0.168`、`127.0.0.1`、`0.0.0.0` 或 `[::]`**。你的笔记本 `laptop-260728`（`100.64.1.4`）在同一 tailnet，浏览器可直接打开。
-- 非 tailnet 设备/临时隧道（可选）：
+**当前（2026-12-24 22:26 起）Web 监听 `0.0.0.0:8000`，所有网络接口均暴露；UFW 已放行 `8000/tcp`（IPv4/IPv6, Anywhere）。** 任一地址均可直接打开，无需 SSH 隧道：
+
+| 网络 | 地址 |
+|---|---|
+| 公网 | `http://116.63.111.56:8000/`（实测 HTTP 200） |
+| Tailscale | `http://100.64.0.1:8000/`（`tailscale0`，实测 200） |
+| 内网 | `http://192.168.0.168:8000/`（服务器本机实测 200；同一内网/路由可达时可用） |
+| 服务器本机/回环 | `http://127.0.0.1:8000/`（实测 200） |
+
+- 监听实测：`ss -lntp` → `LISTEN 0.0.0.0:8000`（Uvicorn pid 267348）；UFW 规则 `[3] 8000/tcp ALLOW IN Anywhere`、`[5] 8000/tcp (v6) ALLOW IN Anywhere (v6)`。
+- **安全警告**：这推翻了最初“最终 Web 不得直接暴露公网”的约束，是 2026-12-24 22:25–22:26 按用户最新要求（“开在 0.0.0.0，所有网络接口都暴露”）执行的。系统**没有登录、没有 TLS**，任何能访问 `http://116.63.111.56:8000/` 的人都能查看大屏和 API；数据为合成脱敏数据，但仍建议演示结束后收紧：
 
 ```bash
-ssh -N -L 8000:100.64.0.1:8000 bigdata
-# 然后本机浏览器打开 http://127.0.0.1:8000/（仅非 tailnet 场景需要）
+# 收回公网（保留 Tailscale/内网/LAN 既有规则，8000 仅对 tailnet 由 ts-input 放行）
+ufw delete allow 8000/tcp
+# 或只允许特定来源
+ufw allow from <你的IP> to any port 8000 proto tcp
 ```
 
-- 安全边界：Web 绑定 Tailscale 地址 `100.64.0.1`；Tailscale 的 `ts-input` 对 `tailscale0` 放行，UFW 未新增 8000 规则；tailnet 外无法到达（公网 `116.63.111.56:8000` 超时；内网 `192.168.0.168:8000` 与服务器回环 `127.0.0.1:8000` 均 Connection refused）；无公网反向代理/CDN/在线瓦片。`100.64.0.1` 属于 Tailscale/CGNAT 网段，不是公网 IP；访问控制边界是 Tailscale tailnet/ACL。
-- `cpw-web.service` 已设置 `After=tailscaled.service`、`Wants=tailscaled.service`；Tailscale 未启动时 `100.64.0.1` 不存在，服务会绑定失败并由 `Restart=on-failure` 重试。
+- 回滚到仅 Tailscale/回环：把 `/etc/cpw/cpw.env` 的 `CPW_HOST` 改回 `100.64.0.1` 或 `127.0.0.1`，`systemctl restart cpw-web`；仅 Tailscale 时 unit 还需恢复 `After/Wants=tailscaled.service`。步骤见 `docs/operations.md` 与 `docs/acceptance.md` §7.3。
 - 详细运维命令见 `docs/operations.md`。
 
 ### 实测 KPI（2026-09-07，全量口径）
@@ -101,11 +110,11 @@ $env:CPW_DB_PASSWORD='...'; .\.venv\Scripts\python -m pytest -q
 cd frontend
 npm ci
 npm run build        # 产出 dist/
-npm run dev          # 本地开发，/api 默认代理到 http://127.0.0.1:18000；当前可直接用 VITE_API_TARGET=http://100.64.0.1:8000
+npm run dev          # 本地开发，/api 默认代理到 http://127.0.0.1:18000；当前可直接用 VITE_API_TARGET=http://100.64.0.1:8000 或 http://116.63.111.56:8000
 ```
 
 - 生产构建不含任何 mock 数据；所有数字来自相对路径 `/api/v1`。
-- 前端交互验收脚本与截图见 `frontend/tests/`、`frontend/screenshots/`；API 验收：`python ops/acceptance_api.py`（默认直连 `http://100.64.0.1:8000`，需在 tailnet 内）。
+- 前端交互验收脚本与截图见 `frontend/tests/`、`frontend/screenshots/`；API 验收：`python ops/acceptance_api.py`（默认 `http://100.64.0.1:8000`；公网验证用 `--base http://116.63.111.56:8000`）。
 - 远程部署/重建见 `docs/operations.md`、`data-pipeline/README.md`。
 
 ## 6. 与任务书示例的差异（必须阅读）
@@ -132,4 +141,4 @@ npm run dev          # 本地开发，/api 默认代理到 http://127.0.0.1:1800
 - 单节点伪集群、副本 1、无 HA；仅适用于课程/演示与单机容量内使用。
 - Hive 使用 MR（4 核），大批量作业为分钟级；未启用 Tez/LLAP。
 - 数据仅一周且 09-07 故障；预测为星期感知历史加权模型，不能支撑全年规划（见 `docs/business-answers.md` 第 5 节）。
-- 系统未提供登录认证/TLS；访问控制依赖 Tailscale tailnet/ACL（Web 只绑 `100.64.0.1`）+ 后端 UFW；非 tailnet 访问只能经 SSH 隧道。跨网使用请加 VPN/认证反向代理。
+- 系统未提供登录认证/TLS；**当前 Web 位于 `0.0.0.0:8000` 且 UFW 对 Anywhere 放行 8000，公网可直接访问（最新要求）**；访问边界不再依赖 Tailscale/隧道。只适合演示，请勿放入敏感数据；演示后按 §2 收回 UFW 8000 或加认证反向代理/TLS。

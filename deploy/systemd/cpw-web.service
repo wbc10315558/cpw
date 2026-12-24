@@ -1,7 +1,7 @@
 [Unit]
-Description=CPW dashboard web/API (FastAPI, Tailscale 100.64.0.1:8000)
-After=tailscaled.service network-online.target mysql.service cpw-hbase-rest.service cpw-hive-server2.service
-Wants=tailscaled.service mysql.service cpw-hbase-rest.service
+Description=CPW dashboard web/API (FastAPI, all interfaces 0.0.0.0:8000)
+After=network-online.target mysql.service cpw-hbase-rest.service cpw-hive-server2.service
+Wants=mysql.service cpw-hbase-rest.service
 
 [Service]
 Type=simple

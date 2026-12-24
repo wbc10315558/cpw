@@ -1,6 +1,6 @@
 # 验收记录（可复现）
 
-> 验收环境：`bigdata` 192.168.0.168，Tailscale 地址 `100.64.0.1`（`tailscale0`）；本地工作区 `F:\bd`；本机 `laptop-260728` 在 tailnet（`100.64.1.4`），浏览器直接访问 `http://100.64.0.1:8000/`。Web 绑定沿革：`192.168.0.168:8000` → `127.0.0.1:8000`（18:10）→ **`100.64.0.1:8000`（18:54 起，当前）**；三阶段结果均保留并复验。  
+> 验收环境：`bigdata` 192.168.0.168，Tailscale 地址 `100.64.0.1`（`tailscale0`），公网 IP `116.63.111.56`；本地工作区 `F:\bd`；本机 `laptop-260728` 在 tailnet（`100.64.1.4`）。Web 绑定沿革：`192.168.0.168:8000` → `127.0.0.1:8000`（18:10）→ `100.64.0.1:8000`（18:54）→ **`0.0.0.0:8000` 全接口 + UFW 放行 8000/tcp（22:25–22:26 起，当前，用户最新要求）**；各阶段结果保留。  
 > 验收时间：2026-12-24（+08:00）。证据文件：`docs/evidence/`、`ops/audit/`、`data-pipeline/reports/`、`frontend/screenshots/`。  
 > 本文件只记录**实际执行并取得的结果**；未执行的项目明确标注为“未执行/局限”，不冒充通过。
 
@@ -13,7 +13,7 @@
 | Hive / MySQL / HBase | Hive ODS/DWD/DWS/ADS 真实执行；MySQL `cpw_app` **20 张表**；HBase `cpw` **3 张表**；服务层数字通过守恒/对账校验 | §4 |
 | 后端/API | 168 项单元测试通过；19 个业务路径 + OpenAPI/docs；真实 MySQL/HBase/状态文件联调 | §5、`docs/evidence/api-acceptance.json` |
 | 前端/大屏 | 三分辨率无滚动/等比缩放；28,110 点、区划聚合、96 帧播放、三级联动、口径浮层、容错；真实数据 E2E | §6、`docs/evidence/frontend-acceptance.json`、截图 |
-| 安全 | Web 仅监听 Tailscale `100.64.0.1:8000`（tailnet 内直连，无隧道）；内网/服务器回环/公网均不可直连；后端依赖仅内网/UFW 默认拒绝；公网 8000/8085 探测超时；无密钥入库 | §7 |
+| 安全 | **当前 Web 监听 `0.0.0.0:8000` 且 UFW 放行 `8000/tcp` Anywhere：公网/Tailscale/内网/回环均可达，无登录/TLS（最新要求，演示后应收紧）**；后端依赖 8085 等仍仅内网/公网不可达；无密钥入库 | §7 |
 | 审计 | 远程操作自动留痕（本地 + 服务器副本；交付期 5 分钟计划任务镜像已清理）；日志密钥扫描 0 命中 | §8、`ops/audit/` |
 | 已知差异 | 任务书示例 7.8%/15.68–15.91、郊区口径、部分资产行数；按实测与生成数据如实记录 | §9 |
 | 未执行 | 未生成 PDF/录屏（用户明确指示）；未执行整机 reboot（已完成 systemd 全停→启动冷启动验证） | §9 |
@@ -187,17 +187,17 @@
 
 | 检查 | 实测 | 结论 |
 |---|---|---|
-| Web 监听 | `ss -lntp`：`100.64.0.1:8000`（Uvicorn，pid 224962，`tailscale0`）；非 `192.168.0.168`、非 `127.0.0.1`、非 `0.0.0.0`、非 `[::]` | 仅 Tailscale tailnet 可达 |
-| 防火墙 | `ufw status verbose`：默认 `deny (incoming)`；仅放行 `22/tcp` 与 `192.168.0.0/24`；active + enabled | 符合 |
-| 公网探测 | 从本地与服务器访问 `http://116.63.111.56:8000/`、`:8085/version/cluster`，均 4–6s 超时（HTTP 000） | 未暴露公网 |
-| Tailscale 直连 | 本机（`100.64.1.4`，无 SSH 隧道、无本地 8000 监听）`curl http://100.64.0.1:8000/` → 200/900B；`/api/v1/health` → `ok`，三源 up；`/docs` 200；`/openapi.json` 19 paths | 符合；浏览器可直接访问 |
-| 路径隔离 | 服务器上 `curl http://192.168.0.168:8000/` → Connection refused；`curl http://127.0.0.1:8000/` → Connection refused；公网 `116.63.111.56:8000` → 超时（HTTP 000） | 仅 `100.64.0.1` 可达；`100.64.0.1` 为 Tailscale/CGNAT 地址，非公网 |
-| Tailscale 链路 | `ip -4 addr show tailscale0` → `100.64.0.1/32`；`tailscale status` 显示 `bigdata-1`（100.64.0.1）与本机 `laptop-260728`（100.64.1.4）在线；`iptables -S ts-input` → `-i tailscale0 -j ACCEPT`（排在 UFW 之前） | 符合；UFW 未新增 8000 规则 |
+| Web 监听 | `ss -lntp`：`0.0.0.0:8000`（Uvicorn，pid 267348）— 所有网络接口 | 公网/Tailscale/内网/回环全部可达（最新要求） |
+| 防火墙 | `ufw status numbered`：默认 `deny (incoming)`；放行 `22/tcp`、`192.168.0.0/24`、**`8000/tcp` Anywhere（v4 与 v6）**；active + enabled | **8000 已对公网放行**（最新要求，演示后应收紧） |
+| 公网可达 | 本机直接 `Invoke-WebRequest http://116.63.111.56:8000/` → 200/900B；服务器上同 URL → 200；API 120/0、E2E 126/0 均经公网 URL 复跑 | **Web 公网可访问，无登录/TLS** |
+| 后端端口 | 公网 `http://116.63.111.56:8085/version/cluster` → HTTP 000 超时；`3306/9000/10000` 等未放行 | 仅 8000 对公网开放；其余后端仍受 UFW 限制 |
+| Tailscale/内网/回环 | 本机经 `http://100.64.0.1:8000/` → 200；服务器上 `http://192.168.0.168:8000/`、`http://127.0.0.1:8000/` → 200 | 所有接口均可达 |
+| Tailscale 链路 | `ip -4 addr show tailscale0` → `100.64.0.1/32`；`tailscale status` 显示 `bigdata-1` 与本机 `laptop-260728` 在线；`iptables -S ts-input` → `-i tailscale0 -j ACCEPT` | 仍可用；但不再是 Web 的唯一入口 |
 | 账户权限 | `cpw_api` 仅 SELECT on `cpw_app.*`；`cpw_pipe` 仅 `cpw_app.*`；`hive` 仅 `hive_metastore.*`；口令随机 32 字符 | 最小权限 |
 | 密钥入库 | `git ls-files` 无 `.env`/secrets/`.venv`/`node_modules`/大数据；本地 secrets 在 `.gitignore`；审计日志密钥扫描 0 命中 | 符合 |
-| Web 认证/TLS | 未实现登录与 TLS；Web 仅监听 Tailscale 地址，访问边界是 tailnet/ACL；无公网入口 | 已知边界；tailnet 内设备直连，非 tailnet 需 SSH 隧道 |
+| Web 认证/TLS | **未实现登录与 TLS；Web 公网可访问（0.0.0.0 + UFW 8000 Anywhere）**；数据为合成数据 | **高风险/临时演示状态**；演示后 `ufw delete allow 8000/tcp` 或加认证/TLS |
 
-> 说明：Hive Metastore/HiveServer2/HBase REST 等原生组件监听通配地址；UFW 仅允许内网网段访问，外部不可达。MySQL/HDFS/HBase/Hive 等后端依赖仍使用 `192.168.0.168`；Web/API 现在**仅监听服务器 Tailscale 地址 `100.64.0.1:8000`**。`100.64.0.1` 属于 Tailscale/CGNAT 共享地址段（RFC 6598），不是公网地址；只有你的 tailnet 内设备可直连，内网、服务器回环与公网均不能直连。
+> 说明：Hive Metastore/HiveServer2/HBase REST 等原生组件监听通配地址；UFW 除 22/tcp 与内网 `192.168.0.0/24` 外，**最新放行 8000/tcp 给 Anywhere**。MySQL/HDFS/HBase/Hive 等后端依赖仍使用 `192.168.0.168`，8085 等端口公网仍不可达。**Web/API 当前监听 `0.0.0.0:8000`（所有接口），公网可访问；这推翻了最初“Web 不得直接暴露公网”的约束，是 2026-12-24 22:25–22:26 按用户最新明确要求执行。** 系统无登录/TLS，演示结束应立即收紧。
 
 ### 7.1 Web 回环绑定变更（2026-12-24 18:10，历史阶段）
 
@@ -210,7 +210,7 @@
 - 说明：18:10 切换后，18:14:56 将后端包（`run.py` 默认 host 亦改为 `127.0.0.1`）与更新后的 `cpw-web.service` 重新部署；部署脚本写入的 `CPW_HOST` 仍为 `127.0.0.1`，未改变任何数据或前端静态文件，复核全部通过。
   - 未新增防火墙规则、未改动 UFW、未新增任何计划任务。当时为便于本机直接打开 `http://127.0.0.1:8000/` 曾保留临时 SSH 本地转发进程；**该隧道与回环绑定均已被 18:54 的 Tailscale 切换取代，当前无任何本地隧道/本地 8000 监听**。
 
-### 7.2 Web 绑定 Tailscale `100.64.0.1`（2026-12-24 18:54，当前）
+### 7.2 Web 绑定 Tailscale `100.64.0.1`（2026-12-24 18:54，历史阶段）
 
 - 变更内容：`/etc/cpw/cpw.env` 的 `CPW_HOST=127.0.0.1` → `CPW_HOST=100.64.0.1`；`cpw-web.service` 更新为 `Description=... Tailscale 100.64.0.1:8000`，并增加 `After=tailscaled.service`、`Wants=tailscaled.service`；`systemctl daemon-reload && systemctl start cpw-web`（此前为用户手动停止的 `inactive` 状态）。`ops/steps/55-web-tailscale.sh`、`ops/steps/54-check-deploy.sh` 记录步骤；`ops/steps/53-web-loopback.sh` 已标注为历史步骤、勿重跑。
 - 实测（18:54–18:58，`docs/evidence/infra.txt` 最终版）：
@@ -222,15 +222,29 @@
   - 安全边界：`100.64.0.1` 是 Tailscale/CGNAT 地址（RFC 6598），不是公网 IP；只有 tailnet 内设备可访问，访问控制由 Tailscale ACL/设备授权承担。UFW 未放开 8000；无公网入口。
   - 注意：`ts-input` 对 `tailscale0` 整体放行（不限 8000）；tailnet 内其他监听通配地址的后端端口也可能可达，必要时用 Tailscale ACL 收紧。`cpw-web` 依赖 `tailscaled` 先就绪；若 Tailscale 停用，`100.64.0.1` 消失，服务会失败并按 `Restart=on-failure` 重试。
 
+### 7.3 Web 绑定 `0.0.0.0` 全接口 + 公网放行（2026-12-24 22:25–22:29，当前）
+
+- 用户最新要求：“把前端的地址开在 0.0.0.0 上，也就是所有网络接口都暴露”。操作（`ops/steps/56-web-all-interfaces.sh`、`57-allow-web-8000.sh`，均经审计网关）：
+  - `/etc/cpw/cpw.env`：`CPW_HOST=100.64.0.1` → `CPW_HOST=0.0.0.0`；`cpw-web.service` 描述改为 `all interfaces 0.0.0.0:8000`，移除 `After/Wants=tailscaled.service` 的绑定依赖（保留 mysql/hbase-rest 等）；`daemon-reload && restart`。
+  - `ufw allow 8000/tcp comment 'CPW web 0.0.0.0 all interfaces (user request 2026-12-24)'`：新增 `[3] 8000/tcp ALLOW IN Anywhere` 与 `[5] 8000/tcp (v6) ALLOW IN Anywhere (v6)`；其余规则不变。
+- 实测（22:25–22:29）：
+  - `CPW_HOST=0.0.0.0`、`CPW_PORT=8000`；`systemctl is-active cpw-web` → `active`；`is-enabled` → `enabled`；`ss -lntp` → `LISTEN 0.0.0.0:8000`（pid 267348）。
+  - 服务器上 `http://127.0.0.1:8000/`、`http://192.168.0.168:8000/`、`http://100.64.0.1:8000/`、`http://116.63.111.56:8000/` → 全部 **HTTP 200 / 900B**（`assets/index-D7ZoZF49.js`）；`/api/v1/health` → `ok`，三源 up；`/docs` 200；`/openapi.json` 19 paths。
+  - 本机 `laptop-260728` 直连：`http://100.64.0.1:8000/` → 200；**`http://116.63.111.56:8000/` → 200/900B**（无隧道、无本地 8000 监听）。
+  - 公网复验：`python ops/acceptance_api.py --base http://116.63.111.56:8000` → **120 项 / 0 失败**，报告 `base=http://116.63.111.56:8000`；`DASH_URL=http://116.63.111.56:8000/` 真实数据前端 E2E → **126 项 / 0 失败**（`when=2026-12-24T22:28:31+08:00`，`docs/evidence/frontend-acceptance.json`；15 张 live 截图刷新为公网直连版本）。
+  - `docs/evidence/infra.txt` 22:29 重新采集：`0.0.0.0:8000`；loopback/LAN/Tailscale/public 全部 200；`public 8085 HTTP 000`；UFW 含 8000 v4/v6 放行。**8085 等后端端口仍未对公网开放。**
+- **安全影响（必须知悉）**：此变更推翻任务最初的“最终 Web 服务不得直接暴露到公网”约束；当前任何能访问 `116.63.111.56:8000` 的人无需认证即可查看大屏与只读 API。系统无登录、无 TLS、无 WAF/限流；数据为合成数据。演示结束后建议立即：`ufw delete allow 8000/tcp`（保留 Tailscale `ts-input` 与内网），并把 `CPW_HOST` 改回 `100.64.0.1`（恢复 `After/Wants=tailscaled.service`）或 `127.0.0.1`。
+- `deploy/remote/deploy-web.sh` 已同步：写入 `CPW_HOST=0.0.0.0`，自动确保 UFW `8000/tcp`，并检查 loopback/LAN/public 200。
+
 ## 8. 操作审计
 
 | 项 | 实测 |
 |---|---|
-| 本地结构化索引 | `ops/audit/audit.jsonl`：407 条（388 成功、19 非零；非零均为已诊断并修复的安装/联调失败尝试，如 YARN shuffle、05g 配置、HBase ImportTsv YARN 冲突） |
-| 本地原文 | `ops/audit/raw/`：407 份单次操作全文（命令原文 + stdout/stderr + exit_code） |
-| 服务端副本 | `/var/log/bd-ops` 同步到 `ops/audit/remote/bd-ops/`：320 个 `.cmd` + 320 个 `.log`（服务端网关建立后的全部 exec；bootstrap 自身的本地记录在 raw；最新手工 sync 含 18:54–18:59 Tailscale 绑定与复核操作） |
+| 本地结构化索引 | `ops/audit/audit.jsonl`：416 条（397 成功、19 非零；非零均为已诊断并修复的安装/联调失败尝试，如 YARN shuffle、05g 配置、HBase ImportTsv YARN 冲突） |
+| 本地原文 | `ops/audit/raw/`：416 份单次操作全文（命令原文 + stdout/stderr + exit_code） |
+| 服务端副本 | `/var/log/bd-ops` 同步到 `ops/audit/remote/bd-ops/`：325 个 `.cmd` + 325 个 `.log`（服务端网关建立后的全部 exec；bootstrap 自身的本地记录在 raw；最新手工 sync 含 22:25–22:29 的 0.0.0.0/UFW 8000 变更与复核操作） |
 | 交付期自动镜像 | Windows 计划任务 `CPW-BD-Audit-Mirror` 每 5 分钟执行；`ops/audit/sync.log` 最新 `mirror_rc=0`（17:08:02，files=616）；交付后 **17:09 已删除**，`schtasks /Query` 确认无残留；`sync_audit.ps1` 保留为可选重建脚本 |
-| 密钥扫描 | 对 `ops/audit/**` 及同步日志 1,049 个文件扫描 3 个 MySQL 口令明文：**0 命中**；`git ls-files` 无密钥/环境文件 |
+| 密钥扫描 | 对 `ops/audit/**` 及同步日志 1,068 个文件扫描 3 个 MySQL 口令明文：**0 命中**；`git ls-files` 无密钥/环境文件 |
 | 覆盖范围 | 所有正式环境操作（安装、配置、数据生成/上传、Hive/HBase/MySQL、前端/后端部署、验证、安全加固）均经 `python ops/bd.py` 执行；SCP 传输记录路径/字节数/sha256，不记录内容；初始化前只读探测未改动机器 |
 
 ## 9. 已知差异、局限与未执行项
@@ -241,23 +255,23 @@
 4. **HBase 街道车流口径**：`cpw:street_15min`/`street_daily` 来自任务包 HBase 导出 CSV（原始有效车侧行含重复；09-07 车流 42,815,050），作为“原始导出基线”；MySQL 服务表来自清洗 DWD（09-07 42,798,841）。电量/负荷完全一致；街道车流差约 0.04%。`/streets/{code}/intraday` 优先 HBase，回落 MySQL 时返回 `source=mysql-fallback`；`cpw:grid_latest` 点查用于网格详情。
 5. **D4/D5**：按用户“只关注代码和文档，不需要 PDF/图片等仅提高观赏性操作”，未生成 8–12 页 PDF 与 5 分钟录屏；设计说明以 Markdown 交付（`docs/architecture.md`、`docs/metrics.md`、`docs/business-answers.md`），验收以可复跑脚本与证据代替视频。D6 分工见 `docs/team.md`。
 6. **高可用/扩展**：单节点、副本 1、无 NameNode HA / HBase 多 RS / MySQL 主从；Hive 使用 MR（未启用 Tez/LLAP）；适用于课程/演示，不作为生产高可用方案。
-7. **安全边界**：无 TLS/登录；Web 通过 Tailscale 地址 `100.64.0.1` 暴露给 tailnet（非公网）；tailnet 外无法直连，非 tailnet 访问需 SSH 隧道；访问控制主要依赖 Tailscale ACL/设备授权。如需面向更大范围，请加认证反向代理/TLS。
+7. **安全边界（最新状态）**：**Web 当前监听 `0.0.0.0:8000` 且 UFW 放行 `8000/tcp` Anywhere，公网 `http://116.63.111.56:8000/` 可直接访问，无登录、无 TLS、无限流。** 这是 2026-12-24 22:25–22:26 按用户最新要求执行的，已覆盖最初“Web 不得直接暴露公网”的约束；仅建议用于合成数据演示。演示后应立即 `ufw delete allow 8000/tcp` 收紧（Tailscale 仍由 `ts-input` 放行，内网仍按 UFW 规则），并考虑改回 `100.64.0.1`/`127.0.0.1` 或加认证反向代理与 TLS。
 8. **PDF 展示图**：未将任何运行信息打印为 PDF；`cpw/02-大屏任务书/图/` 为任务包原始参考图，保留不动。
 9. **性能缺口**：28,110 点单次 `setOption` 在 headless 软件 Canvas 下约 0.5s，未达任务书建议的 <100ms；指标切换仍 <1s，首屏核心 <1.5s，5k 分时帧约 72ms/800ms 节奏。为保留 `visualMap` 正确着色未开启 `large:true`。
 10. **整机重启未执行**：已将所有 `cpw-*` 单元 `enable` 并完成一次“全停→按依赖启动”的 systemd 冷启动验证；未做整机 `reboot`（避免在交付窗口引入不必要中断）。MySQL 系统单元为 enabled。
-11. **Tailscale 依赖**：Web 仅绑定 `tailscale0` 的 `100.64.0.1`。Tailscale 未运行/未登录时该地址不存在，`cpw-web` 无法绑定（`Restart=on-failure` 每 5s 重试；unit 已设 `After/Wants=tailscaled.service`）。此时需先 `systemctl start tailscaled` / `tailscale up`；或者临时把 `CPW_HOST` 改回 `127.0.0.1` 并用 SSH 隧道。tailnet 内 ACL 变化也会影响可达性。
+11. **公网暴露（最新要求）**：`CPW_HOST=0.0.0.0` + UFW `8000/tcp ALLOW Anywhere`（v4+v6），公网可直接访问且无认证/TLS；8085 等后端端口仍不可达公网。`cpw-web.service` 已不依赖 `tailscaled`（`After=network-online.target mysql...`），Tailscale 掉线不影响 `0.0.0.0` 监听。若回滚到 `CPW_HOST=100.64.0.1`，需恢复 `After/Wants=tailscaled.service`；若回滚到 `127.0.0.1`，需删除 8000 UFW 规则并使用 SSH 隧道。回滚命令见 `docs/operations.md`。
 
 ## 10. 复验命令（本地）
 
 ```powershell
-# 1) 本机在 tailnet 内：无需隧道，浏览器直接打开 http://100.64.0.1:8000/
-#    仅非 tailnet 环境需要：ssh -N -L 8000:100.64.0.1:8000 bigdata → http://127.0.0.1:8000/
+# 1) 当前所有接口均可达，无需隧道：浏览器直接打开 http://116.63.111.56:8000/（公网）
+#    Tailscale http://100.64.0.1:8000/、内网 http://192.168.0.168:8000/ 同样可用
 
-# 2) API 验收（默认 base http://100.64.0.1:8000；写入 docs/evidence/api-acceptance.json）
-python ops/acceptance_api.py
+# 2) API 验收（写入 docs/evidence/api-acceptance.json；当前报告 base 为公网 URL）
+python ops/acceptance_api.py --base http://116.63.111.56:8000
 
 # 3) 前端真数据 E2E（先确保已部署最终 dist；前端测试脚本见 frontend/tests）
-cd frontend; $env:DASH_URL='http://100.64.0.1:8000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
+cd frontend; $env:DASH_URL='http://116.63.111.56:8000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
 
 # 4) 审计查看 / 手工同步（计划任务 CPW-BD-Audit-Mirror 已在交付后清理）
 python ops/show_audit.py --limit 20

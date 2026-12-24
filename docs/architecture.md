@@ -9,8 +9,8 @@
 | 禁止 Docker | 全部组件原生安装于 `/data/opt`，systemd 管理；无容器运行时 |
 | 工具原生部署 | Hadoop / Hive / HBase / MySQL / Python / Node 构建产物均宿主机原生运行 |
 | 跟随 Hadoop 3 的版本 | Hadoop 3.3.6、Hive 3.1.3、HBase 2.5.10-hadoop3、MySQL 8.0.46、OpenJDK 8；Hive 使用 MR 执行引擎（原生 Hive 3.1.3 兼容组合） |
-| 服务暴露在内网地址 | 后端依赖地址统一 `192.168.0.168`（MySQL/HDFS/YARN/REST 等）；其余原生监听由 UFW 限制为仅 `192.168.0.0/24` 可访问；Web 单独绑定 Tailscale 地址 `100.64.0.1`，仅 tailnet 可达 |
-| Web 访问边界 | Uvicorn 仅绑定 Tailscale 地址 `100.64.0.1:8000`（`tailscale0`），不监听 `192.168.0.168`、`127.0.0.1`、`0.0.0.0` 或 `[::]`；内网、服务器回环与公网均不能直连，tailnet 内设备直接访问 `http://100.64.0.1:8000/`；Tailscale `ts-input` 对 `tailscale0` 放行，UFW 未新增 8000 规则；无 Nginx 公网入口、无端口映射、无 CDN/在线瓦片 |
+| 服务暴露在内网地址 | 后端依赖地址统一 `192.168.0.168`（MySQL/HDFS/YARN/REST 等）；其余原生监听由 UFW 限制为仅 `192.168.0.0/24` 可访问；Web 例外：按用户 2026-12-24 22:25 最新要求监听 `0.0.0.0:8000` 且 UFW 放行 `8000/tcp` |
+| Web 访问边界 | **当前：Uvicorn 绑定 `0.0.0.0:8000`（所有网络接口），UFW `8000/tcp ALLOW IN Anywhere`（IPv4+IPv6），公网 `http://116.63.111.56:8000/`、Tailscale `100.64.0.1:8000`、内网 `192.168.0.168:8000`、回环 `127.0.0.1:8000` 均可达**；无登录/TLS；无 Nginx 公网入口、无外部 CDN/在线瓦片。这推翻了早先“Web 不得直接暴露公网”的约束，属于用户最新明确要求；演示后应用 `ufw delete allow 8000/tcp` 或加认证/TLS 收紧 |
 | 可复跑 | `data-pipeline/` 提供 HDFS→Hive→MySQL/HBase 全链路脚本；systemd 单元、部署脚本、校验脚本均入库 |
 
 ## 2. 技术栈与版本
@@ -71,9 +71,9 @@ MySQL cpw_app (20 张服务表) ◄── FastAPI (只读, /api/v1, Pydantic 契
 | Hive Metastore | `cpw-hive-metastore` | `*:9083` | 仅内网（UFW） |
 | HiveServer2 | `cpw-hive-server2` | `*:10000,10002` | 仅内网（UFW） |
 | MySQL | `mysql`（系统单元） | `192.168.0.168:3306` | 仅内网（UFW） |
-| 大屏 Web / API | `cpw-web` | `100.64.0.1:8000`（`tailscale0`） | 仅 Tailscale tailnet 内直连；内网/回环/公网不可直连；非 tailnet 经 SSH 隧道 |
+| 大屏 Web / API | `cpw-web` | `0.0.0.0:8000`（所有接口） | 公网、Tailscale、内网、回环均可达（UFW 已放行 8000/tcp）；无认证/TLS |
 
-外部仅允许 TCP 22（SSH 管理）；`192.168.0.0/24` 可访问后端依赖服务，但 Web 只监听 Tailscale 地址 `100.64.0.1:8000`，只有 tailnet 内设备可直连；`100.64.0.1` 属于 Tailscale/CGNAT 网段，不是公网 IP。端口与进程可用 `ss -lntp` 核对；完整命令见 `docs/operations.md`。
+对外 TCP 22（SSH 管理）与 **8000（Web，最新要求，无认证/TLS）** 放行；`192.168.0.0/24` 可访问后端依赖服务。`8000` 绑定 `0.0.0.0`，故公网 EIP `116.63.111.56`、Tailscale `100.64.0.1`、内网 `192.168.0.168`、回环均可达；8085/3306/9000/10000 等后端端口仍受 UFW 限制，公网不可达。端口与进程可用 `ss -lntp` 核对；完整命令见 `docs/operations.md`。
 
 ## 5. 关键设计取舍
 
@@ -116,4 +116,4 @@ F:\bd
 - 单节点 4 核：大规模 Hive 作业串行执行；大屏 API 以预聚合表为前提，不在请求期扫明细。
 - 数据仅 7 天：预测采用星期感知历史同时段加权均值，仅用于方法演示与误差评估，不能支撑全年规划。
 - 高可用：未部署 NameNode HA、HBase 多 RegionServer、MySQL 主从；作为课程/演示环境。
-- 安全：SSH 仅密钥登录；后端依赖服务位于私网并受 UFW 保护；Web 仅监听 Tailscale 地址，tailnet/ACL 是访问边界；未做 TLS 与统一身份认证，适用于内部/团队大屏演示场景。
+- 安全：SSH 仅密钥登录；后端依赖服务位于私网并受 UFW 保护；**Web 当前公网可访问（0.0.0.0 + UFW 放行 8000）、无 TLS/登录，仅适用于合成数据的临时演示，演示后必须收紧**；Tailscale/ACL 仅对 Tailscale 路径生效，不再是公网路径的边界。

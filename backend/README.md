@@ -52,16 +52,16 @@ cd backend
 python3.10 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# 生产（Web 仅监听服务器回环 127.0.0.1:8000；通过 SSH 隧道访问，不暴露内网/公网）
-CPW_DB_PASSWORD='***' .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-# 等价便捷入口（CPW_HOST 默认 127.0.0.1、CPW_PORT 默认 8000）
-CPW_DB_PASSWORD='***' .venv/bin/python run.py
+# 本部署生产（Web 仅监听服务器 Tailscale 地址 100.64.0.1:8000；tailnet 内直接访问，不暴露内网/公网）
+CPW_HOST=100.64.0.1 CPW_DB_PASSWORD='***' .venv/bin/python -m uvicorn app.main:app --host 100.64.0.1 --port 8000
+# 等价便捷入口（CPW_HOST 默认 127.0.0.1、CPW_PORT 默认 8000；本部署由 /etc/cpw/cpw.env 设 CPW_HOST=100.64.0.1）
+CPW_HOST=100.64.0.1 CPW_DB_PASSWORD='***' .venv/bin/python run.py
 
-# 本地/开发（同样默认 127.0.0.1；不连真实库时 /health 会 degraded，/meta 与 /docs 仍可用）
+# 本地/开发（默认 127.0.0.1；不连真实库时 /health 会 degraded，/meta 与 /docs 仍可用）
 CPW_HOST=127.0.0.1 CPW_PORT=8000 .venv/bin/python run.py
 ```
 
-- Swagger UI：`http://127.0.0.1:8000/docs`（在服务器上，或经 `ssh -N -L 8000:127.0.0.1:8000 bigdata` 隧道）；OpenAPI：`/openapi.json`；ReDoc：`/redoc`。
+- Swagger UI（本部署）：`http://100.64.0.1:8000/docs`（在 tailnet 内直接访问；非 tailnet 用隧道到 `100.64.0.1:8000`）；OpenAPI：`/openapi.json`；ReDoc：`/redoc`。`100.64.0.1` 是 Tailscale 地址，不是公网 IP；`192.168.0.168:8000`/`127.0.0.1:8000` 不再监听。
 - 健康检查：`GET /api/v1/health`（契约路径）；另有不带前缀的 `GET /health` 别名，便于运维探活。
 - 建议 systemd 使用 `EnvironmentFile` 注入 `CPW_DB_PASSWORD`；`uvicorn` 单 worker 即可
   （进程内缓存按 worker 独立；多 worker 时各 worker 各缓存一份，数据只读、无一致性问题）。
@@ -109,7 +109,7 @@ CPW_HOST=127.0.0.1 CPW_PORT=8000 .venv/bin/python run.py
 | `CPW_VMAX_CACHE_TTL` | `3600` | 自算 p99 缓存秒 |
 | `CPW_SCALES_FILE_TTL` | `10` | `map_scales.json` 读取缓存秒（流水线更新后 ≤10s 生效） |
 | `CPW_CORS_ORIGINS` | `*` | 同源部署无影响；Vite 开发服务器用 |
-| `CPW_HOST` / `CPW_PORT` / `CPW_WORKERS` / `CPW_RELOAD` / `CPW_LOG_LEVEL` | `127.0.0.1` / `8000` / `1` / `0` / `INFO` | 仅 `run.py` 使用；回环地址避免内网/公网直连，SSH 隧道转发 |
+| `CPW_HOST` / `CPW_PORT` / `CPW_WORKERS` / `CPW_RELOAD` / `CPW_LOG_LEVEL` | `127.0.0.1` / `8000` / `1` / `0` / `INFO` | 仅 `run.py` 使用；`run.py` 默认回环，**本部署 `/etc/cpw/cpw.env` 覆盖为 `100.64.0.1`**（Tailscale，仅 tailnet 可达） |
 
 完整示例见 `.env.example`。
 
@@ -386,10 +386,10 @@ cd backend
 
 ```bash
 # 在服务器（或经隧道）任意有 requests 的 Python 环境：
-python scripts/smoke_live.py --base http://127.0.0.1:8000
+python scripts/smoke_live.py --base http://100.64.0.1:8000
 ```
 
-> Web 仅监听服务器 `127.0.0.1:8000`；在服务器上可直接用上面的地址，本机请先建立 SSH 隧道（如 `-L 8000:127.0.0.1:8000` 或 `-L 18000:127.0.0.1:8000`）后指向对应本地端口。
+> 本部署 Web 仅监听服务器 Tailscale 地址 `100.64.0.1:8000`，在 tailnet 内的本机/服务器可直接用上面的地址；非 tailnet 需先建立 SSH 隧道（如 `-L 8000:100.64.0.1:8000`）后指向对应本地端口。`run.py` 本身的默认值是 `127.0.0.1`，环境变量优先。
 
 `smoke_live.py` 只读地调用全部 19 个端点 + 错误语义，校验结构/计数/排序/取值范围（28,110 点、5,000 分时、96 时段、
 12 桩型、16 区、226 街道、quality checked/matched、forecast 匹配数 >0 等），并打印实际 KPI、区 Top3、桩型占比、
@@ -455,7 +455,7 @@ python scripts/smoke_live.py --base http://127.0.0.1:8000
 17. **`/map/districts` 的 `vmax`**：按 16 区聚合值自身的 p99（不是 `map_scales.json` 的网格级 p99）；2 个及以上有效区才有意义。
 18. **`/health` 的 degraded 语义**：`ok` 需三源均 up **且** `run_meta.json` 存在可读；run_meta 缺失时 `updated_at` 为当前时间，
     并按契约“保持 degraded 语义”置 `degraded`。仅 HBase 不可用不会使业务接口 5xx。
-19. **CORS**：默认 `*`（只读 GET，无凭据）；生产同源部署无影响。如需收紧，设 `CPW_CORS_ORIGINS=http://127.0.0.1:8000`（经隧道访问时用实际浏览器 Origin）。
+19. **CORS**：默认 `*`（只读 GET，无凭据）；生产同源部署无影响。如需收紧，设 `CPW_CORS_ORIGINS=http://100.64.0.1:8000`（Tailscale 直连时的实际浏览器 Origin）。
 20. **地图帧缓存 vs 流水线重载**：帧缓存键含 `vmax` 与 dt/slot/metric，TTL 600s；`map_scales.json` 更新后 ≤10s 被读取，
     但已缓存的旧 vmax 帧会保留至 TTL/清缓存。重载流水线后若需立即生效，重启服务即可（或等 TTL）。
 21. **`/pile-types` / `/supply-structure` 的固定条数**：完全以 `ads_pile_type_stats` 12 行 / `ads_supply_structure` 18 行为准

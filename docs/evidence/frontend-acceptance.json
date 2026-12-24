@@ -1,6 +1,6 @@
 {
-  "when": "2026-12-24T10:16:51.989Z",
-  "url": "http://127.0.0.1:18000/",
+  "when": "2026-12-24T10:56:32.215Z",
+  "url": "http://100.64.0.1:8000/",
   "browser": "msedge (playwright-core)",
   "passed": 126,
   "failed": 0,
@@ -453,7 +453,7 @@
     {
       "name": "playback: cadence ≈ 800ms/frame (measured at frame-apply time in the app)",
       "pass": true,
-      "detail": "gaps=808,806,801"
+      "detail": "gaps=803,802,805"
     },
     {
       "name": "pause stops playback (slot unchanged after 1.1s)",
@@ -473,7 +473,7 @@
     {
       "name": "slow frames: advances wait for delayed frame (>1.25s) instead of skipping",
       "pass": true,
-      "detail": "applyGaps=1865,1522ms"
+      "detail": "applyGaps=1896,1651ms"
     },
     {
       "name": "slow frames: no console errors",
@@ -691,9 +691,9 @@
       "errors": 0,
       "dataTime": "2026-09-07 23:45:00",
       "timings": {
-        "core": 1384,
-        "ready": 1673,
-        "mapSetOptionMs": 508.4
+        "core": 1559,
+        "ready": 2564,
+        "mapSetOptionMs": 1043.9
       }
     },
     "1366x768": {
@@ -750,9 +750,9 @@
       "errors": 0,
       "dataTime": "2026-09-07 23:45:00",
       "timings": {
-        "core": 860,
-        "ready": 1252,
-        "mapSetOptionMs": 515.3
+        "core": 1024,
+        "ready": 1438,
+        "mapSetOptionMs": 552.8
       }
     },
     "2560x1440": {
@@ -809,9 +809,9 @@
       "errors": 0,
       "dataTime": "2026-09-07 23:45:00",
       "timings": {
-        "core": 730,
-        "ready": 1040,
-        "mapSetOptionMs": 470
+        "core": 974,
+        "ready": 1320,
+        "mapSetOptionMs": 561.5
       }
     }
   }

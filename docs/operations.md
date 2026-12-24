@@ -2,17 +2,19 @@
 
 ## 1. 访问入口
 
-- 服务器本机（回环）：`http://127.0.0.1:8000/`
-- API 文档（服务器本机）：`http://127.0.0.1:8000/docs`、`/openapi.json`
-- 健康检查（服务器本机）：`curl -s http://127.0.0.1:8000/api/v1/health`
-- **Web 现在只监听服务器回环 `127.0.0.1:8000`**，不监听 `192.168.0.168` 或 `0.0.0.0`；内网/公网不能直连 8000。从本机浏览器访问请用 SSH 本地转发：
+- **Tailscale 内直接访问（当前，无需隧道）**：`http://100.64.0.1:8000/`
+- API 文档：`http://100.64.0.1:8000/docs`、`/openapi.json`
+- 健康检查：`curl -s http://100.64.0.1:8000/api/v1/health`
+- **Web 只监听服务器 Tailscale 地址 `100.64.0.1:8000`**（`tailscale0`），不监听 `192.168.0.168`、`127.0.0.1`、`0.0.0.0` 或 `[::]`。`100.64.0.1` 属于 Tailscale/CGNAT 网段，仅 tailnet 内设备可直接访问（你的笔记本 `100.64.1.4` 已在 tailnet）。内网直连、服务器回环、公网均不可达 8000。
+- Tailscale 未启动/掉线时 `100.64.0.1` 不存在，`cpw-web` 会绑定失败并因 `Restart=on-failure` 每 5s 重试；unit 已配置 `After=tailscaled.service`、`Wants=tailscaled.service`。检查：`systemctl is-active tailscaled`、`tailscale status`。
+- 非 tailnet 设备/临时访问才用 SSH 隧道：
 
-```powershell
-# 本机 8000 空闲：浏览器打开 http://127.0.0.1:8000/
-ssh -N -L 8000:127.0.0.1:8000 bigdata
-# 若本机 8000 被占用，可用 18000：浏览器打开 http://127.0.0.1:18000/
-ssh -N -L 18000:127.0.0.1:8000 bigdata
+```bash
+ssh -N -L 8000:100.64.0.1:8000 bigdata
+# 然后本机浏览器打开 http://127.0.0.1:8000/
 ```
+
+- UFW 不变（默认 deny；仅 22/tcp 与 `192.168.0.0/24`）：Tailscale 的 `ts-input` 链在 UFW 之前对 `tailscale0` 放行（`iptables -S ts-input` 可见 `-i tailscale0 -j ACCEPT`），tailnet 访问 8000 不需要额外开 UFW；若你的环境改过 Tailscale 防火墙，再补 `ufw allow in on tailscale0 to 100.64.0.1 port 8000 proto tcp`（不要用无来源限制的 8000 放行）。
 
 - 远程管理：`ssh bigdata`（root 仅密钥；`bigdata` 已解析为 `192.168.0.168`）。
 - **所有远程操作请走审计网关**：在工作区根目录执行 `python ops/bd.py execf <脚本>`；不要直接手工 `ssh bigdata "..."`，否则该次交互不会进入本地审计。详见 `docs/audit.md`。
@@ -56,7 +58,7 @@ systemctl stop cpw-web cpw-hive-server2 cpw-hive-metastore cpw-hbase-rest \
 | `cpw-hbase-rest` | REST 8085（信息 UI 8086） | `journalctl -u cpw-hbase-rest` 或 `/data/logs/hbase/` |
 | `cpw-hive-metastore` | Metastore 9083 | `/data/logs/hive/metastore.out`、`/data/logs/hive/hive.log` |
 | `cpw-hive-server2` | HiveServer2 10000/10002 | `/data/logs/hive/hiveserver2.out`、`/data/logs/hive/hive.log` |
-| `cpw-web` | Uvicorn 127.0.0.1:8000（回环） | `journalctl -u cpw-web`、`/data/cpw/web/logs/` |
+| `cpw-web` | Uvicorn 100.64.0.1:8000（Tailscale） | `journalctl -u cpw-web`、`/data/cpw/web/logs/` |
 | `mysql` | MySQL 192.168.0.168:3306 | `/var/log/mysql/error.log` |
 
 > HBase REST 必须带 `-i 8086` 启动（`hbase rest start -p 8085 -i 8086`）；信息端口与 REST 端口不能相同，否则 HBase 2.5.10 原生启动会二次绑定失败。该参数已固化在 `cpw-hbase-rest.service`。
@@ -91,7 +93,7 @@ MYSQL_PWD="$MYSQL_API_PASSWORD" mysql -h192.168.0.168 -ucpw_api -N -e \
   "SELECT COUNT(*) AS tables_ FROM information_schema.tables WHERE table_schema='cpw_app';"
 
 # 大屏
-curl -s http://127.0.0.1:8000/api/v1/health | python3 -m json.tool | head -40
+curl -s http://100.64.0.1:8000/api/v1/health | python3 -m json.tool | head -40
 ```
 
 预期：HDFS `Live datanodes (1)`；HBase REST 返回 `2.5.10-hadoop3`；`cpw_app` 为 20；health 三源均 `up`。
@@ -101,15 +103,18 @@ curl -s http://127.0.0.1:8000/api/v1/health | python3 -m json.tool | head -40
 ```bash
 ufw status verbose
 # 默认 deny incoming; allow 22/tcp; allow from 192.168.0.0/24
-ss -lntp | grep ':8000'        # 必须是 127.0.0.1:8000；不能是 192.168.0.168、0.0.0.0 或 [::]
+ss -lntp | grep ':8000'        # 必须是 100.64.0.1:8000；不能是 192.168.0.168、127.0.0.1、0.0.0.0 或 [::]
 curl -sS -m 4 http://192.168.0.168:8000/   # 预期 Connection refused（内网直连已关闭）
+curl -sS -m 4 http://127.0.0.1:8000/       # 预期 Connection refused（回环也已关闭）
+ip -4 -o addr show tailscale0               # 应为 100.64.0.1/32
+iptables -S ts-input | grep tailscale0      # tailnet 入站放行
 ```
 
 - 外部仅 SSH 22 开放；其余端口仅 `192.168.0.0/24` 可访问。
-- Web 显式绑定回环地址 `127.0.0.1:8000`，仅服务器本机/SSH 隧道可达；无公网反向代理、无端口映射、无外部 CDN/瓦片。
+- Web 显式绑定 Tailscale 地址 `100.64.0.1:8000`，仅 tailnet 可达；内网/回环/公网均不能直连；无公网反向代理、无端口映射、无外部 CDN/瓦片。
 - 数据库账户：`hive`（仅 `hive_metastore.*`）、`cpw_pipe`（仅 `cpw_app.*` 读写）、`cpw_api`（仅 `cpw_app.*` 只读）。所有账户使用独立随机口令；口令位于服务器 `/etc/cpw/secrets.env`（0600）与本地 `ops/secrets/secrets.env`（gitignore），不入库。
-- 应用只读查询；HBase REST 为内部网关，UFW 拦截外部访问。未启用 TLS/登录认证，符合内部大屏演示定位；Web 已收敛到回环，跨机访问只经 SSH 隧道；如需更细粒度控制，可补充反向代理认证。
-- Hive/HBase/MySQL 的后端依赖端口仍在 `192.168.0.168`（UFW 限制仅内网）；Web/API 已改为回环 `127.0.0.1:8000`，不改变后端数据访问地址。
+- 应用只读查询；HBase REST 为内部网关，UFW 拦截外部访问。未启用 TLS/登录认证，符合内部大屏演示定位；Web 的访问边界是 Tailscale tailnet/ACL，非 tailnet 访问只经 SSH 隧道。注意 Tailscale `ts-input` 对 `tailscale0` 整体放行（不仅 8000），其他监听 `*` 的服务在 tailnet 内也可能可达，必要时应通过 Tailscale ACL 或改绑回环收紧。
+- Hive/HBase/MySQL 的后端依赖端口仍在 `192.168.0.168`（UFW 限制仅内网）；Web/API 已改为 `100.64.0.1:8000`（Tailscale），不改变后端数据访问地址。
 
 ## 5. 日志与审计
 
@@ -189,7 +194,8 @@ tar -czf /data/cpw/backup/state_$(date +%Y%m%d_%H%M%S).tar.gz -C /data/cpw state
 | HBase REST 启动失败 `Address already in use` | 是否手工 `hbase rest start` 未带 `-i` 或重复启动 | 只用 `cpw-hbase-rest.service`；确认 8086 未被占用 |
 | Hive 查询卡住 | `yarn application -list`、RM UI `http://192.168.0.168:8088` | 等队列释放；必要时 `yarn application -kill <app>`；单作业串行 |
 | DataNode 磁盘满 | `df -h /data`、`hdfs dfsadmin -report` | 清理旧日志/临时目录；保持 `/data` 使用率 <85% |
-| Web 无法从外部访问 | 正常设计 | 使用 SSH 隧道；勿放开 UFW 或改绑 `0.0.0.0` |
+| Web 无法从 tailnet 外访问 | 正常设计（绑定 `100.64.0.1`） | 确认 `tailscale status` 在线；非 tailnet 用隧道到 `100.64.0.1:8000`；勿放开 UFW 或改绑 `0.0.0.0` |
+| tailnet 内打不开 8000 | `cpw-web` 可能未绑定/未启动 | `systemctl status cpw-web`；`ss -lntp \| grep ':8000'`；`iptables -S ts-input`；`journalctl -u cpw-web -n 50` |
 | 页面部分面板报错 | 顶栏回落计数、`/api/v1/health`、`journalctl -u cpw-web` | 单接口失败会渲染错误/回落状态；按接口定位 |
 | 开机后服务未起 | `systemctl --failed` | `systemctl start cpw-...`；检查 `/etc/cpw/services.env` 与 PID 文件 |
 

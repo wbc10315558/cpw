@@ -9,8 +9,8 @@
 | 禁止 Docker | 全部组件原生安装于 `/data/opt`，systemd 管理；无容器运行时 |
 | 工具原生部署 | Hadoop / Hive / HBase / MySQL / Python / Node 构建产物均宿主机原生运行 |
 | 跟随 Hadoop 3 的版本 | Hadoop 3.3.6、Hive 3.1.3、HBase 2.5.10-hadoop3、MySQL 8.0.46、OpenJDK 8；Hive 使用 MR 执行引擎（原生 Hive 3.1.3 兼容组合） |
-| 服务暴露在内网地址 | 后端依赖地址统一 `192.168.0.168`（MySQL/HDFS/YARN/REST 等）；其余原生监听由 UFW 限制为仅 `192.168.0.0/24` 可访问；Web 进一步收敛到服务器回环 |
-| Web 不暴露公网 | Uvicorn 仅绑定服务器回环 `127.0.0.1:8000`，不监听 `192.168.0.168`、`0.0.0.0` 或 `[::]`；内网/公网均不能直连，远程查看仅经 SSH 隧道；UFW 默认拒绝入站，仅放行 SSH 22 与内网网段；无 Nginx 公网入口、无端口映射、无 CDN/在线瓦片 |
+| 服务暴露在内网地址 | 后端依赖地址统一 `192.168.0.168`（MySQL/HDFS/YARN/REST 等）；其余原生监听由 UFW 限制为仅 `192.168.0.0/24` 可访问；Web 单独绑定 Tailscale 地址 `100.64.0.1`，仅 tailnet 可达 |
+| Web 访问边界 | Uvicorn 仅绑定 Tailscale 地址 `100.64.0.1:8000`（`tailscale0`），不监听 `192.168.0.168`、`127.0.0.1`、`0.0.0.0` 或 `[::]`；内网、服务器回环与公网均不能直连，tailnet 内设备直接访问 `http://100.64.0.1:8000/`；Tailscale `ts-input` 对 `tailscale0` 放行，UFW 未新增 8000 规则；无 Nginx 公网入口、无端口映射、无 CDN/在线瓦片 |
 | 可复跑 | `data-pipeline/` 提供 HDFS→Hive→MySQL/HBase 全链路脚本；systemd 单元、部署脚本、校验脚本均入库 |
 
 ## 2. 技术栈与版本
@@ -71,9 +71,9 @@ MySQL cpw_app (20 张服务表) ◄── FastAPI (只读, /api/v1, Pydantic 契
 | Hive Metastore | `cpw-hive-metastore` | `*:9083` | 仅内网（UFW） |
 | HiveServer2 | `cpw-hive-server2` | `*:10000,10002` | 仅内网（UFW） |
 | MySQL | `mysql`（系统单元） | `192.168.0.168:3306` | 仅内网（UFW） |
-| 大屏 Web / API | `cpw-web` | `127.0.0.1:8000` | 仅服务器回环；经 SSH 隧道访问；内网/公网不可直连 |
+| 大屏 Web / API | `cpw-web` | `100.64.0.1:8000`（`tailscale0`） | 仅 Tailscale tailnet 内直连；内网/回环/公网不可直连；非 tailnet 经 SSH 隧道 |
 
-外部仅允许 TCP 22（SSH 管理）；`192.168.0.0/24` 可访问后端依赖服务，但 Web 只监听回环 `127.0.0.1:8000`，即使在内网也只能经服务器本机或 SSH 隧道访问。端口与进程可用 `ss -lntp` 核对；完整命令见 `docs/operations.md`。
+外部仅允许 TCP 22（SSH 管理）；`192.168.0.0/24` 可访问后端依赖服务，但 Web 只监听 Tailscale 地址 `100.64.0.1:8000`，只有 tailnet 内设备可直连；`100.64.0.1` 属于 Tailscale/CGNAT 网段，不是公网 IP。端口与进程可用 `ss -lntp` 核对；完整命令见 `docs/operations.md`。
 
 ## 5. 关键设计取舍
 
@@ -116,4 +116,4 @@ F:\bd
 - 单节点 4 核：大规模 Hive 作业串行执行；大屏 API 以预聚合表为前提，不在请求期扫明细。
 - 数据仅 7 天：预测采用星期感知历史同时段加权均值，仅用于方法演示与误差评估，不能支撑全年规划。
 - 高可用：未部署 NameNode HA、HBase 多 RegionServer、MySQL 主从；作为课程/演示环境。
-- 安全：SSH 仅密钥登录；后端依赖服务位于私网并受 UFW 保护；Web 仅监听服务器回环，经 SSH 隧道访问；未做 TLS 与统一身份认证，适用于内部大屏演示场景。
+- 安全：SSH 仅密钥登录；后端依赖服务位于私网并受 UFW 保护；Web 仅监听 Tailscale 地址，tailnet/ACL 是访问边界；未做 TLS 与统一身份认证，适用于内部/团队大屏演示场景。

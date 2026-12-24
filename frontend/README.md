@@ -117,6 +117,8 @@ $env:DASH_URL='http://127.0.0.1:18000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
 **mock：126 passed / 0 failed**（`tests/.artifacts/report.json`、`tests/.artifacts/e2e-mock.log`）
 **live：126 passed / 0 failed**（`http://127.0.0.1:18000/`，16:50–16:52 全新浏览器上下文；`tests/.artifacts/live/report.json`、`tests/.artifacts/live/e2e.log`、`screenshots/live/`）
 
+> 2026-12-24 18:54 起 Web 改绑 Tailscale `http://100.64.0.1:8000/`；18:56 直接经 Tailscale 复跑 live E2E **126 passed / 0 failed**（报告 `url=http://100.64.0.1:8000/`、截图已刷新），不再需要 18000 回环隧道。上面 16:50–16:52 的回环阶段记录保留为历史。
+
 - 布局：1920×1080 / 1366×768 / 2560×1440 三档：`scrollWidth×scrollHeight == viewport`；舞台实际尺寸 = `1920×1080 × min(w/1920,h/1080)`（1366×768 → 1365.33×768，x=0.33）；无面板/浮层内部裁切；无 <11px 文本；三档均无 console error / warning、无回落；全部请求同源。
 - 时序（headless 软件 Canvas）：mock 核心 0.89–1.02s / 全部 1.21–2.18s / 首次 28k `setOption` 0.56–0.69s；**live 核心 0.89–1.38s / 全部 1.22–2.30s / 首次 28k `setOption` 0.51–0.63s**（均 <5s 首屏要求）；切指标 / 切时段 <1s；**播放预热后 5,000 点帧 `setOption` ≈ 72ms**，应用间隔 802/801/802ms；延迟预取测试 live 应用间隔 1840/1495ms、等待态保持旧 slot 不跳帧。`28,110 点单帧 <100ms` 在 headless 下未达到（约 0.5–0.7s），见 §8。
 - 交互：scatter 点击 → 网格详情（字段/HBase/来源）；滚轮缩放后切指标（网格 & 区划）、切时段、rank 高亮前后 zoom/center 全保留；区划点击黄浦 → 详情 + Top10 过滤 10 条 + 曲线切区 + 选中描边；街道下钻 → 曲线切街道 + 行选中 + 区详情 drill 注记 → 返回区级 → 清除回全市；rank 普陀 → 高亮+过滤+曲线 + 保留缩放；供需闲置/潜在行 → 网格模式+slot0+详情+选中；时间轴 72/73 帧、vmax 稳定、游标、回快照；播放正常 + 延迟预取两种场景；8 KPI + 10 面板口径弹窗；Escape 关闭；桩型分段浮层与散点 tooltip；**供需短公式条权重与 `/supply-demand/formula` 一致**（live 闲置 0.55/0.20/0.25，潜在 0.45/0.25/0.30）；刷新失败回落（周图仍 7 柱 + 徽标「N 个接口回落」+ 明细弹窗 + 恢复后清除）；三接口注入失败时 KPI/桩型/地图错误态 + 其余面板正常 + 重试恢复且无 console error。

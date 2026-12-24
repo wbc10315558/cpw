@@ -32,4 +32,4 @@ mysql -h192.168.0.168 -ucpw_pipe cpw_app -N -e "select 'district',sum(pile_cnt),
 echo "== restart web =="
 systemctl restart cpw-web
 sleep 3
-curl -sS -m 8 http://127.0.0.1:8000/api/v1/health; echo
+curl -sS -m 8 http://100.64.0.1:8000/api/v1/health; echo

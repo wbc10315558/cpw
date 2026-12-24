@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Move the CPW web/API listener from the LAN address 192.168.0.168:8000 to loopback 127.0.0.1:8000.
+# HISTORICAL step (18:10-18:53): move the listener from 192.168.0.168:8000 to loopback 127.0.0.1:8000.
+# SUPERSEDED by 55-web-tailscale.sh (current: 100.64.0.1:8000). Do NOT rerun this file on the current deployment.
 # Only CPW_HOST changes; DB/HBase/Hive endpoints remain on 192.168.0.168.
 set -u
 echo "== before =="

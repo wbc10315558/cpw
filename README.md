@@ -4,7 +4,7 @@
 >
 > 交付环境：`bigdata`（4 vCPU / 31 GiB / 40 GB `/data` 数据盘 / 内网 `192.168.0.168`）  
 > 数据时点：2026-09-07 23:45（范围 2026-09-01~09-07）  
-> 代码与文档：本仓库；大屏服务：`http://127.0.0.1:8000/`（服务器回环，不暴露内网/公网；本机经 SSH 隧道访问）；API 文档：`http://127.0.0.1:8000/docs`
+> 代码与文档：本仓库；大屏服务：`http://100.64.0.1:8000/`（服务器 Tailscale 地址，仅 tailnet 内直连；不暴露内网/公网）；API 文档：`http://100.64.0.1:8000/docs`
 
 ## 1. 交付内容
 
@@ -23,19 +23,17 @@
 
 ## 2. 现场访问
 
-- **服务器本机（回环）**：`http://127.0.0.1:8000/`、`/docs`、`/openapi.json`、`/api/v1/health`
-- **从本机访问（推荐，SSH 隧道）**：Web 只监听服务器 `127.0.0.1:8000`，不监听内网地址或 `0.0.0.0`；用 SSH 把服务器回环端口映射到本机。
+- **Tailscale 内直接访问（推荐，无需 SSH 隧道）**：`http://100.64.0.1:8000/`、`/docs`、`/openapi.json`、`/api/v1/health`
+- Web 只监听服务器 `tailscale0` 的 `100.64.0.1:8000`，**不监听 `192.168.0.168`、`127.0.0.1`、`0.0.0.0` 或 `[::]`**。你的笔记本 `laptop-260728`（`100.64.1.4`）在同一 tailnet，浏览器可直接打开。
+- 非 tailnet 设备/临时隧道（可选）：
 
-```powershell
-# 本机 8000 空闲时：浏览器打开 http://127.0.0.1:8000/
-ssh -N -L 8000:127.0.0.1:8000 bigdata
-
-# 若本机 8000 被占用，改用 18000（前端测试脚本默认用 18000）
-ssh -N -L 18000:127.0.0.1:8000 bigdata
-# 此时浏览器打开 http://127.0.0.1:18000/
+```bash
+ssh -N -L 8000:100.64.0.1:8000 bigdata
+# 然后本机浏览器打开 http://127.0.0.1:8000/（仅非 tailnet 场景需要）
 ```
 
-- 安全边界：UFW 默认拒绝入站，仅 `22/tcp` 与 `192.168.0.0/24` 可访问；Web 显式监听 `127.0.0.1:8000`，**不监听 `192.168.0.168` / `0.0.0.0` / `[::]`**；内网直连 `http://192.168.0.168:8000/` 为 Connection refused，公网 8000 超时；无公网反向代理/CDN/在线瓦片。
+- 安全边界：Web 绑定 Tailscale 地址 `100.64.0.1`；Tailscale 的 `ts-input` 对 `tailscale0` 放行，UFW 未新增 8000 规则；tailnet 外无法到达（公网 `116.63.111.56:8000` 超时；内网 `192.168.0.168:8000` 与服务器回环 `127.0.0.1:8000` 均 Connection refused）；无公网反向代理/CDN/在线瓦片。`100.64.0.1` 属于 Tailscale/CGNAT 网段，不是公网 IP；访问控制边界是 Tailscale tailnet/ACL。
+- `cpw-web.service` 已设置 `After=tailscaled.service`、`Wants=tailscaled.service`；Tailscale 未启动时 `100.64.0.1` 不存在，服务会绑定失败并由 `Restart=on-failure` 重试。
 - 详细运维命令见 `docs/operations.md`。
 
 ### 实测 KPI（2026-09-07，全量口径）
@@ -97,17 +95,17 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
 $env:CPW_DB_PASSWORD='...'; .\.venv\Scripts\python -m pytest -q
-# 启动：$env:CPW_DB_PASSWORD='...'; .\.venv\Scripts\python run.py   (默认 127.0.0.1:8000，可用 CPW_HOST 覆盖)
+# 启动：$env:CPW_DB_PASSWORD='...'; .\.venv\Scripts\python run.py   (run.py 默认 127.0.0.1；本部署由 /etc/cpw/cpw.env 设 CPW_HOST=100.64.0.1)
 
 # 前端
 cd frontend
 npm ci
 npm run build        # 产出 dist/
-npm run dev          # 本地开发，/api 代理到 http://127.0.0.1:18000（SSH 隧道）
+npm run dev          # 本地开发，/api 默认代理到 http://127.0.0.1:18000；当前可直接用 VITE_API_TARGET=http://100.64.0.1:8000
 ```
 
 - 生产构建不含任何 mock 数据；所有数字来自相对路径 `/api/v1`。
-- 前端交互验收脚本与截图见 `frontend/tests/`、`frontend/screenshots/`；API 验收：`python ops/acceptance_api.py`（经 SSH 隧道 `127.0.0.1:18000`）。
+- 前端交互验收脚本与截图见 `frontend/tests/`、`frontend/screenshots/`；API 验收：`python ops/acceptance_api.py`（默认直连 `http://100.64.0.1:8000`，需在 tailnet 内）。
 - 远程部署/重建见 `docs/operations.md`、`data-pipeline/README.md`。
 
 ## 6. 与任务书示例的差异（必须阅读）
@@ -134,4 +132,4 @@ npm run dev          # 本地开发，/api 代理到 http://127.0.0.1:18000（SS
 - 单节点伪集群、副本 1、无 HA；仅适用于课程/演示与单机容量内使用。
 - Hive 使用 MR（4 核），大批量作业为分钟级；未启用 Tez/LLAP。
 - 数据仅一周且 09-07 故障；预测为星期感知历史加权模型，不能支撑全年规划（见 `docs/business-answers.md` 第 5 节）。
-- 系统未提供登录认证/TLS；访问控制依赖私网绑定 + UFW + SSH 隧道。跨网使用请加 VPN/认证反向代理。
+- 系统未提供登录认证/TLS；访问控制依赖 Tailscale tailnet/ACL（Web 只绑 `100.64.0.1`）+ 后端 UFW；非 tailnet 访问只能经 SSH 隧道。跨网使用请加 VPN/认证反向代理。

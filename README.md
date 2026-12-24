@@ -97,7 +97,7 @@ cpw 生成 (SEED=20260905) → CSV 3.67GB
 | `backend/` | FastAPI 源码、测试、requirements、README |
 | `frontend/` | Vue 3 + Vite + ECharts 源码、构建产物、交互自测 |
 | `data-pipeline/` | Hive SQL、Python 评分/预测/质量/装载、校验报告、复跑说明 |
-| `deploy/` | systemd 单元、远程部署脚本 |
+| `deploy/` | **模块化新机部署脚本（README/参数/版本表）**、systemd 单元、旧远程参考脚本 |
 | `ops/` | 审计网关 `bd.py`、一次性安装步骤、验收脚本、本地审计记录（`ops/audit/`，不入库） |
 | `cpw/` | 原始任务包（数据构造、任务书、参考图；runtime/大数据不入库） |
 
@@ -144,7 +144,7 @@ npm run dev          # 本地开发，/api 默认代理到 http://127.0.0.1:1800
 ## 8. 已知限制
 
 - 单节点伪集群、副本 1、无 HA；仅适用于课程/演示与单机容量内使用。
-- **全新机器一键式部署：当前未达到**。仓库含实际用过的安装脚本、systemd 单元与配置生成逻辑，但缺少总入口/幂等编排、secrets 生成、未入库运行时与预打包 tar 的构建上传；且 `05-download-components.sh` 仍下载旧 HBase 2.4.18/未用 Tez，硬编码 `bigdata`/`192.168.0.168`。详见 `docs/operations.md` §10（阻断项与一键化所需内容）；需要在干净虚机补齐并验证后才能宣称一键部署。
+- **全新机器部署：已提供模块化脚本，但仍不是单一 one-click**。新增 `deploy/` 模块（预检、纯文本 secrets 模板/校验、apt 基础包、MySQL、Hadoop、HBase 2.5.10-hadoop3、Hive、systemd、Web、无 CSV 的数据生成、构建归档），参数集中到 `deploy/deploy.env`，旧下载脚本已纠正为 HBase 2.5.10-hadoop3 并移除 Tez；详见 `deploy/README.md`。仍未整合：data-pipeline 长流程（按 `data-pipeline/README` 单独执行）、需 Node/npm 的前端构建、仍需用户填写的机器参数/密钥/上传归档；**未在干净虚机端到端验证**。详见 `docs/operations.md` §10。
 - Hive 使用 MR（4 核），大批量作业为分钟级；未启用 Tez/LLAP。
 - 数据仅一周且 09-07 故障；预测为星期感知历史加权模型，不能支撑全年规划（见 `docs/business-answers.md` 第 5 节）。
 - 系统未提供登录认证/TLS；**当前 Web 位于 `0.0.0.0:8000`，UFW 已按用户要求卸载（22:34），没有主机防火墙；实测公网可访问 8000 及 3306/8085/8088/9870/16010 等后端端口，云侧防护未拦截。** 只适合合成数据临时演示，请勿放入敏感数据；应立即在云安全组收紧或恢复主机防火墙/加认证反向代理与 TLS。

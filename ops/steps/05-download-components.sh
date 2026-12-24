@@ -12,8 +12,8 @@ fetch() {
 }
 fetch 'https://repo.huaweicloud.com/apache/hadoop/common/hadoop-3.3.6/hadoop-3.3.6.tar.gz' 'hadoop-3.3.6.tar.gz'
 fetch 'https://repo.huaweicloud.com/apache/hive/hive-3.1.3/apache-hive-3.1.3-bin.tar.gz' 'apache-hive-3.1.3-bin.tar.gz'
-fetch 'https://repo.huaweicloud.com/apache/hbase/2.4.18/hbase-2.4.18-bin.tar.gz' 'hbase-2.4.18-bin.tar.gz'
-fetch 'https://repo.huaweicloud.com/apache/tez/0.10.2/apache-tez-0.10.2-bin.tar.gz' 'apache-tez-0.10.2-bin.tar.gz'
+# 2026-12-25: 以实际服务器版本清单为准：HBase 2.5.10-hadoop3；不使用 Tez（MR 引擎）。
+fetch 'https://repo.huaweicloud.com/apache/hbase/2.5.10/hbase-2.5.10-hadoop3-bin.tar.gz' 'hbase-2.5.10-hadoop3-bin.tar.gz'
 fetch 'https://repo.huaweicloud.com/repository/maven/com/mysql/mysql-connector-j/8.0.33/mysql-connector-j-8.0.33.jar' 'mysql-connector-j-8.0.33.jar'
 echo '== downloaded =='
 ls -lh

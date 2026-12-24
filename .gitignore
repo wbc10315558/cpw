@@ -20,6 +20,8 @@ cpw/01-数据/ods/
 cpw/01-数据/dim/
 cpw/01-数据/hbase/
 ops/upload/
+deploy/deploy.env
+deploy/dist/
 *.tar.gz
 *.zip
 *.log

@@ -6,8 +6,8 @@
 
 | 角色 | 负责人 | 负责模块 / 文件 | 主要交付 |
 |---|---|---|---|
-| Lead / 架构与集成 | Lead Agent（root） | `docs/architecture.md`、`docs/api-contract.md`、`docs/data-model.md`、`docs/operations.md`、`docs/audit.md`、`docs/acceptance.md`、`deploy/`、`ops/`、`README.md` | 版本选型与约束落地；Hadoop/Hive/HBase/MySQL/Java 原生部署；systemd 化与 UFW 安全；审计网关与定时镜像；接口/数据模型契约；服务部署、集成验收、性能与安全测试；最终评审与提交 |
-| 后端工程师 | backend agent | `backend/`（`app/`、`tests/`、`requirements.txt`、`README.md`） | FastAPI + Pydantic v2；21 个 `/api/v1` 接口；MySQL 只读查询；HBase REST 点查与街道扫描；健康检查/降级；指标格式化；预测指标与质量摘要；单元测试 |
+| Lead / 架构与集成 | Lead Agent（root） | `docs/architecture.md`、`docs/api-contract.md`、`docs/data-model.md`、`docs/operations.md`、`docs/audit.md`、`docs/acceptance.md`、`docs/CPW-D4-设计说明.pdf`、`docs/d4/`、`deploy/`、`ops/`、`README.md` | 版本选型与约束落地；Hadoop/Hive/HBase/MySQL/Java 原生部署；systemd 化与 UFW 安全；审计网关与定时镜像；接口/数据模型契约；服务部署、集成验收、性能与安全测试；D4 设计说明 PDF；最终评审与提交 |
+| 后端工程师 | backend agent | `backend/`（`app/`、`tests/`、`requirements.txt`、`README.md`） | FastAPI + Pydantic v2；20 个 `/api/v1` 接口；MySQL 只读查询；HBase REST 点查与街道扫描；健康检查/降级；指标格式化；预测指标与质量摘要；单元测试 |
 | 前端工程师 | frontend agent | `frontend/`（`src/`、`public/`、`index.html`、`package.json`、`vite.config.*`、`tests/`、`screenshots/`） | Vue 3 + Vite + ECharts 5；1920×1080 五区舞台与等比缩放；28,110 点空间一张图、区划聚合、96 帧播放；KPI/口径浮层；左/右/底部全部面板；联动与容错；三分辨率与交互自测 |
 | 数据平台工程师 | pipeline agent | `data-pipeline/`、`docs/metrics.md`、`docs/data-lineage.md` | Hive DDL/DWD/DWS/ADS SQL；HDFS 原始层；清洗与聚合；评分（缺口/闲置）；星期感知预测；数据质量与对账；MySQL 20 表装载；HBase 3 表装载；状态文件与校验报告 |
 

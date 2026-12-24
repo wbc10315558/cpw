@@ -36,3 +36,4 @@ ops/audit/sync.log
 frontend/screenshots/
 frontend/test-results/
 frontend/playwright-report/
+docs/d4/preview/

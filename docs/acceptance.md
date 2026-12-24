@@ -11,12 +11,12 @@
 | 环境与约束 | 单机原生部署；无 Docker；Hadoop 3.3.6 伪集群；Hive 3.1.3 / HBase 2.5.10-hadoop3 / MySQL 8.0.46；服务 systemd 化 | §2 |
 | 数据构造与校验 | 原始数据 3,669 MB；`verify_data.py` 与基线一致（车侧 36,151,694 行、网侧 18,555,489 行等） | §3、`docs/evidence/dataset-validation.json` |
 | Hive / MySQL / HBase | Hive ODS/DWD/DWS/ADS 真实执行；MySQL `cpw_app` **20 张表**；HBase `cpw` **3 张表**；服务层数字通过守恒/对账校验 | §4 |
-| 后端/API | 168 项单元测试通过；19 个业务路径 + OpenAPI/docs；真实 MySQL/HBase/状态文件联调 | §5、`docs/evidence/api-acceptance.json` |
+| 后端/API | 169 项单元测试通过；20 个业务路径 + OpenAPI/docs；真实 MySQL/HBase/状态文件联调；7 日 API 验收 183/0 | §5、§11、`docs/evidence/api-acceptance.json` |
 | 前端/大屏 | 三分辨率无滚动/等比缩放；28,110 点、区划聚合、96 帧播放、三级联动、口径浮层、容错；真实数据 E2E | §6、`docs/evidence/frontend-acceptance.json`、截图 |
 | 安全 | **当前 UFW 已按用户要求卸载（无主机防火墙），Web 监听 `0.0.0.0:8000`；实测公网可直达 8000 以及 3306/8085/8086/8088/9870/16010/16030/10000/10002/9083/2181/9000/16000/16020 等后端端口；云侧防护未拦截；无登录/TLS。必须立即在云安全组或恢复主机防火墙收紧** | §7、§7.4 |
 | 审计 | 远程操作自动留痕（本地 + 服务器副本；交付期 5 分钟计划任务镜像已清理）；日志密钥扫描 0 命中 | §8、`ops/audit/` |
 | 已知差异 | 任务书示例 7.8%/15.68–15.91、郊区口径、部分资产行数；按实测与生成数据如实记录 | §9 |
-| 未执行 | 未生成 PDF/录屏（用户明确指示）；未执行整机 reboot（已完成 systemd 全停→启动冷启动验证） | §9 |
+| 未执行/新增 | D4 设计说明 PDF 已按 2026-12-25 用户要求生成（12 页，见 §15）；D5 录屏未生成；未执行整机 reboot（已完成 systemd 全停→启动冷启动验证） | §9、§15 |
 
 ## 2. 环境与约束
 
@@ -141,10 +141,10 @@
 
 ### 5.1 实现与测试
 
-- FastAPI 应用：`backend/app/main.py`（工厂、统一错误 `{"detail": ...}`、GZip、CORS、同源静态 SPA）、`app/api.py`（**19 个 `/api/v1` 路径**）、Pydantic v2 response models、`/docs` + `/redoc` + `/openapi.json`。
+- FastAPI 应用：`backend/app/main.py`（工厂、统一错误 `{"detail": ...}`、GZip、CORS、同源静态 SPA）、`app/api.py`（**20 个 `/api/v1` 路径**，含 2026-12-25 新增 `/supply-structure/runtime`）、Pydantic v2 response models、`/docs` + `/redoc` + `/openapi.json`。
 - 数据访问：`cpw_api` 只读 MySQL（PyMySQL）；HBase REST（`/version/cluster` 健康检查；`cpw:grid_latest` 点查、`cpw:street_15min` 前缀扫描→scanner→逐行 GET，96 行完整才采用，否则回落 `ads_street_15min`）；Hive 仅 TCP 探活；状态文件读取 `run_meta.json` / `map_scales.json` / `score_meta.json`。
-- 单元测试：`pytest` **168 passed**（SQLite 伪库覆盖全部 20 表 + 本地 HBase REST 模拟；19 个端点、错误语义、HBase 各状态、静态 SPA、预测独立复算、质量动态文案）；`compileall`、pyflakes 通过。
-- 真实环境接口验收：`python ops/acceptance_api.py` → `docs/evidence/api-acceptance.json`：**120 项检查通过 / 0 失败**（覆盖全部 19 路径、KPI/排行/结构/地图/时段/详情/街道/供需/质量/预测/公式/404/422/降级）。
+- 单元测试：`pytest` **169 passed**（SQLite 伪库覆盖全部 20 表 + 本地 HBase REST 模拟；20 个端点、错误语义、HBase 各状态、静态 SPA、预测独立复算、质量动态文案、分时运行观测）；`compileall`、pyflakes 通过。
+- 真实环境接口验收：`python ops/acceptance_api.py` → `docs/evidence/api-acceptance.json`：**183 项检查通过 / 0 失败**（20 个路径、7 日 KPI/排行/结构/地图/时段/详情/街道/供需/质量/预测/公式/404/422/降级；2026-12-25 01:38 更新）。
 - 响应耗时（本机经 Tailscale 直连 + 服务端 1 worker；含网络/GZip；非严格基准，单位 ms，最新报告 `docs/evidence/api-acceptance.json`）：`health 99`、`kpis 100`、`districts/ranking 53`、`map/grid energy 532`、`map/grid traffic 648`、`map/grid load_rate 374`、`map/grid slot≈120`、`map/districts 250`、`grid detail 97`、`streets/top 103`、`street intraday(HBase) 91`、`supply-demand 129/132`、`quality 124`、`forecast（冷）650`；全部 <1s。GZip 后 28,110 点地图约 250KB 线传输；地图帧有 TTL/LRU 缓存。
 - 关键实测见 §4.5。
 
@@ -268,10 +268,10 @@
 2. **郊区口径**：实测郊区 5 区桩占 9.58%、充电量占 0.42%（不是相反）；页面页脚按实测方向展示。
 3. **体量/行数差异**：原始 CSV 3,669 MB（参考 JSON 3,728 MB）；`grid_pile_profile` 实际 24,416 行（旧文档 21,709）；`ads_forecast` 按 480,000 行装载（任务书资产清单 479,872）。服务层关键 KPI 与任务书一致（日充电量 2,465,487；负载率 1.43%；全量/正常桩数、容量一致）。
 4. **HBase 街道车流口径**：`cpw:street_15min`/`street_daily` 来自任务包 HBase 导出 CSV（原始有效车侧行含重复；09-07 车流 42,815,050），作为“原始导出基线”；MySQL 服务表来自清洗 DWD（09-07 42,798,841）。电量/负荷完全一致；街道车流差约 0.04%。`/streets/{code}/intraday` 优先 HBase，回落 MySQL 时返回 `source=mysql-fallback`；`cpw:grid_latest` 点查用于网格详情。
-5. **D4/D5**：按用户“只关注代码和文档，不需要 PDF/图片等仅提高观赏性操作”，未生成 8–12 页 PDF 与 5 分钟录屏；设计说明以 Markdown 交付（`docs/architecture.md`、`docs/metrics.md`、`docs/business-answers.md`），验收以可复跑脚本与证据代替视频。D6 分工见 `docs/team.md`。
+5. **D4/D5**：D4 设计说明 PDF 已按用户 2026-12-25 要求生成（**`docs/CPW-D4-设计说明.pdf`，12 页**；见 §15）；D5 5 分钟录屏仍未生成（原用户指示），验收以可复跑脚本与证据代替视频。D6 分工见 `docs/team.md`。
 6. **高可用/扩展**：单节点、副本 1、无 NameNode HA / HBase 多 RS / MySQL 主从；Hive 使用 MR（未启用 Tez/LLAP）；适用于课程/演示，不作为生产高可用方案。
 7. **安全边界（最新状态）**：**Web 当前监听 `0.0.0.0:8000`，UFW 已按用户要求停用、卸载并清理（无主机防火墙），公网 `http://116.63.111.56:8000/` 可直接访问，无登录/TLS/限流；且实测 3306/8085/8086/8088/9870/16010/16030/10000/10002/9083/2181/9000/16000/16020 等后端端口也公网可达，云侧防护未拦截。** 这已覆盖最初“Web 不得直接暴露公网”的约束；仅建议用于合成数据演示。**应立即在云安全组只放行 22/8000 并屏蔽后端端口，或恢复主机防火墙**；UFW 已卸载，不能再执行 `ufw delete`。
-8. **PDF 展示图**：未将任何运行信息打印为 PDF；`cpw/02-大屏任务书/图/` 为任务包原始参考图，保留不动。
+8. **PDF 范围**：D4 设计说明 PDF 中引用了实机截图与实测指标用于解释原理/口径；未制作以打印或静态图片替代运行监控的产物；`cpw/02-大屏任务书/图/` 为任务包原始参考图，保留不动。
 9. **性能缺口**：28,110 点单次 `setOption` 在 headless 软件 Canvas 下约 0.5s，未达任务书建议的 <100ms；指标切换仍 <1s，首屏核心 <1.5s，5k 分时帧约 72ms/800ms 节奏。为保留 `visualMap` 正确着色未开启 `large:true`。
 10. **整机重启未执行**：已将所有 `cpw-*` 单元 `enable` 并完成一次“全停→按依赖启动”的 systemd 冷启动验证；未做整机 `reboot`（避免在交付窗口引入不必要中断）。MySQL 系统单元为 enabled。
 11. **UFW 移除与公网暴露（最新状态）**：`CPW_HOST=0.0.0.0`、**UFW 已卸载（无主机防火墙，iptables INPUT policy ACCEPT，仅 Tailscale ts-input）**；公网可访问 8000 及多个后端端口（见 §7.4 实测），无认证/TLS。`cpw-web.service` 已不依赖 `tailscaled`。**不能再用 `ufw` 命令回滚**；需要在云安全组收紧或恢复主机防火墙（重装 ufw/iptables/nftables）。若改回 `CPW_HOST=100.64.0.1`，需恢复 `After/Wants=tailscaled.service`；若改回 `127.0.0.1`，用 SSH 隧道。操作见 `docs/operations.md`。
@@ -331,3 +331,11 @@ Get-Content ops/audit/sync.log -Tail 5
 - **接口**：新增 `GET /api/v1/supply-structure/runtime?dt=YYYY-MM-DD&slot=0..96`（第 20 个路径；`slot=0` 返回 `day_mean` 全天均值，1..96 返回 15 分钟实测量；缺数据 404、越界 422）。字段：`total_piles, occupied_piles, free_piles, charging_power_kw, occupancy_rate, free_rate, observed_rows, expected_rows, time_label, granularity, source, note`。后端单测 **169 passed**（新增 runtime 测试及 20 路径断言）。
 - **前端**：`store/dashboard.js` 新增 `pileOpsCache` / `ensurePileOps` 并用 `watch(date|slot)` 自动加载；`SupplyStructure.vue` 新增「分时运行 15min」行（占用/空闲占比条 + 占用、空闲、观测总桩、充电功率 + 时段标签），`slot=0` 标注「全天均值（96 时段）」，随 15 分钟时间轴/播放逐帧更新。实测样例：2026-09-07 slot72（17:45–18:00）占用 17,786、空闲 27,930、观测总桩 45,716、充电 202,092.8 kW（观测 4,073/5,000 行，处于故障窗口）；2026-09-06 slot72 占用 19,075、充电 197,923.7 kW；2026-09-06 slot0 日均占用 10,339.4、充电 86,278.4 kW。静态台账在切换前后保持正常 54,987 / 检修 572 / 离线 562 / 故障 587。
 - **测试**：新增 `frontend/tests/supply-runtime.mjs`，真实后端 **13 passed / 0 failed**（默认 slot0 日均、切日期、切 slot72、切回日期、复位快照、静态台账不变、数值≠日均、面板不裁切、无 console 错误）；证据 `docs/evidence/frontend-supply-runtime.json`，截图 `frontend/screenshots/live/supply-runtime-2026-09-06-slot72.png`、`supply-runtime-2026-09-07-slot72.png`。完整 live E2E **126/0**，日期切换 33/0，供需定位 12/0。
+
+## 15. 2026-12-25 新增：D4 设计说明 PDF（12 页）
+
+- **交付文件**：`docs/CPW-D4-设计说明.pdf`（A4，12 页，约 2.93 MB，PDF 文本可检索、中文字体已嵌入；标题元数据 `CPW · D4 设计说明 · 计算原理与后端数据库操作`）。
+- **内容结构**：封面；目录与设计原则；总体架构与数据流；Hive 加工原理（DWD 清洗、可加性聚合、DWS 公式与 SQL 摘录）；服务层 MySQL 20 表 + HBase 3 表（RowKey、索引、装载与 state）；读路径/API 操作（20 条路径 → 数据库操作、SQL 下推、缓存、降级）；前端数据计算（一）（KPI、7 日趋势、96 点、区排名、街道、桩型、供给侧、15 分钟运行观测）；前端数据计算（二）（地图 SQL/p99+sqrt、NULL/0、区划聚合、网格 HBase 点查、街道前缀扫描/MySQL 回落、7 日 3.36M 网格的 Hive map-only + pandas 重建）；评分/质量/预测（公式、表、条件聚合与实值）；可视化设计（实机截图、图形选型理由、颜色/交互/性能取舍）；**口径声明表**；验证、差异与边界。
+- **源文件与重建**：`docs/d4/d4.html`、`docs/d4/d4.css`、`docs/d4/assets/overview.png`（实机截图副本）、`docs/d4/build_d4.cjs`（Playwright + Edge 打印 A4 PDF）。重建：`node docs/d4/build_d4.cjs`；布局 QA 日志见 `docs/d4/build.log`（页 2–12 无溢出；封面装饰性伪元素被裁剪，不计内容溢出）。
+- **QA 工具与结果**：`docs/d4/check_pdf.py`（pypdf，bundled Python 运行）验证页数 = **12**、每页 A4（595×841.9 pt）、每页页脚页码、文本可提取、含关键值（20 张 MySQL / 3 张 HBase / 57,972,208 / 4,298,321 / 36,122,792 / 15.57 / 0.4303 / 3,216,159 / 3,360,000 等）、字体嵌入（Microsoft YaHei、Segoe UI、Consolas 等）。另以 LibreOffice 渲染抽查第 1/10/12 页，视觉无裁切/重叠。
+- **状态变化**：此前交付说明中“不生成 PDF”的条目已由本条覆盖：D4 PDF 现已生成；D5 录屏仍未生成（用户仅要求生成 D4）。任务书原始参考图不变，系统运行数据与部署状态未因生成 PDF 发生修改（仅生成本地文档与静态截图副本）。

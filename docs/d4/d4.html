@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>CPW · D4 设计说明 · 计算原理与后端数据库操作</title>
+<link rel="stylesheet" href="d4.css">
+</head>
+<body>
+
+<!-- ============================ P1 COVER ============================ -->
+<section class="page cover">
+  <div class="cover-top">
+    <div class="brand"><i></i>CPW · D4 设计说明</div>
+    <div>V1.0 &nbsp;·&nbsp; 2026-12-25</div>
+  </div>
+  <div class="cover-main">
+    <div class="cover-badge">《大数据可视化》期末大作业 · 交付文档</div>
+    <h1>上海市车桩网<br><span>充电服务运行监测大屏</span></h1>
+    <div class="cover-sub">从原始数据到一块屏</div>
+    <div class="cover-desc">D4 设计说明：计算原理、后端数据库操作与可视化设计。说明每一个前端数字如何从 3.67 GB 原始数据经 Hive、MySQL、HBase 与 FastAPI 计算而来。</div>
+    <div class="cover-tags">
+      <span>Hadoop 3.3.6 伪集群</span><span>Hive 3.1.3 · MR</span><span>HBase 2.5.10-hadoop3</span><span>MySQL 8.0.46</span><span>FastAPI</span><span>Vue 3 + ECharts 5</span><span>原生部署 · systemd</span>
+    </div>
+  </div>
+  <div class="cover-stats">
+    <div class="cover-stat"><b>3.67<small>GB</small></b><span>原始 CSV · 7 天 · 约 5,797 万行事实</span></div>
+    <div class="cover-stat"><b>20<small>张</small></b><span>MySQL 服务表 · 7 维表 + 13 ADS 表</span></div>
+    <div class="cover-stat"><b>3<small>张</small></b><span>HBase 表 · 街道 15 分钟 / 日 / 网格最新</span></div>
+    <div class="cover-stat"><b>20<small>条</small></b><span>FastAPI 只读业务路径 · Pydantic 契约</span></div>
+  </div>
+  <div class="cover-note">
+    <span>数据范围 2026-09-01 — 2026-09-07（最新 09-07） · 500 m 网格 · 15 分钟粒度</span>
+    <span>合成数据 · SEED 20260905 · 口径以实测为准</span>
+  </div>
+  <div class="cover-shot"><img src="assets/overview.png" alt=""></div>
+  <div class="cover-shot-caption">1920×1080 实机截图 · 2026-12-25 · 当前页面已含业务日期切换与 15 分钟分时运行观测</div>
+</section>
+
+<!-- ============================ P2 TOC / PRINCIPLES ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">目录与设计原则</span></div>
+  <div class="cols-58">
+    <div>
+      <div class="kicker">Contents</div>
+      <h2 style="margin:0 0 2.5mm;font-size:19pt;">目录</h2>
+      <div class="toc">
+        <div class="row"><span class="no">01</span><span class="tt">设计目标与原则<span>先算对，再查快；真实链路、可解释、可回退</span></span><span class="pg">02</span></div>
+        <div class="row"><span class="no">02</span><span class="tt">总体架构与数据流<span>原始数据 → HDFS → Hive → MySQL / HBase → API → 大屏</span></span><span class="pg">03</span></div>
+        <div class="row"><span class="no">03</span><span class="tt">Hive 加工原理<span>粒度对齐、清洗、可加性聚合与比率重算</span></span><span class="pg">04</span></div>
+        <div class="row"><span class="no">04</span><span class="tt">服务层数据库<span>20 张 MySQL 表、3 张 HBase 表、装载与索引</span></span><span class="pg">05</span></div>
+        <div class="row"><span class="no">05</span><span class="tt">读路径与 API 操作<span>参数白名单、SQL 下推、缓存、降级与错误语义</span></span><span class="pg">06</span></div>
+        <div class="row"><span class="no">06</span><span class="tt">前端数据的计算（一）<span>KPI、7 日趋势、96 点曲线、区街排名、结构与运行观测</span></span><span class="pg">07</span></div>
+        <div class="row"><span class="no">07</span><span class="tt">前端数据的计算（二）<span>空间一张图、p99/sqrt 色域、区划聚合、网格与街道下钻</span></span><span class="pg">08</span></div>
+        <div class="row"><span class="no">08</span><span class="tt">评分、质量与预测<span>缺口/闲置公式、对账、预测模型与 SQL 条件聚合</span></span><span class="pg">09</span></div>
+        <div class="row"><span class="no">09</span><span class="tt">可视化设计<span>一屏布局、图形选型理由、颜色与交互、性能取舍</span></span><span class="pg">10</span></div>
+        <div class="row"><span class="no">10</span><span class="tt">口径声明表<span>每个指标的公式、来源、边界与代表实值</span></span><span class="pg">11</span></div>
+        <div class="row"><span class="no">11</span><span class="tt">验证、差异与边界<span>测试证据、不可复现示例、Hive 缺陷修正与局限</span></span><span class="pg">12</span></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card teal">
+        <h4>如何读这份文档</h4>
+        <div class="steps" style="margin-top:1.5mm;">
+          <div class="st"><b>看原理</b><span>先读 §02–§03：为什么批处理要先清洗、对齐粒度、重算比率。</span></div>
+          <div class="st"><b>看数据库操作</b><span>§03–§08 逐一列出 Hive SQL、MySQL SELECT / JOIN / GROUP BY / ORDER BY / LIMIT、HBase RowKey 与 REST 读取。</span></div>
+          <div class="st"><b>看设计取舍</b><span>§09–§10：图形为何这样选，口径表如何避免误读，哪些边界如实保留。</span></div>
+        </div>
+      </div>
+      <div class="card amber">
+        <h4>一句话原则</h4>
+        <p style="font-size:8.6pt;line-height:1.65;color:#4d3b22;"><b>重计算留在批处理，轻查询留给在线服务；</b>前端只拿所需列与聚合结果，所有缺失保留 NULL / undefined，不以 0 或伪造值填补。</p>
+      </div>
+      <div class="card white">
+        <h4>数据时点与版本</h4>
+        <p class="small">最新业务日：<b>2026-09-07</b>；范围 09-01~09-07。<br>文档：v1.0 / 2026-12-25。对应系统：<span class="mono">cpw-web</span>（Bigdata，4 vCPU / 31 GiB / 40 GB 数据盘）。</p>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:5mm;">
+    <div class="sec"><span class="num">01</span><h2>设计目标与原则</h2></div>
+    <p class="lede">目标不是“把图做满一屏”，而是让一屏上的每个数字都回答三个问题：<b>它是什么口径、从哪里算出来、为什么这样展示。</b></p>
+    <div class="goal-grid mt3">
+      <div class="goal"><b><i></i>真实链路</b><span>35+ 百万行原始事实经 HDFS → Hive DWD/DWS → MySQL/HBase 实际加工；不是把 CSV 或 mock 值直接塞进接口。</span></div>
+      <div class="goal"><b><i></i>一屏可读</b><span>1920×1080 固定 16:9 舞台，无滚动；三档分辨率等比缩放；数值、排名、地图、曲线、口径层在同一视线内。</span></div>
+      <div class="goal"><b><i></i>口径可解释</b><span>每个 KPI 与面板都有公式、来源、备注；接口响应内含 definitions；页面上问号可逐项展开。</span></div>
+      <div class="goal"><b><i></i>查询可承受</b><span>聚合在 Hive 批处理或 MySQL 端完成；在线只做按主键/索引的投影、排序、LIMIT、小聚合，配合缓存与 GZip。</span></div>
+      <div class="goal"><b><i></i>错误可回退</b><span>街道曲线 HBase 失败回落 MySQL；接口失败回落会话缓存；页面显示“回落/不可用”，不伪造为正常数据。</span></div>
+      <div class="goal"><b><i></i>结果可复算</b><span>数据校验 285/0、API 验收 183/0、后端单测 169、每次远程操作有审计；关键结果能在脚本与 SQL 中重放。</span></div>
+    </div>
+  </div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">02 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P3 ARCHITECTURE ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">总体架构与数据流</span></div>
+  <div class="sec"><span class="num">02</span><h2>总体架构：把重计算留在批处理</h2></div>
+  <p class="lede">系统分六层：<b>数据源 → HDFS → Hive 批处理 → 服务化存储 → FastAPI 只读接口 → Vue/ECharts 大屏</b>。一次批处理把约 5,797 万行事实压成约 430 万行可查询的服务表；在线请求不再扫描原始明细。</p>
+
+  <div class="flow mt4">
+    <div class="step"><span class="sn">01</span><b>原始数据</b><span>cpw 生成脚本<br>SEED=20260905<br>3.67 GB CSV · 7 天</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="sn">02</span><b>HDFS</b><span>/cpw/ods 原始 CSV<br>/cpw/dim 维表<br>Hadoop 3.3.6 伪集群</span></div>
+    <div class="arrow">→</div>
+    <div class="step hl"><span class="sn">03</span><b>Hive 3.1.3<br>MR 引擎</b><span>ODS 外部表<br>DWD 清洗 · DWS 聚合<br>导出 cpw_ads</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="sn">04</span><b>服务化存储</b><span>MySQL cpw_app<br>20 张服务表<br>HBase 3 表 + state JSON</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="sn">05</span><b>FastAPI</b><span>20 条只读路径<br>Pydantic 契约<br>SQL 下推 · 缓存 · 降级</span></div>
+    <div class="arrow">→</div>
+    <div class="step dark"><span class="sn">06</span><b>Vue 3 +<br>ECharts 5</b><span>1920×1080 舞台<br>地图 / 排名 / 趋势<br>口径弹窗 · 日期切换</span></div>
+  </div>
+
+  <div class="cols-58 mt3">
+    <div class="table-wrap">
+      <table class="tbl compact">
+        <thead><tr><th style="width:15%">层</th><th style="width:18%">技术</th><th>主要动作</th><th style="width:23%">产物 / 规模</th></tr></thead>
+        <tbody>
+          <tr><td>源 / 采集</td><td>cpw 脚本 + HDFS</td><td>生成合成事实与维表；原样上传 /cpw/ods、/cpw/dim</td><td>3.67 GB；5,797 万行事实</td></tr>
+          <tr><td>明细 DWD</td><td>Hive ORC · MR</td><td>车侧：JOIN dim_grid 校验、8 列 DISTINCT、派生 slot；桩/网侧原样复制脏值</td><td>vehicle 36,122,792；pile 3,265,025；power 18,555,489</td></tr>
+          <tr><td>汇总 DWS</td><td>Hive SQL</td><td>按 dt / slot / grid / street / xzq 做 SUM、MAX、COUNT；水位与对账</td><td>city 672；trend 7；street 1,582；district 112；quality 38 键</td></tr>
+          <tr><td>服务 ADS</td><td>Python + MySQL + HBase</td><td>评分、预测、质量键；LOAD DATA 入 20 表；ImportTsv 入 HBase；state 写尺度/元数据</td><td>grid_snapshot 196,770；grid_15min 3,360,000；forecast 480,000</td></tr>
+          <tr><td>接口 / 展示</td><td>FastAPI · Vue 3 · ECharts 5</td><td>参数校验、SQL 投影/聚合、缓存序列化；前端只做格式化、图形编码与交互</td><td>20 paths；OpenAPI；1 屏 10 面板</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="stack">
+      <div class="card teal">
+        <h4>三条设计主线</h4>
+        <ul class="clean small">
+          <li><b>宽表预计算：</b>一个面板/一次交互对应一个 ADS 表或一个索引范围；95% 的请求不需要多表 JOIN。</li>
+          <li><b>口径单一来源：</b>公式与阈值集中在 data-model / metrics / catalog；Hive/Score/Backend 使用同一份定义，避免“三个地方各算一次”。</li>
+          <li><b>只读隔离：</b>在线 API 用 <span class="mono">cpw_api</span> 只读账号；Hive/HBase/MySQL 的写入只发生在流水线/装载，不由页面触发。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>读路径的层次边界</h4>
+        <p class="small" style="margin-bottom:1mm;"><b class="mono">/api/v1</b> → 参数在 Pydantic 处定型（日期、slot、metric、limit）→ catalog 白名单映射到列名/表 → 参数化 SQL 或 HBase RowKey → 统一格式化为数值 + display + definition。任何层发现无数据，返回 404 / 422 / 503 或显式回落，不用 0 伪装。</p>
+        <p class="tiny">状态文件：<span class="mono">run_meta.json</span>（数据时点/校验）、<span class="mono">map_scales.json</span>（各日各指标 p99）、<span class="mono">score_meta.json</span>（分位阈值/权重）、<span class="mono">forecast_meta.json</span>、<span class="mono">pile_ops_15min.json</span>（679 行分时运行观测）。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout mt4"><b>核心思想：</b>在线查询的复杂度不随原始数据量线性增长。Hive 用一次 4 核单机的分钟级批处理，换取页面每次请求只读几百到几千行索引行；HBase 只承担按键点查与前缀扫描，不承担复杂聚合。</div>
+  <div class="metric-row mt3">
+    <div class="metric teal"><div class="lab">原始事实行数（三侧合计）</div><div class="val">57,972,208</div><div class="sub">车 36,151,694 + 桩 3,265,025 + 网 18,555,489</div></div>
+    <div class="metric"><div class="lab">清洗后 DWD 行数</div><div class="val">57,943,306</div><div class="sub">仅车侧清除 14,457 坏行 + 14,445 重复</div></div>
+    <div class="metric blue"><div class="lab">MySQL 服务表行数</div><div class="val">4,298,321</div><div class="sub">20 表合计；其中网格两表 3,556,770 行</div></div>
+    <div class="metric amber"><div class="lab">HBase 三表行数</div><div class="val">181,564</div><div class="sub">街道 15min / 日 + 网格最新</div></div>
+  </div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">03 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P4 HIVE ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">Hive 加工原理</span></div>
+  <div class="sec"><span class="num">03</span><h2>Hive 加工：先清洗对齐，再按可加性聚合</h2></div>
+  <p class="lede">事实表有三种粒度：车侧、桩侧、网侧都以 <b>(dt, grid_id, slot)</b> 为核心键。Hive 的原则是：先把键对齐并剔除可判定的坏行，再做可加量的 SUM/COUNT；比率类指标在聚合结果上<b>重新按分子/分母计算</b>，而不是对“每个网格的率”求平均。</p>
+
+  <div class="metric-row mt3">
+    <div class="metric teal"><div class="lab">车侧 · vehicle_15min</div><div class="val">36,151,694 <small>原始</small></div><div class="sub">DWD 36,122,792；剔除坏 grid 14,457 + 重复 14,445</div></div>
+    <div class="metric"><div class="lab">桩侧 · pile_15min</div><div class="val">3,265,025</div><div class="sub">55 列宽表；保留负功率/不一致脏值</div></div>
+    <div class="metric"><div class="lab">网侧 · power_15min</div><div class="val">18,555,489</div><div class="sub">9 列；原始脏值保留作质量证据</div></div>
+    <div class="metric"><div class="lab">时间粒度</div><div class="val">7 <small>天 × 96</small></div><div class="sub">15 分钟；slot=1..96，slot=0=全天</div></div>
+  </div>
+
+  <div class="cols-58 mt3">
+    <div>
+      <div class="kicker">SQL · DWD vehicle（代表日）</div>
+      <div class="code"><span class="cm">-- 03d_dwd_vehicle.sql：有效网格 + 8 列精确去重 + 派生 slot</span>
+<span class="cl">INSERT OVERWRITE</span> TABLE cpw_dwd.dwd_vehicle_15min <span class="cl">PARTITION</span> (dt=<span class="cs">'20260901'</span>)
+<span class="cl">SELECT DISTINCT</span> start_time_15min, grid_id, vehicle_type,
+       num_vehicle, num_vehicle_d, num_vehicle_p, num_vehicle_c,
+       avg_soc, slot
+<span class="cl">FROM</span> (
+  <span class="cl">SELECT</span> /*+ MAPJOIN(g) */ v.*,
+    <span class="cl">CAST</span>(<span class="cl">substr</span>(v.start_time_15min,12,2) <span class="cl">AS INT</span>)*4
+    + <span class="cl">CAST</span>(<span class="cl">CAST</span>(<span class="cl">substr</span>(v.start_time_15min,15,2) <span class="cl">AS INT</span>)/15 <span class="cl">AS INT</span>) + 1 <span class="cl">AS</span> slot
+  <span class="cl">FROM</span> cpw_ods.vehicle_15min v
+  <span class="cl">JOIN</span> cpw_dim.dim_grid g <span class="cl">ON</span> v.grid_id = g.grid_id
+  <span class="cl">WHERE</span> v.dt=<span class="cs">'20260901'</span>
+) t;</div>
+      <div class="code-cap">实际脚本对 7 天逐日执行；上行为结构摘要。原始 CSV → DWD 的差异：36,151,694 − 14,457 − 14,445 = 36,122,792。</div>
+    </div>
+    <div class="stack">
+      <div class="card teal">
+        <h4>清洗与对齐的三条原则</h4>
+        <div class="steps" style="margin-top:1mm;">
+          <div class="st"><b>先判有效键</b><span>车侧只保留存在于 <span class="mono">dim_grid</span> 的 grid_id；坏 grid（14,457 行）不参与任何聚合。</span></div>
+          <div class="st"><b>重复只去完全重复</b><span>8 个字段（含 avg_soc）完全相同才算重复；14,445 行多余重复被移除，保留不同车辆类型的合法多行。</span></div>
+          <div class="st"><b>脏值保留、缺测不补</b><span>桩/网侧原始负功率、×10 异常、t≠o+f 不静默剔除；它们是质量证据。缺测行不造 0，NULL 按缺测参与分母与率。</span></div>
+        </div>
+      </div>
+      <div class="formula"><b>可加量（先 SUM，再派生）</b><br>energy = Σ charge_load_kw × 0.25<br>load_rate = energy ÷ (capacity_total_kw × 24 h)<br>avg_load_kw = energy ÷ 24；peak = MAX(slot)，peak_slot = argmax</div>
+    </div>
+  </div>
+
+  <div class="table-wrap mt3">
+    <table class="tbl compact">
+      <thead><tr><th style="width:21%">DWS / 输出表</th><th style="width:21%">粒度与来源</th><th>Hive 操作（实际 SQL 要点）</th><th style="width:18%">行数</th></tr></thead>
+      <tbody>
+        <tr><td><b>dws_city_15min</b></td><td>dt × slot；power + vehicle</td><td>power 按 dt,slot 求 SUM(charge_load / station_load / pv_gen)；FULL OUTER JOIN 车侧清洗后的 SUM(vehicle / charging vehicle)，缺侧保留 NULL</td><td class="num">672</td></tr>
+        <tr><td><b>dws_city_daily</b> → ads_kpi</td><td>dt；city_15min + source_quality + dims</td><td>energy = SUM(charge)×0.25；peak = 关联每日 MAX；load_rate = energy/(capacity×24)；missing_rate = 1 − rows_power/(28,110×96)；与 dim_date、静态计数交叉连接</td><td class="num">7 → KPI 7</td></tr>
+        <tr><td><b>dws_street_15min / daily</b></td><td>dt × slot × street；clean vehicle + power</td><td>power/vehicle JOIN dim_grid 后按 street_code 汇总；226×7×96 全量零填充；日表 energy 由 15min 汇总、peak=max、ratio=车流/桩数</td><td class="num">151,872 / 1,582</td></tr>
+        <tr><td><b>dws_district_15min / daily</b></td><td>dt × slot × xzq；街道/区日汇总</td><td>由街道 15min 按 xzq 再做 SUM；区日电量不取整、avg_daily_traffic=7 日车流/7；容量、桩数取静态维表</td><td class="num">10,752 / 112</td></tr>
+        <tr><td><b>dws_pile_ops_15min</b>（05m）</td><td>dt × slot；DWD pile</td><td>SUM(pile_t_sum / pile_o_sum / pile_f_sum / pile_p_sum) + COUNT(*) observed_rows；t/o/f 分别总桩/占用/空闲；_f 是空闲不是故障</td><td class="num">672 → state 679</td></tr>
+        <tr><td><b>dws_source_quality / checks</b></td><td>日 / 全量；ODS + DWD</td><td>COUNT(ODS)、有效 grid 原始行、DWD clean 行、distinct(grid,slot)、坏 grid、重复行；对账用 power ⋈ pile（dt,grid,slot）直方图；异常不变式检查</td><td class="num">7 / 1 / 1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="tiny mt2">说明：7 日网格×时段明细（3,360,000 行）的拼接由 Hive map-only 投影 05k/05l + pandas 完成，详见 §07；上表列的是 Hive 核心汇总表。所有行数均来自 <span class="mono">data-pipeline/reports/validation.md</span>（2026-12-25 01:40:34，285 项通过）。</p>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">04 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P5 SERVICE DB ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">服务层数据库：MySQL 与 HBase</span></div>
+  <div class="sec"><span class="num">04</span><h2>服务层：20 张 MySQL 表与 3 张 HBase 表</h2></div>
+  <p class="lede">Hive 负责把数据<b>算对</b>；MySQL 和 HBase 负责让页面在<b>可接受的时间内取到预计算后的结果</b>。MySQL 是主服务库（关系、排序、聚合、历史），HBase 承担按键的高频点查与前缀扫描（街道 96 点、网格最新）。</p>
+
+  <div class="table-wrap mt3">
+    <table class="tbl compact">
+      <thead><tr><th style="width:12%">组（表数）</th><th>表名与当前行数</th><th style="width:30%">在线读取 / 用途</th></tr></thead>
+      <tbody>
+        <tr><td><b>维表 · 7</b></td><td><span class="mono">dim_grid</span> 28,110 · <span class="mono">dim_district</span> 16 · <span class="mono">dim_street</span> 226 · <span class="mono">dim_pile_info</span> 56,708 · <span class="mono">dim_station_info</span> 11,401 · <span class="mono">dim_pile_type</span> 12 · <span class="mono">dim_operator</span> 6</td><td>静态主数据、编码与坐标；KPI、结构口径、区划/街道映射；V2G 站计数</td></tr>
+        <tr><td><b>总览/曲线 · 5</b></td><td><span class="mono">ads_kpi</span> 7 · <span class="mono">ads_daily_trend</span> 7 · <span class="mono">ads_city_15min</span> 672 · <span class="mono">ads_district_daily</span> 112 · <span class="mono">ads_district_15min</span> 10,752</td><td>KPI 卡、7 日柱线、96 点城市/区曲线、区排名与详情</td></tr>
+        <tr><td><b>结构 · 2</b></td><td><span class="mono">ads_pile_type_stats</span> 12 · <span class="mono">ads_supply_structure</span> 18（运营商 6 + 年份 8 + 状态 4）</td><td>12 桩型数量/容量份额、4 组汇总；供给侧结构；均为静态台账</td></tr>
+        <tr><td><b>空间/街道 · 4</b></td><td><span class="mono">ads_grid_snapshot</span> 196,770（7×28,110）· <span class="mono">ads_grid_15min</span> 3,360,000（7×96×5,000）· <span class="mono">ads_street_daily</span> 1,582 · <span class="mono">ads_street_15min</span> 151,872</td><td>地图日/分时/区划、网格评分、供需榜、街道 Top10、街道回落曲线</td></tr>
+        <tr><td><b>算法 · 2</b></td><td><span class="mono">ads_forecast</span> 480,000（5,000×96，仅 09-07）· <span class="mono">ads_data_quality</span> 38 键</td><td>预测曲线/指标/误差带；质量缺测、对账、不变式、动态 highlights</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="table-cap">合计 <b>7 维 + 13 ADS = 20 张 MySQL 表</b>；数据装载脚本每次 <span class="mono">LOAD DATA LOCAL INFILE</span> 后逐表 <span class="mono">COUNT(*)</span> 断言 <span class="mono">information_schema</span> 20 表。行数会随 7 日扩展更新（网格两表为当前值）。</p>
+
+  <div class="cols-2 mt3" style="align-items:start;">
+    <div class="card">
+      <h4>索引不是装饰：查询与索引一一对应</h4>
+      <div class="table-wrap" style="background:#fff;">
+        <table class="tbl compact idx">
+          <thead><tr><th style="width:34%">高频查询</th><th style="width:30%">路径</th><th style="width:36%">索引 / 主键</th></tr></thead>
+          <tbody>
+            <tr><td>某日全市 KPI / 日趋势</td><td><span class="mono">/kpis</span>、<span class="mono">/trends/daily</span></td><td>PK <span class="mono">ads_kpi(dt)</span>；<span class="mono">ads_daily_trend(dt)</span></td></tr>
+            <tr><td>某日某 slot 地图 5,000 点</td><td><span class="mono">/map/grid?slot</span></td><td>PK <span class="mono">ads_grid_15min(dt,slot,grid_id)</span> + idx_grid</td></tr>
+            <tr><td>供需榜 Top N（按日）</td><td><span class="mono">/supply-demand</span></td><td>idx_gap <span class="mono">(dt,gap_score)</span> / idx_idle</td></tr>
+            <tr><td>某日某区街道 Top10</td><td><span class="mono">/streets/top?xzq</span></td><td>PK <span class="mono">(dt,street_code)</span> + idx_xzq</td></tr>
+            <tr><td>预测 96 点 × 480k 行</td><td><span class="mono">/forecast</span></td><td>PK <span class="mono">(dt,slot,grid_id)</span> + idx_slot</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card teal">
+        <h4>HBase：用 RowKey 换读取延迟</h4>
+        <table class="tbl compact" style="margin-top:1mm;">
+          <thead><tr><th>表</th><th>RowKey 约定</th><th class="num">行数</th></tr></thead>
+          <tbody>
+            <tr><td><span class="mono">cpw:street_15min</span></td><td><span class="mono">{street_code}|{YYYYMMDD}|{slot:03d}</span></td><td class="num">151,872</td></tr>
+            <tr><td><span class="mono">cpw:street_daily</span></td><td><span class="mono">{street_code}|{YYYYMMDD}</span></td><td class="num">1,582</td></tr>
+            <tr><td><span class="mono">cpw:grid_latest</span></td><td><span class="mono">{grid_id}</span></td><td class="num">28,110</td></tr>
+          </tbody>
+        </table>
+        <p class="small mt2"><b>示例：</b><span class="mono">S001|20260907|072</span> → 该街道该 15 分钟的 96 个点之一；<span class="mono">S001|20260907|*</span> 前缀扫描返回 96 行。点查用 REST <span class="mono">GET /cpw:grid_latest/{grid_id}</span>，响应为 base64 row/cell，后端解码后合并。</p>
+      </div>
+      <div class="card amber">
+        <h4>装载与状态文件</h4>
+        <p class="small"><b>MySQL：</b>Python 逐表生成 TSV → <span class="mono">LOAD DATA LOCAL INFILE</span> → <span class="mono">COUNT(*)</span> 断言；<b>HBase：</b>TSV 经 ImportTsv 导入，因 HBase 内置 Hadoop 3.2.4 与集群 3.3.6 protobuf 冲突，实际使用 <span class="mono">-Dmapreduce.framework.name=local</span> 本地模式；<b>state：</b><span class="mono">map_scales.json</span>、<span class="mono">score_meta.json</span>、<span class="mono">forecast_meta.json</span>、<span class="mono">run_meta.json</span>、<span class="mono">pile_ops_15min.json</span>。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout mt3"><b>为什么两套存储？</b>MySQL 擅长<b>按 dt 过滤、按指标排序、分组聚合</b>（KPI、榜单、区划）；HBase 擅长<b>给定 RowKey 读一行或前缀读一段</b>（街道 96 点、网格最新）。HBase 中的街道数据是任务包导出 CSV 的<b>原始基线</b>（含原始重复车流）；MySQL 的街道日表来自清洗后 DWD，差异在口径表中说明。</div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">05 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P6 READ PATH / API ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">读路径与 API 操作</span></div>
+  <div class="sec"><span class="num">05</span><h2>一次请求的读路径：从 SQL 到前端 JSON</h2></div>
+  <p class="lede">前端不直接连数据库，只调用 <b>FastAPI 的 20 条只读路径</b>。读路径的设计目标是：参数可验证、列名不可能注入、排序/聚合尽量在数据库完成、相同结果可缓存、失败时可解释。</p>
+
+  <div class="mini-flow mt3">
+    <div class="mf"><b>浏览器</b>Vue 3 组件 / store<br>fetch <span class="mono">./api/v1/...</span></div><div class="ma">→</div>
+    <div class="mf"><b>Pydantic</b>路径/查询参数<br>dt、slot、metric、limit</div><div class="ma">→</div>
+    <div class="mf hl"><b>Service</b>catalog 白名单<br>参数化 SQL / RowKey</div><div class="ma">→</div>
+    <div class="mf"><b>数据源</b>MySQL / HBase<br>state JSON / Hive 探活</div><div class="ma">→</div>
+    <div class="mf amber"><b>格式化</b>display + definition<br>TTL 缓存 / GZip</div><div class="ma">→</div>
+    <div class="mf"><b>前端</b>数值映射、色带<br>ECharts 渲染</div>
+  </div>
+
+  <div class="cols-58 mt3">
+    <div>
+      <div class="kicker">20 条路径 → 数据库读取</div>
+      <div class="table-wrap">
+        <table class="tbl compact api">
+          <thead><tr><th style="width:27%">API 路径（/api/v1）</th><th>数据库 / 状态读取操作</th></tr></thead>
+          <tbody>
+            <tr><td><span class="mono">/health</span></td><td>MySQL <span class="mono">SELECT 1</span>；HBase REST 版本；Hive TCP 探活；读 <span class="mono">run_meta.json</span></td></tr>
+            <tr><td><span class="mono">/meta</span></td><td>catalog 静态目录 + <span class="mono">run_meta</span>；不查大表</td></tr>
+            <tr><td><span class="mono">/kpis</span></td><td><span class="mono">SELECT ... FROM ads_kpi WHERE dt=%s LIMIT 1</span>；辅助查 <span class="mono">dim_station_info</span> V2G 计数</td></tr>
+            <tr><td><span class="mono">/trends/daily</span></td><td><span class="mono">ads_daily_trend WHERE dt BETWEEN ... ORDER BY dt</span></td></tr>
+            <tr><td><span class="mono">/trends/intraday</span></td><td>city / district / street：<span class="mono">ads_*_15min WHERE dt [AND xzq/street] ORDER BY slot</span></td></tr>
+            <tr><td><span class="mono">/districts/ranking</span></td><td><span class="mono">ads_district_daily WHERE dt</span>；Python 按所选 metric 排序、算 5 郊区合计/极差</td></tr>
+            <tr><td><span class="mono">/districts/{name}</span></td><td><span class="mono">ads_district_daily WHERE dt AND xzq_name</span>；<span class="mono">COUNT(dim_street)</span></td></tr>
+            <tr><td><span class="mono">/streets/top</span></td><td><span class="mono">ads_street_daily WHERE dt [AND xzq_name]</span>；COUNT + ORDER BY 白名单列 DESC LIMIT</td></tr>
+            <tr><td><span class="mono">/streets/{code}</span></td><td><span class="mono">ads_street_daily WHERE dt AND street_code</span>；无则查 <span class="mono">dim_street</span> 区分 404 原因</td></tr>
+            <tr><td><span class="mono">/streets/{code}/intraday</span></td><td>优先 HBase <span class="mono">cpw:street_15min</span> 前缀/扫描 96 行；失败回落 <span class="mono">ads_street_15min</span></td></tr>
+            <tr><td><span class="mono">/pile-types</span></td><td><span class="mono">SELECT ... FROM ads_pile_type_stats</span>；按 group 汇总份额与容量</td></tr>
+            <tr><td><span class="mono">/supply-structure</span></td><td><span class="mono">ads_supply_structure</span> 三种 dimension；份额/极差/静态台账</td></tr>
+            <tr><td><span class="mono">/supply-structure/runtime</span></td><td>读 <span class="mono">pile_ops_15min.json</span> 按 <span class="mono">dt|slot</span> 取行；不查 MySQL 大表</td></tr>
+            <tr><td><span class="mono">/map/grid</span></td><td>daily：<span class="mono">ads_grid_snapshot WHERE dt</span>；slot：<span class="mono">ads_grid_15min JOIN ads_grid_snapshot ON dt,grid_id WHERE dt,slot</span></td></tr>
+            <tr><td><span class="mono">/map/districts</span></td><td>daily：<span class="mono">ads_grid_snapshot GROUP BY xzq_name</span> 条件 SUM；slot：15min JOIN 快照 GROUP BY xzq_name</td></tr>
+            <tr><td><span class="mono">/grids/{id}</span></td><td><span class="mono">ads_grid_snapshot WHERE dt AND grid_id</span> + HBase GET <span class="mono">cpw:grid_latest/{id}</span>（仅最新日）</td></tr>
+            <tr><td><span class="mono">/supply-demand/formula</span></td><td>catalog 返回权重/归一化/方向规则；与 score_meta 一致</td></tr>
+            <tr><td><span class="mono">/supply-demand</span></td><td><span class="mono">ads_grid_snapshot WHERE dt AND pile_cnt=0 / &gt;0 ORDER BY</span> 分数 DESC, tie-breaker LIMIT</td></tr>
+            <tr><td><span class="mono">/quality</span></td><td><span class="mono">ads_data_quality</span> 38 键 + <span class="mono">ads_daily_trend</span> 可选趋势；动态拼 highlights</td></tr>
+            <tr><td><span class="mono">/forecast</span></td><td><span class="mono">ads_forecast WHERE dt GROUP BY slot</span> 条件 COUNT/SUM 一次出指标；整包缓存 1800s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="kicker">SQL 操作样例</div>
+      <div class="code"><span class="cm">-- /kpis：主键点查，只取 1 行</span>
+<span class="cl">SELECT</span> dt, land_grids, pile_grids, stations,
+       streets, districts, piles_total, piles_normal,
+       capacity_total_kw, capacity_normal_kw,
+       daily_energy_kwh, avg_load_rate
+<span class="cl">FROM</span> ads_kpi
+<span class="cl">WHERE</span> dt = %s <span class="cl">LIMIT</span> 1;
+
+<span class="cm">-- /streets/top：白名单列 + 空值最后 + 稳定同分</span>
+<span class="cl">SELECT</span> street_code, street, xzq_name, grid_cnt,
+       pile_cnt, capacity_kw, energy_kwh, ...
+<span class="cl">FROM</span> ads_street_daily
+<span class="cl">WHERE</span> dt = %s <span class="cl">AND</span> xzq_name = %s
+<span class="cl">ORDER BY</span> {metric} <span class="cl">IS NULL ASC</span>, {metric} <span class="cl">DESC</span>,
+         street_code <span class="cl">ASC</span>
+<span class="cl">LIMIT</span> %s;</div>
+      <div class="card teal">
+        <h4>读路径上的 5 个动作</h4>
+        <ul class="clean small">
+          <li><b>定型：</b>dt 必须落在 09-01~09-07；slot 0~96；metric 只能来自 catalog 白名单；limit 有上限。</li>
+          <li><b>下推：</b>WHERE 日期与主键、ORDER BY 索引列、LIMIT 在 MySQL 内完成；只投影所需列，避免把 3.36M 行拉进 Python。</li>
+          <li><b>格式化：</b>数值保留原始精度用于计算，另给 display 字符串；定义与来源随响应返回，前端不硬编码口径。</li>
+          <li><b>缓存：</b>地图帧按 <span class="mono">(map_grid, dt, slot, key, vmax)</span> 缓存序列化 JSON；forecast TTL 1800s；vmax/文件规模也缓存。</li>
+          <li><b>降级：</b>HBase 超时/错误→街道 MySQL 回落；<span class="mono">/grids</span> 保留 MySQL 但 <span class="mono">hbase_status=unavailable</span>；缺必需质量键→503，而不是返回半套口径。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">06 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P7 CALC I ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">前端数据的计算（一）</span></div>
+  <div class="sec"><span class="num">06</span><h2>前端数据的计算（一）：总览、趋势、区街与结构</h2></div>
+  <p class="lede">每个面板背后都不是“前端算一个数”，而是一条明确的读取链：<b>面板 → API → SQL/状态文件 → 数值 + 口径字段</b>。下表按屏幕位置从左到右、从上到下对应到真实数据库操作。</p>
+
+  <div class="table-wrap mt3">
+    <table class="tbl ops">
+      <thead><tr><th style="width:15%">前端面板</th><th style="width:50%">后端数据库 / 状态读取操作</th><th>前端拿到的公式与显示</th></tr></thead>
+      <tbody>
+        <tr><td>顶栏 · 8 张 KPI</td><td><span class="mono">SELECT ... FROM ads_kpi WHERE dt=%s LIMIT 1</span>；副行 V2G 由 <span class="mono">SELECT COUNT(*) FROM dim_station_info WHERE v2g_capable=1</span> 补全。KPI 表由 Hive <span class="mono">dws_kpi</span> 预生成，7 行（每天 1 行）。</td><td>数组 8 项：<span class="mono">value / display / unit / sub / definition</span>；全量桩 56,708、正常 54,987、容量 7,176,144 kW、日充电量 2,465,487.45 kWh、负载率 1.43%。</td></tr>
+        <tr><td>7 日趋势</td><td><span class="mono">SELECT dt, energy_kwh, peak_load_kw, avg_load_kw, load_rate, vehicle_count, ... FROM ads_daily_trend WHERE dt BETWEEN ... ORDER BY dt ASC</span>；Hive 日聚合来自 <span class="mono">dws_city_daily</span>（7 行）。</td><td>柱 = 日充电量（kWh）；线 = 峰值负荷（kW）；点/点击切换业务日期；所有 7 天都有源数据，未用 mock 扩展。</td></tr>
+        <tr><td>日内 96 点曲线</td><td>city：<span class="mono">ads_city_15min WHERE dt ORDER BY slot</span>；district：<span class="mono">ads_district_15min WHERE dt AND xzq_name</span>；street：HBase/MySQL 回落。后端按行汇总 <span class="mono">energy=Σ(charge_load)×0.25</span>、<span class="mono">peak=max</span>、平均值；返回 96 个 slot 与 fault flags。</td><td>双轴：左轴充电负荷 kW、右轴车流/充电车辆数；阴影只由当日 slot 的 <span class="mono">is_fault_window</span> 决定（09-07 69–80）；非故障日不画红带。</td></tr>
+        <tr><td>16 区排名</td><td><span class="mono">SELECT xzq_name, grid_cnt, street_cnt, pile_cnt, station_cnt, capacity_kw, energy_kwh, avg_power_kw, load_rate, ... FROM ads_district_daily WHERE dt=%s ORDER BY xzq_name</span>；Python 按 5 指标排序，5 郊区集合由 <span class="mono">dim_district.is_suburban=1</span> 定义（青浦/松江/奉贤/金山/崇明）。</td><td>水平条形排序：电量/功率/负载率/桩数/车桩比；空值排后；底部“郊区 5 区：桩占 9.58%、电量 0.42%”；点击联动地图/详情。</td></tr>
+        <tr><td>街道 Top10</td><td><span class="mono">SELECT COUNT(*) FROM ads_street_daily WHERE dt=%s [AND xzq_name=%s]</span>；再 <span class="mono">SELECT ... WHERE ... ORDER BY {field} IS NULL ASC, {field} DESC, street_code ASC LIMIT %s</span>。{field} 来自 catalog 白名单（energy_kwh/load_peak_kw/pile_cnt/vehicle_count）。</td><td>Top10 降序稳定排序，指标切换；按区过滤时只返回该区街道；total 为过滤后街道数（全市 226）。</td></tr>
+        <tr><td>桩型结构</td><td><span class="mono">SELECT pile_type, label, group_key, rated_power_kw, sort_order, pile_count, capacity_kw, pile_share, capacity_share FROM ads_pile_type_stats ORDER BY sort_order</span>；按 group 汇总 12 类 → 4 组。</td><td>两条 100% 堆叠条：数量占比与容量占比；ac 23,772 根 / 41.920% / 容量占 2.319%；dc_480 3,689 / 6.505% / 24.675%；12 类逐项可看。</td></tr>
+        <tr><td>供给侧结构</td><td><span class="mono">SELECT dimension, item_key, label, pile_count, share, sort_order FROM ads_supply_structure ORDER BY dimension, sort_order</span>；按 dimension 分组为运营商 6 / 年份 8 / 状态 4；份额、极差由数据库行计算。</td><td>运营商份额 16.525%–16.768%（极差 0.243pp）；年份 12.2205%–12.6508%（0.4303pp）；正常 54,987 / 96.965%。<b>静态台账，不随日期/slot 变化。</b></td></tr>
+        <tr><td>分时运行观测</td><td>Hive <span class="mono">05m</span>：<span class="mono">SELECT dt, slot, SUM(pile_t_sum), SUM(pile_o_sum), SUM(pile_f_sum), SUM(pile_p_sum), COUNT(*) FROM dwd_pile_15min GROUP BY dt,slot</span> → Python 生成 <span class="mono">pile_ops_15min.json</span> 679 行；API 按 <span class="mono">dt|slot</span> 读取。<span class="mono">slot=0</span> 为 96 时段等权均值。</td><td>占用/空闲/观测总桩/充电功率；<span class="mono">occupancy=occupied/total</span>，<span class="mono">free=free/total</span>；<span class="mono">t=o+f</span>；缺测不插补。示例 09-07 slot72：占用 17,786、空闲 27,930、总桩 45,716、充电 202,092.8 kW。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="metric-row mt3">
+    <div class="metric teal"><div class="lab">09-07 日充电量</div><div class="val">2,465,487 <small>kWh</small></div><div class="sub">Σ(charge_load)×0.25；观测值不插补</div></div>
+    <div class="metric"><div class="lab">09-07 日均负载率</div><div class="val">1.43 <small>%</small></div><div class="sub">日电量 ÷（全量装机容量×24h）</div></div>
+    <div class="metric blue"><div class="lab">09-07 峰值负荷</div><div class="val">204,551 <small>kW</small></div><div class="sub">slot 72（18:00 左右）；前 4 工作日均值 242,283</div></div>
+    <div class="metric amber"><div class="lab">09-07 三侧缺测率</div><div class="val">6.40 / 4.50 / 3.41 <small>%</small></div><div class="sub">车 / 桩 / 网；09-04 正常日 6.28 / 2.63 / 1.50</div></div>
+  </div>
+
+  <div class="cols-2 mt3">
+    <div class="callout"><b>聚合后再算比率：</b>街道/区的负载率 = 总电量 ÷ (总容量×24h)，不是各网格负载率的平均；车桩比 = 总车流 ÷ 总桩数。Hive/SQL 的输出保留了分子与分母，服务层只做最后的同口径除法。</div>
+    <div class="callout amber"><b>日期切换的口径：</b>KPI、排名、街道、地图、曲线、供需、网格详情支持 7 天；<b>结构、质量、预测为固定口径</b>（质量 09-07 故障诊断、预测 09-07，页面标注“固定 09-07”）；没有为其它日期伪造质量/预测。</div>
+  </div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">07 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P8 SPATIAL ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">前端数据的计算（二）：空间与下钻</span></div>
+  <div class="sec"><span class="num">07</span><h2>前端数据的计算（二）：空间一张图、网格详情与街道下钻</h2></div>
+  <p class="lede">空间面板把“地理坐标 + 指标值 + 图形编码”分开处理：SQL 只返回经纬度、原始值和主键；<b>色域上限 vmax</b> 由 p99 决定，前端只做 <span class="mono">sqrt</span> 映射与 ECharts 绘制。原始值保留在点数据第 4 位，tooltip/详情不被压缩函数污染。</p>
+
+  <div class="mini-flow mt3">
+    <div class="mf"><b>MySQL 行</b>grid_id, lon, lat, v<br>daily 或 slot 查询</div><div class="ma">→</div>
+    <div class="mf hl"><b>vmax</b>map_scales.json<br>缺失时 DB p99 兜底</div><div class="ma">→</div>
+    <div class="mf"><b>归一化</b>t = sqrt(min(v,vmax)/vmax)<br>0 保留，NULL 跳过</div><div class="ma">→</div>
+    <div class="mf amber"><b>点数组</b>[lon, lat, t, raw, grid_id]<br>28,110 / 5,000 点</div><div class="ma">→</div>
+    <div class="mf"><b>ECharts</b>visualMap 顺序色带<br>geo 缩放/联动</div>
+  </div>
+
+  <div class="cols-58 mt3">
+    <div class="stack">
+      <div class="kicker">SQL · /map/grid 分时帧（实际列白名单）</div>
+      <div class="code"><span class="cl">SELECT</span> g.grid_id <span class="cl">AS</span> grid_id, s.lon <span class="cl">AS</span> lon,
+       s.lat <span class="cl">AS</span> lat, g.{column} <span class="cl">AS</span> v
+<span class="cl">FROM</span> ads_grid_15min g
+<span class="cl">JOIN</span> ads_grid_snapshot s
+  <span class="cl">ON</span> s.dt = g.dt <span class="cl">AND</span> s.grid_id = g.grid_id
+<span class="cl">WHERE</span> g.dt = %s <span class="cl">AND</span> g.slot = %s
+<span class="cl">ORDER BY</span> g.grid_id <span class="cl">ASC</span>;
+
+<span class="cm">-- 日快照：SELECT grid_id, lon, lat, {column} AS v</span>
+<span class="cm">--            FROM ads_grid_snapshot WHERE dt = %s ORDER BY grid_id</span></div>
+      <div class="card teal">
+        <h4>指标白名单与缺失语义</h4>
+        <p class="small"><b>日快照 5 指标：</b><span class="mono">energy</span>（kWh）、<span class="mono">load_rate</span>、<span class="mono">pile_cnt</span>、<span class="mono">vehicle_pile_ratio</span>、<span class="mono">traffic</span>（辆/日）；<b>分时 3 指标：</b><span class="mono">charge_load</span>（kW）、<span class="mono">load_rate</span>、<span class="mono">traffic</span>。非法 metric / 日快照传分时指标 → 422；非最新日快照 → 404。</p>
+        <p class="small mt2"><b>NULL 不是 0：</b>无桩网格的 <span class="mono">load_rate</span> / <span class="mono">vehicle_pile_ratio</span> 无定义，前端不参与色带（undefined 计数）；真实的 0 值仍着色为最低阶。日快照有 23,110 个无桩网格；分时地图只评估 5,000 个有桩网格。</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="kicker">为什么是 p99 + sqrt</div>
+      <div class="formula"><b>vmax = p99({v | v 非空})</b><br><b>t = √( min(raw, vmax) / vmax )</b><br>raw &lt; 0 → 0；raw ≥ vmax → 1</div>
+      <div class="card">
+        <p class="small"><b>p99 抗极值：</b>若用最大值，少数异常大网格会把其余 99% 压成同一深色；p99 作为满色上限，超出者统一最亮阶，tooltip 仍显示原始值。</p>
+        <p class="small mt2"><b>sqrt 展宽长尾：</b>低值区间的色差更容易被人眼分辨，同时保持 0→最暗、vmax→最亮的方向单调；不对顺序色带做非线性噪声。</p>
+        <p class="small mt2"><b>同一 dt 内全时段固定：</b>分时 vmax 取该日全部 96 帧非空值的同一 p99，播放时时段切换不改图例，避免“颜色跳变”；不同日期可各自有尺度。<span class="mono">map_scales.json</span> 可由 DB 重算，文件丢失不致命。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cols-2 mt3">
+    <div class="card">
+      <h4>区划模式：16 组的条件聚合</h4>
+      <p class="small"><span class="mono">SELECT xzq_name, COUNT(*), SUM(CASE WHEN energy_kwh IS NOT NULL THEN energy_kwh ELSE 0 END), SUM(...capacity...), ... FROM ads_grid_snapshot WHERE dt=%s GROUP BY xzq_name</span>。15 分钟模式同理将 <span class="mono">ads_grid_15min JOIN ads_grid_snapshot ON (dt,grid_id)</span> 后按区 <span class="mono">GROUP BY</span>；区级 <span class="mono">load_rate=Σcharge/Σcapacity</span>，不是网格率平均；无桩容量/缺测通过计数列判断，NULL 不混入 0。结果 16 区，供 ECharts choropleth 与区详情浮层。</p>
+    </div>
+    <div class="card">
+      <h4>网格详情与街道下钻</h4>
+      <p class="small"><b>网格：</b><span class="mono">ads_grid_snapshot WHERE dt=%s AND grid_id=%s</span> 取指标/坐标/评分；最新日再 <span class="mono">GET /cpw:grid_latest/{grid_id}</span>（HBase REST，base64 解码）合并车辆/负荷等；历史日 HBase 无数据 → <span class="mono">hbase_status=unavailable</span>，仍可读 MySQL 快照。<br><b>街道：</b>HBase RowKey <span class="mono">{street_code}|{YYYYMMDD}|{slot:03d}</span> 前缀扫描/逐行取 96 个值，完整才采用（<span class="mono">source=hbase</span>）；HBase 异常则 <span class="mono">SELECT ... FROM ads_street_15min WHERE dt=%s AND street_code=%s ORDER BY slot</span>，标记 <span class="mono">source=mysql-fallback</span>。两条路径互不混淆，页面显示来源徽标。</p>
+    </div>
+  </div>
+
+  <div class="callout amber mt3"><b>7 日网格扩展（3.36M 行）的特殊处理：</b>Hive 先以 <span class="mono">05k/05l</span> map-only 导出 DWD power/vehicle；由于 Hive 3.1.3 的三路 cross/left join 在本环境出现仅少量行匹配的错误，最终 7 日网格×时段由 <span class="mono">build_grid_15min_7d.py</span> 在 pandas 中按 <span class="mono">(dt,grid_id,slot)</span> 分组并补齐键后写入 <span class="mono">ads_grid_15min</span>；每日逐 slot 与 <span class="mono">ads_city_15min</span> 对账，09-07 与旧表逐行对账一致后才入库。错误 Hive 结果未保留。</div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">08 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P9 SCORE / QUALITY / FORECAST ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">评分、质量与预测</span></div>
+  <div class="sec"><span class="num">08</span><h2>评分、质量与预测：把算法结果写成可查询的表</h2></div>
+  <p class="lede">这三类指标不是在线临时算的：它们在批处理/预处理阶段被写进 <span class="mono">ads_grid_snapshot</span>、<span class="mono">ads_data_quality</span>、<span class="mono">ads_forecast</span>，在线 API 只负责按日期/方向读取、条件聚合和拼装解释。</p>
+
+  <div class="card teal mt2">
+    <div class="cols-58">
+      <div>
+        <h4>8.1 供需匹配：先归一化，再加权</h4>
+        <div class="formula" style="margin-top:1.5mm;"><b>gap = 100 × (0.45×traffic_norm + 0.25×charging_norm + 0.30×shortage_norm)</b><br>traffic_norm / charging_norm = clip((x − P5)/(P99 − P5), 0, 1)，P5/P99 取全部 28,110 网格<br>shortage_norm = 1 − min(capacity_kw / P99(capacity_kw), 1)</div>
+        <p class="small mt2">评分由 <span class="mono">score_and_format.py</span> 在网格快照底表上计算：<span class="mono">gap_score</span> 对全部 28,110 网格有定义；<span class="mono">potential</span> 只筛 <span class="mono">pile_cnt=0</span>（23,110 个），按 <span class="mono">gap DESC, avg_daily_traffic DESC, grid_id ASC</span>；SQL：<span class="mono">WHERE dt=%s AND pile_cnt=0 ORDER BY gap_score DESC ... LIMIT</span>。缺口分 Top5：135_166（39.7428）、97_126（39.4067）、88_132（39.4050）、74_138（39.3403）、112_171（39.3398）。</p>
+      </div>
+      <div>
+        <div class="formula"><b>idle = 100 × (0.55×low_utilization + 0.20×low_traffic + 0.25×spare_capacity_scale)</b><br>low_utilization = 1 − clip((load_rate−P5)/(P95−P5),0,1)（5,000 有桩）<br>low_traffic = 1 − clip((avg_daily_traffic−P5)/(P95−P5),0,1)<br>spare_capacity_scale = clip(capacity_kw / capacity_p95_pile,0,1)</div>
+        <p class="small mt2"><b>为什么加容量项：</b>仅用“低负载 + 低车流”会让大量 0 负载网格同时等于 100，Top5 无区分度；v1.1 增加闲置容量维度后 Top5 为 155_102（98.2719）、152_99（98.2426）、155_101（98.0195）、89_247（97.9013）、87_242（97.7691）。<span class="mono">idle</span> 只对有桩 5,000 网格有定义，SQL：<span class="mono">WHERE dt=%s AND pile_cnt&gt;0 ORDER BY idle_score DESC, load_rate ASC</span>。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cols-2 mt3">
+    <div class="card">
+      <h4>8.2 数据质量：38 个指标键 + 动态文案</h4>
+      <p class="small"><span class="mono">quality.py</span> 从 Hive 导出的对账/检查表生成 38 个键 → <span class="mono">ads_data_quality(metric_key, metric_value, note)</span>。API：<span class="mono">SELECT metric_key, metric_value, note FROM ads_data_quality</span>；缺必需键→503；<span class="mono">highlights</span> 按实际数字拼装，不写死。</p>
+      <ul class="clean small mt2">
+        <li><b>缺测率：</b><span class="mono">1 − observed / expected</span>；09-07 车 6.3957%、桩 4.5000%、网 3.4139%；09-04 正常日 6.2806% / 2.6262% / 1.4957%。</li>
+        <li><b>对账：</b>Hive <span class="mono">power ⋈ dwd_pile_15min ON (dt,grid_id,slot)</span> 内连接；<span class="mono">matched = 3,216,159</span>，<span class="mono">checked = 全部网侧 18,555,489</span>；<span class="mono">ROUND(ABS(charge_load − pile_p_sum),3)</span> 直方图只落 0.0 桶；中位/最大差 0，&gt;1kW 失配 0。</li>
+        <li><b>不变式：</b><span class="mono">station_load ≥ charge_load</span> 违反 0 / 18,555,489；夜间 <span class="mono">pv_gen&gt;0</span> 违反 0；桩侧 <span class="mono">t=o+f</span> 违反 0。</li>
+        <li><b>峰值降幅：</b>09-07 峰值 204,550.6 kW，前 4 工作日均值 242,283.425 kW，<span class="mono">(baseline−day)/baseline = 15.5738%</span>。</li>
+      </ul>
+    </div>
+    <div class="card navy">
+      <h4>8.3 负荷预测：用历史同时段，不用未来信息</h4>
+      <p class="small" style="color:#c4d9e7;"><span class="mono" style="color:#a9dfeb;">05f_forecast_input.sql</span> 取 5,000 有桩网格 × 96 时段；<span class="mono" style="color:#a9dfeb;">forecast.py</span> 对每个 <span class="mono">(grid_id, slot)</span> 只在 09-01~09-04 四个工作日中实际非空者按日距加权：<b style="color:#fff;">pred = Σ w_d·load / Σ w_d，权重 0.35/0.25/0.25/0.15</b>；四天全缺则 pred 为 NULL，不做跨网格填补。基线 = 09-06 同一 grid+slot 的 charge_load。</p>
+      <div class="formula" style="background:#102c42;border-color:#28506b;color:#d9eef5;margin-top:2mm;"><b style="color:#fff;">WAPE = Σ|pred−actual| / Σactual</b>；MAE、RMSE 同批 actual/pred 非空样本；baseline 仅在 actual/pred/baseline 三非空样本上独立计算。误差带 = ±1.28 × RMSE_city（96 个 slot 的城市级预测误差），是诊断带，不是概率置信区间。</div>
+      <p class="small mt2" style="color:#c4d9e7;">后端只发一条 <span class="mono" style="color:#a9dfeb;">SELECT slot, COUNT(CASE WHEN ...), SUM(CASE WHEN ...) ... FROM ads_forecast WHERE dt=%s GROUP BY slot ORDER BY slot</span>，把 480,000 行在 MySQL 端压成 96 行条件聚合，结果整包缓存 1800s。</p>
+      <div class="table-wrap mt2" style="background:#0c2438;border-color:#23465f;">
+        <table class="tbl compact" style="color:#e6f2f8;">
+          <thead><tr style="background:#163750;"><th style="color:#cfe6f1;background:#163750;">指标</th><th class="num" style="color:#cfe6f1;background:#163750;">模型</th><th class="num" style="color:#cfe6f1;background:#163750;">基线</th></tr></thead>
+          <tbody><tr><td style="border-color:#23465f;background:transparent;color:#d5e7f1;">WAPE</td><td class="num" style="border-color:#23465f;background:transparent;">46.86%</td><td class="num" style="border-color:#23465f;background:transparent;">53.53%</td></tr>
+          <tr><td style="border-color:#23465f;background:transparent;color:#d5e7f1;">MAE / RMSE（kW）</td><td class="num" style="border-color:#23465f;background:transparent;">9.9757 / 30.4731</td><td class="num" style="border-color:#23465f;background:transparent;">11.3941 / 35.4976</td></tr>
+          <tr><td style="border-color:#23465f;background:transparent;color:#d5e7f1;">匹配样本 n</td><td class="num" style="border-color:#23465f;background:transparent;" colspan="2">463,209（baseline 456,297）</td></tr></tbody>
+        </table>
+      </div>
+      <p class="tiny mt2" style="color:#8eb1c5;">城市实际峰值 204,550.6 kW @ slot72；预测峰值 205,311.3 kW @ slot73；仅 09-07 预测，别日期不显示预测。</p>
+    </div>
+  </div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">09 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P10 VISUAL DESIGN ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">可视化设计</span></div>
+  <div class="sec"><span class="num">09</span><h2>可视化设计：一屏、一套色带、一个主视觉</h2></div>
+  <p class="lede">图表服务任务，而不是装饰页面：先确定“读者要比较什么、看趋势还是看构成、找异常还是找排名”，再选图形。全屏只有一张主地图作为视觉锚点，底部三张趋势图形成横向叙事，左右两列是排名、结构和解释。</p>
+
+  <div class="shot-frame d4-shot mt3"><img src="assets/overview.png" alt="CPW live dashboard"></div>
+  <p class="shot-cap">实机截图：1920×1080 固定舞台，无滚动；顶栏业务日期/数据时间/更新时间；中心为 28,110 网格散点地图；左下分时运行观测与结构；底部为 96 点曲线、7 日趋势与预测；右侧为口径、质量与供需榜。</p>
+
+  <div class="table-wrap mt3">
+    <table class="tbl compact">
+      <thead><tr><th style="width:15%">面板</th><th style="width:16%">图形</th><th>选择理由</th><th style="width:24%">防误读设计</th></tr></thead>
+      <tbody>
+        <tr><td>8 张 KPI</td><td>数字卡 + 副行文字</td><td>一屏首要是“现在多少”；数字卡比仪表盘更快读，副行给全量/正常、口径、V2G 等解释</td><td>全量与正常分支分别标注；异常橙色只用于负载率提示；每卡问号展开公式/来源</td></tr>
+        <tr><td>16 区排名</td><td>排序水平条形</td><td>比较 16 个区的量级与顺序；长度编码比颜色更深、更易排序，也支持 5 指标切换</td><td>起点为 0；空值/无定义排后；颜色不表示排名；郊区汇总单列一行，不藏进总量</td></tr>
+        <tr><td>桩型与供给侧</td><td>100% 堆叠条 + 分组条</td><td>数量与容量占比是“构成”问题；两条同分母的 100% 条直接显示 ac 数量高但容量低的结构反差</td><td>数量/容量分母分别写明；12 类 hover 细项；台账静态与 15 分钟运行分开展示，<span class="mono">_f</span> 不是故障</td></tr>
+        <tr><td>空间一张图</td><td>中心点散点 / 区划 choropleth</td><td>28,110 网格用点保持空间粒度；切到区划看 16 个总量。地图是主视觉，不叠加第二张地图</td><td>单色顺序带 + p99 截断；0 与 undefined 区分；无桩/无定义不参与色带；缩放/切指标保持视角</td></tr>
+        <tr><td>96 点曲线</td><td>折线（双轴）</td><td>连续时间序列；负荷与车流同屏但量纲不同，用左右轴与图例解释</td><td>故障窗口只在 09-07 按 slot 标记；非故障日不画；空值断线；时间轴 00:00–24:00</td></tr>
+        <tr><td>7 日趋势 / 预测</td><td>柱 + 线 / 实际-预测线带</td><td>日能量用柱看周内高低，峰值用线看趋势；预测用实线/虚线与带区分“观测/预测”，不把预测当事实</td><td>双轴单位/刻度标注；误差带注明“诊断带非置信区间”；固定 09-07 有徽标；其余日期不显示预测</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cols-3 mt3">
+    <div class="card teal"><h4>颜色规则</h4><p class="small">全屏唯一<b>顺序色带</b>（深蓝→青→橙→红）只编码数值大小，不编码排名；8 类分类色只用于桩型/运营商等分类。故障/警示使用<b>独立的红色带、徽标与留白位置</b>，不与地图高值共用图例；色带含义始终由图例/单位说明。不使用彩虹色、不使用 3D。</p></div>
+    <div class="card"><h4>交互规则</h4><p class="small">日期切换从顶栏或 7 日趋势进入；点击区/街道联动地图、曲线和列表；点击供需行自动切回网格快照、以 8 倍定位并打开详情；口径/详情用浮层，不打断主画面；无数据时保留空态而非重新画一条假曲线。</p></div>
+    <div class="card amber"><h4>性能与取舍</h4><p class="small">28,110 点单次 <span class="mono">setOption</span> 在 headless 软件 Canvas 下约 <b>0.51–0.63s</b>，未达任务书建议的 &lt;100ms；5,000 点分时帧约 72ms，播放 800ms 间隔稳定。选择“无动画 + 帧缓存 + GZip”，如实接受桌面首屏图形成本，不为了压时间而破坏 visualMap 着色或伪造采样点。</p></div>
+  </div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">10 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P11 STATEMENT ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">口径声明表</span></div>
+  <div class="sec"><span class="num">10</span><h2>口径声明表：每个数字的公式、来源与边界</h2></div>
+  <p class="lede">下表是 D4 的“口径总则”：指标、公式、来源与边界；口径以 2026-09-01~09-07 实测数据（最新 09-07）为准。</p>
+
+  <div class="table-wrap mt3">
+    <table class="tbl compact statement">
+      <thead><tr><th style="width:15%">指标 / 口径</th><th style="width:38%">定义 / 公式</th><th style="width:20%">数据来源</th><th>边界、取舍与实测</th></tr></thead>
+      <tbody>
+        <tr><td><b>全域网格 / 有桩网格</b></td><td><span class="mono">land_grids = COUNT(dim_grid)</span>；<span class="mono">pile_grids = COUNT(DISTINCT dim_pile_info.grid_id)</span></td><td>dim_grid；dim_pile_info；ads_kpi</td><td>500 m 陆域 28,110 格；有桩 5,000（17.79%）；无桩 23,110 是空间候选池，不是缺失</td></tr>
+        <tr><td><b>充电站 / 桩 / 容量</b></td><td>站：<span class="mono">COUNT(dim_station_info)</span>，V2G：<span class="mono">WHERE v2g_capable=1</span>；桩：<span class="mono">COUNT(dim_pile_info)</span>；容量：<span class="mono">SUM(rated_power_kw)</span>，正常：<span class="mono">status='正常'</span></td><td>ads_kpi；dim_station_info；dim_pile_info</td><td>站 11,401（V2G 3,995）；桩 56,708，正常 54,987（96.965%，显示 96.97%）；容量 7,176,144 kW，正常 6,972,965 kW。正常/故障/检修/离线为<b>静态台账</b>，不是分时状态</td></tr>
+        <tr><td><b>日充电量 / 日均负载率</b></td><td><span class="mono">energy_kwh = Σ charge_load_kw × 0.25</span>；<span class="mono">avg_load_rate = energy_kwh /(capacity_total_kw × 24 h)</span></td><td>ads_city_15min → ads_city_daily → ads_kpi</td><td>09-07 电量 <b>2,465,487.45 kWh</b>、负载率 <b>1.4315%</b>；原始观测不插补；包含故障窗口的低估；分母是全量装机容量</td></tr>
+        <tr><td><b>分时负荷 / 车流</b></td><td>slot 1..96：15 分钟瞬时功率 <span class="mono">SUM(charge_load_kw)</span>；<span class="mono">load_rate = charge_load / capacity_kw</span>；slot=0 为全天快照，不是 00:00 时刻</td><td>ads_grid_15min / ads_grid_snapshot；ads_city_15min / ads_street_15min</td><td>分时地图只评估 5,000 有桩网格；缺测 NULL；09-07 峰值 204,550.6 kW @ slot72；故障窗口 69–80 单独标记</td></tr>
+        <tr><td><b>桩型 / 运营商 / 投运年份结构</b></td><td>份额 = 分组数/总量；容量份额 = 分组容量/总容量；按维表 sort_order 排序；极差 = max−min 份额（pp）</td><td>ads_pile_type_stats；ads_supply_structure；dim_operator；dim_pile_info.build_year</td><td>ac 23,772 根（41.920%）但容量仅 2.319%；dc_480 3,689 根（6.505%）容量 24.675%；运营商份额 16.525–16.768%（0.243pp）；年份 12.2205–12.6508%（<b>0.4303pp</b>）；三者均为静态结构，不随日期/slot 变化</td></tr>
+        <tr><td><b>三侧缺测率</b></td><td><span class="mono">missing = 1 − observed / expected</span>；车：有效 grid×slot distinct / (28,110×96)；桩：行数/(5,000×96)；网：行数/(28,110×96)</td><td>ads_data_quality；dws_source_quality；dws_outage_slots</td><td>09-07：车 6.3957%、桩 4.5000%、网 3.4139%；09-04 正常日：6.2806% / 2.6262% / 1.4957%。坏 grid 与重复行在 Hive DWD 清洗，但缺测观测使用清洗后的有效覆盖</td></tr>
+        <tr><td><b>故障窗口 / 峰值降幅</b></td><td>故障窗口 slot 69–80（17:00–19:45）；<span class="mono">peak_drop = (前 4 工作日峰值均值 − 09-07 峰值) / 基线</span>；基线日 09-01~09-04</td><td>ads_data_quality；ads_city_15min；ads_daily_trend</td><td>09-07 峰值 204,550.6 kW；基线均值 242,283.425 kW；实际降幅 <b>15.57%</b>。09-07 日车流 42,798,841；仅此日有故障诊断</td></tr>
+        <tr><td><b>对账 / 不变式</b></td><td>匹配样本 = <span class="mono">power ⋈ dwd_pile_15min</span> 在同 (dt,grid_id,slot) 均有行；在匹配样本上算差；checked = 全部网侧行；t=o+f 等不变式全量检查</td><td>ads_data_quality；dws_recon_hist；dws_power_checks；dws_pile_checks</td><td><b>配对 3,216,159 / 检查 18,555,489</b>；中位差 0、最大差 0、&gt;1 kW 0；station&lt;charge 违反 0；夜间光伏违反 0；负功率脏值保留（386 行含负 _p），不参与修补</td></tr>
+        <tr><td><b>供需评分</b></td><td><span class="mono">gap = 100×(0.45 traffic_norm + 0.25 charging_norm + 0.30 shortage_norm)</span>；<span class="mono">idle = 100×(0.55 low_utilization + 0.20 low_traffic + 0.25 spare_capacity_scale)</span>；p5/p95/p99 为插值分位</td><td>ads_grid_snapshot；dim_pile_info；dim_station_info；map_scales/score_meta</td><td>gap 全部 28,110 网格；potential 仅 pile_cnt=0 的 23,110 池；idle 仅 5,000 有桩池。阈值锚定 09-07；idle v1.1 引入容量项；评分是规划筛查信号，不等同建站可行性</td></tr>
+        <tr><td><b>负荷预测</b></td><td><span class="mono">pred = Σ w_d × load / Σ w_d</span>（工作日 09-01~09-04，由近到远 0.35/0.25/0.25/0.15）；baseline = 09-06 同 grid/slot；WAPE = Σ|pred−actual|/Σactual；band = ±1.28×RMSE_city</td><td>dws_forecast_input；ads_forecast；forecast_meta；ads_forecast 480,000 行</td><td>仅 09-07、96 slot、5,000 有桩网格；actual/pred 非空才配；不做跨网格填补；WAPE 46.86% vs 基线 53.53%；误差带是诊断带，不是置信区间</td></tr>
+        <tr><td><b>15 分钟分时运行观测</b></td><td><span class="mono">total=Σpile_t_sum, occupied=Σpile_o_sum, free=Σpile_f_sum, power=Σpile_p_sum</span>；<span class="mono">occupancy=occupied/total</span>；slot=0 为 96 时段等权均值</td><td>05m_pile_ops_15min → state/pile_ops_15min.json；API /supply-structure/runtime</td><td>缺测不插补；观测行 4,069–4,898/时段；<b>t=o+f，_f 是空闲，不是故障</b>；故障/离线/检修状态仍是静态台账。示例 09-07 slot72：17,786 占用 / 27,930 空闲 / 45,716 观测总桩 / 202,092.8 kW</td></tr>
+        <tr><td><b>展示与取整总则</b></td><td>原始数值保留足够精度（分数 4 位、电量 2 位、kW 2 位等）；百分比按显示精度四舍五入；<b>无数据/无定义用 NULL/undefined</b>，真实 0 仍为 0</td><td>统一 helpers / 格式化层 / 前端 format.js</td><td>全量与正常口径分列；正常桩精确 96.965% 显示 96.97%（任务书截断 96.96% 属同一实值）；不使用“补齐为 0”或对百分比求平均</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout mt3"><b>可追溯链：</b>页面数字 → API 的 <span class="mono">definition.formula/source</span> → MySQL <span class="mono">ads_*</span> 行 → Hive <span class="mono">dws_*</span> / <span class="mono">dwd_*</span> → HDFS <span class="mono">/cpw/ods/dt=YYYYMMDD</span> 原始 CSV。任何异常值先回到口径表，不先改显示。</div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">11 <small>/ 12</small></span></div>
+</section>
+
+<!-- ============================ P12 VALIDATION / BOUNDARIES ============================ -->
+<section class="page">
+  <div class="pg-head"><b>D4 / 设计说明</b><span class="right">验证、差异与边界</span></div>
+  <div class="sec"><span class="num">11</span><h2>验证、差异与边界：哪些已证实，哪些仍有限</h2></div>
+  <p class="lede">设计说明不只写“能做什么”，也写明“如何证明”和“哪里不够”。系统在真实 <b>bigdata</b> 环境完成数据流水线、MySQL/HBase 装载、API 与前端实机验证；下列数字均可从仓库脚本/报告中复现。</p>
+
+  <div class="check-grid mt3">
+    <div class="check"><b>285<small> / 0</small></b><span>数据校验项 / 失败<br>7 日行数、逐日守恒、KPI、重算一致</span></div>
+    <div class="check"><b>183<small> / 0</small></b><span>真实环境 API 验收 / 失败<br>20 条路径、7 日、404/422/降级</span></div>
+    <div class="check"><b>169<small> passed</small></b><span>后端 pytest 单元测试<br>含 runtime、20 路径、独立复算</span></div>
+    <div class="check"><b>126<small> / 0</small></b><span>真实数据前端 E2E / 失败<br>三档分辨率 + 交互；另有日期 33、定位 12、运行 13</span></div>
+  </div>
+
+  <div class="cols-58 mt4">
+    <div>
+      <h3><span class="n">11.1</span>任务书示例值 vs 实测值</h3>
+      <div class="table-wrap">
+        <table class="tbl compact">
+          <thead><tr><th>指标</th><th>任务书示例</th><th>本次实测 / 展示</th><th>处理</th></tr></thead>
+          <tbody>
+            <tr><td>09-07 峰值降幅</td><td>7.8%</td><td><b>15.57%</b>（242,283.4→204,550.6）</td><td>按实际公式，不写死 7.8</td></tr>
+            <tr><td>故障窗口桩侧缺测</td><td>15.68–15.91%</td><td><b>18.24–18.62%</b></td><td>按“实际观测缺测”口径</td></tr>
+            <tr><td>故障窗口网侧缺测</td><td>15.68–15.91%</td><td><b>16.78–17.02%</b></td><td>同上；正常日对照 09-04</td></tr>
+            <tr><td>投运年份份额极差</td><td>11.68–15.20%，3.52pp</td><td><b>12.22–12.65%，0.43pp</b></td><td>build_year 实际计算；3.52 不可复现</td></tr>
+            <tr><td>正常桩占比</td><td>96.96%</td><td><b>96.965%</b>（显示 96.97%）</td><td>同一实值；任务书为截断</td></tr>
+            <tr><td>原始体量</td><td>3,728 MB</td><td><b>3,669 MB</b></td><td>以实际生成文件大小为准</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout amber mt3"><b>原则：</b>实测优先，不为了“对齐示例”修改数据或页面；每个差异写入口径表与 <span class="mono">docs/metrics.md</span> 的“与任务书差异”章节，并由校验/验收回归。任务书参考图与当前生成脚本（SEED=20260905）的数值差异是本次数据构造的客观结果。</div>
+    </div>
+    <div>
+      <h3><span class="n">11.2</span>工程修正与已知边界</h3>
+      <ul class="clean small">
+        <li><b>Hive 3.1.3 COUNT 缺陷：</b>向量化 mapjoin 下部分 <span class="mono">COALESCE(BIGINT COUNT,0)</span> 返回 0（网格快照的桩/站/桩型计数、区日表计数、桩型计数）。服务表已用维度表重算并在 MySQL 修正；Hive SQL 已改为关闭向量化 + <span class="mono">CAST(COUNT AS INT)</span>。这是“以 MySQL 服务表 + 校验为准”的原因之一。</li>
+        <li><b>7 日网格：</b>Hive 三路 join 在该版本出现匹配率错误；最终以 Hive map-only 导出 + pandas 分组/补齐生成 3.36M 行，逐日与城市表对账；错误中间结果未保留。</li>
+        <li><b>HBase：</b>ImportTsv 因自带 Hadoop 3.2.4 / protobuf 与集群 3.3.6 冲突，采用 <span class="mono">-Dmapreduce.framework.name=local</span> 成功；HBase 街道数据是原始导出基线（09-07 车流 42,815,050），MySQL 清洗后 DWD 为 42,798,841，差 16,209 行级差异，页面/文档分别标注来源。</li>
+        <li><b>预测/结构：</b>预测仅 09-07 的 96 时段、5,000 有桩网格；仅一周数据（含 09-07 故障），只适合演示/筛查，不能支撑全年规划；结构、质量、预测为固定口径，未随日期伪造。</li>
+        <li><b>性能：</b>28,110 点单次 <span class="mono">setOption</span> 约 0.5–0.6 s（headless 软件 Canvas），未达 &lt;100 ms；5,000 点帧约 72 ms，800 ms 播放节奏稳定；GZip 后地图约 250 KB 级。为保留 visualMap 正确着色未启用 <span class="mono">large:true</span>。</li>
+        <li><b>部署边界：</b>单机伪集群、副本 1、无 HA；无登录与 TLS。当前演示机按后续操作要求将 Web 监听于 <span class="mono">0.0.0.0:8000</span> 且 UFW 已卸载，后端端口可能公网可达；只允许合成数据/受控演示，生产必须恢复防火墙/安全组并加认证与 TLS。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card teal mt3">
+    <h4>结论</h4>
+    <p class="small" style="font-size:8.4pt;line-height:1.6;">本项目的核心不是“图表堆叠”，而是一条可复算的数据链：<b>Hive 把 5,797 万行事实加工成可加的日/时/区/街/网格汇总；Python 在其上计算评分、预测与质量键；MySQL 以 20 张服务表提供索引化读取，HBase 以 RowKey 提供点查/前缀读取；FastAPI 将 SQL 下推与缓存/回退封装成 20 条只读接口；Vue/ECharts 只负责把已经解释好的数值映射成位置、长度、颜色与时间。</b> 已验证 285 项数据检查、183 项 API 验收、169 项后端测试与 126 项真实前端 E2E 全部通过；所有未达标项、任务书差异与部署边界均在文档中明确留痕。</p>
+  </div>
+
+  <div class="footer-ref mt3">
+    <b>复算与证据索引：</b><span class="mono">data-pipeline/reports/validation.md</span>（285/0）· <span class="mono">docs/evidence/api-acceptance.json</span>（183/0）· <span class="mono">frontend/tests/</span> + <span class="mono">docs/evidence/frontend-*.json</span>（126/0、日期 33/0、定位 12/0、运行 13/0）· <span class="mono">docs/metrics.md</span>（指标口径与差异）· <span class="mono">docs/data-lineage.md</span>（逐表血缘）· <span class="mono">docs/acceptance.md</span>（验收）。<br>
+    本 PDF 为 D4 设计说明（12 页）；D5 录屏未生成，仍按原用户指示以自动化验收脚本与实机截图替代；源文件：<span class="mono">docs/d4/d4.html</span>、<span class="mono">docs/d4/d4.css</span>、<span class="mono">docs/d4/build_d4.cjs</span>。
+  </div>
+  <div class="pg-foot"><span>上海市车桩网充电服务运行监测大屏 · D4 设计说明</span><span class="pn">12 <small>/ 12</small></span></div>
+</section>
+
+</body>
+</html>

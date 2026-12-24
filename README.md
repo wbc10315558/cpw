@@ -11,15 +11,15 @@
 | 交付物 | 位置 | 状态 |
 |---|---|---|
 | 可运行大屏（1920×1080 一屏不滚动） | `frontend/` → 部署 `/data/cpw/web/static` | 见 `docs/acceptance.md` |
-| 后端服务（FastAPI，≥10 接口，Pydantic 契约，`/docs`） | `backend/` → `/data/cpw/web/backend`，systemd `cpw-web` | 19 个业务路径 + OpenAPI |
+| 后端服务（FastAPI，≥10 接口，Pydantic 契约，`/docs`） | `backend/` → `/data/cpw/web/backend`，systemd `cpw-web` | 20 个业务路径 + OpenAPI |
 | 数据 SQL / 加工脚本（可复跑） | `data-pipeline/`（Hive DDL/DWD/DWS/ADS、评分、预测、MySQL 装载、HBase 装载） | 真实链路，见 `docs/data-lineage.md` |
-| 设计说明（8~12 页 PDF） | **按用户要求不生成 PDF**；设计说明以 Markdown 提供：`docs/architecture.md`、`docs/metrics.md`、`docs/business-answers.md`、`docs/api-contract.md` | 文档替代 PDF，无装饰性排版 |
+| 设计说明（D4，8~12 页 PDF） | **`docs/CPW-D4-设计说明.pdf`**（2026-12-25，12 页）：计算原理、后端数据库操作、图形选型与口径声明表；源文件 `docs/d4/` | 已生成；可 PDF 检索 |
 | 演示录屏（5 分钟） | **按用户要求不录制**；交互说明与可复现验收脚本见 `docs/acceptance.md`、`frontend/tests/` | 未生成视频 |
 | 分工说明 | `docs/team.md`（实际交付角色与文件归属；课程签名栏保留） | 已提供 |
 | 源码仓库 | 本目录 `git` 仓库；`.gitignore` 排除密钥/大数据/依赖/审计原文 | 见 `git log` |
 | 运维与审计 | `docs/operations.md`、`docs/audit.md`、`ops/`、`deploy/`、`ops/audit/` 本地记录 | 审计网关自动落盘；交付期定时镜像已清理（脚本保留） |
 
-> 用户明确“只关注代码和文档，不需要 PDF/图片等仅提高观赏性的操作”，因此 D4 以设计/口径 Markdown 交付，D5 不生成录屏；可运行系统、源码、文档与实测证据齐全。
+> D4 已按用户 2026-12-25 的最新要求生成 12 页 PDF（`docs/CPW-D4-设计说明.pdf`，源文件可在 `docs/d4/` 重建）；D5 录屏仍不生成，交互与验收以可复跑脚本、实机截图和证据代替。
 
 ## 2. 现场访问
 
@@ -94,6 +94,7 @@ cpw 生成 (SEED=20260905) → CSV 3.67GB
 | `docs/audit.md` | 操作审计方案与检查方法 |
 | `docs/acceptance.md` | 验收结果：环境/数据/API/前端/安全/审计/重启/性能 |
 | `docs/team.md` | 分工与交接 |
+| `docs/CPW-D4-设计说明.pdf` / `docs/d4/` | D4 设计说明 PDF（12 页）与可重建源文件（HTML/CSS/构建脚本/实机截图） |
 | `backend/` | FastAPI 源码、测试、requirements、README |
 | `frontend/` | Vue 3 + Vite + ECharts 源码、构建产物、交互自测 |
 | `data-pipeline/` | Hive SQL、Python 评分/预测/质量/装载、校验报告、复跑说明 |
@@ -133,7 +134,7 @@ npm run dev          # 本地开发，/api 默认代理到 http://127.0.0.1:1800
 5. **`ads_forecast` 行数**：任务书资产清单写 479,872；本实现按 5,000 有桩网格 × 96 时段完整候选集装载 **480,000 行**（actual/pred 可为 NULL，评估按匹配样本）。
 6. **HBase 街道车流**：`cpw:street_15min`/`street_daily` 按任务包 HBase 导出 CSV 装载（含对应日重复行，车流比清洗后高约 0.04%）；MySQL `ads_street_*` 使用清洗后 DWD，电量一致。`/streets/{code}/intraday` 优先 HBase；回落 MySQL 时 `source=mysql-fallback`。详见 `docs/metrics.md`。
 7. **性能**：首屏/指标切换/播放 5k 帧满足目标；28,110 点单次 `setOption` 在 headless 软件 Canvas 下约 0.5s，未达到任务书建议的 <100ms（`large:true` 会破坏 `visualMap`，未采用）；如实记录于 `docs/acceptance.md`、`frontend/README.md`。
-8. **D4/D5**：不生成 PDF/录屏（用户明确指示）；D6 见 `docs/team.md`。
+8. **D4/D5**：D4 设计说明 PDF 已生成（12 页，`docs/CPW-D4-设计说明.pdf`）；D5 录屏未生成（原用户指示）；D6 见 `docs/team.md`。
 
 ## 7. 审计与可追溯
 

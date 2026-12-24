@@ -1,6 +1,6 @@
 # 验收记录（可复现）
 
-> 验收环境：`bigdata` 192.168.0.168；本地工作区 `F:\bd`；SSH 隧道 `127.0.0.1:18000 → 192.168.0.168:8000`。  
+> 验收环境：`bigdata` 192.168.0.168；本地工作区 `F:\bd`；SSH 隧道 `127.0.0.1:18000 → 127.0.0.1:8000`（2026-12-24 18:10 起 Web 仅监听服务器回环；此前 192.168.0.168:8000 的验收结果保留，回环变更后已重新验证）。  
 > 验收时间：2026-12-24（+08:00）。证据文件：`docs/evidence/`、`ops/audit/`、`data-pipeline/reports/`、`frontend/screenshots/`。  
 > 本文件只记录**实际执行并取得的结果**；未执行的项目明确标注为“未执行/局限”，不冒充通过。
 
@@ -13,7 +13,7 @@
 | Hive / MySQL / HBase | Hive ODS/DWD/DWS/ADS 真实执行；MySQL `cpw_app` **20 张表**；HBase `cpw` **3 张表**；服务层数字通过守恒/对账校验 | §4 |
 | 后端/API | 168 项单元测试通过；19 个业务路径 + OpenAPI/docs；真实 MySQL/HBase/状态文件联调 | §5、`docs/evidence/api-acceptance.json` |
 | 前端/大屏 | 三分辨率无滚动/等比缩放；28,110 点、区划聚合、96 帧播放、三级联动、口径浮层、容错；真实数据 E2E | §6、`docs/evidence/frontend-acceptance.json`、截图 |
-| 安全 | 仅私网/SSH 隧道访问；UFW 默认拒绝；公网 8000/8085 探测超时；无密钥入库 | §7 |
+| 安全 | Web 仅服务器回环 `127.0.0.1:8000` + SSH 隧道访问；后端依赖仅内网/UFW 默认拒绝；公网 8000/8085 探测超时；无密钥入库 | §7 |
 | 审计 | 远程操作自动留痕（本地 + 服务器副本；交付期 5 分钟计划任务镜像已清理）；日志密钥扫描 0 命中 | §8、`ops/audit/` |
 | 已知差异 | 任务书示例 7.8%/15.68–15.91、郊区口径、部分资产行数；按实测与生成数据如实记录 | §9 |
 | 未执行 | 未生成 PDF/录屏（用户明确指示）；未执行整机 reboot（已完成 systemd 全停→启动冷启动验证） | §9 |
@@ -187,25 +187,37 @@
 
 | 检查 | 实测 | 结论 |
 |---|---|---|
-| Web 监听 | `ss -lntp`：`192.168.0.168:8000`（Uvicorn），非 `0.0.0.0`、非 `[::]` | 仅内网 |
+| Web 监听 | `ss -lntp`：`127.0.0.1:8000`（Uvicorn），非 `192.168.0.168`、非 `0.0.0.0`、非 `[::]` | 仅服务器回环/SSH 隧道 |
 | 防火墙 | `ufw status verbose`：默认 `deny (incoming)`；仅放行 `22/tcp` 与 `192.168.0.0/24`；active + enabled | 符合 |
 | 公网探测 | 从本地与服务器访问 `http://116.63.111.56:8000/`、`:8085/version/cluster`，均 4–6s 超时（HTTP 000） | 未暴露公网 |
-| 内网可达 | `curl http://192.168.0.168:8000/api/v1/health` 200；HBase REST `:8085/version/cluster` 200；Hive/HDFS/MySQL 内网检查通过 | 符合 |
+| 回环可达 | `curl http://127.0.0.1:8000/api/v1/health` 200、`/` 200（900B，引用 `index-D7ZoZF49.js`）；HBase REST `:8085/version/cluster` 200；Hive/HDFS/MySQL 内网检查通过 | 符合 |
+| 内网直连已关闭 | 服务器上 `curl http://192.168.0.168:8000/` → `Connection refused`（HTTP 000）；公网 `http://116.63.111.56:8000/` → 超时（HTTP 000） | 仅回环可达 |
 | 账户权限 | `cpw_api` 仅 SELECT on `cpw_app.*`；`cpw_pipe` 仅 `cpw_app.*`；`hive` 仅 `hive_metastore.*`；口令随机 32 字符 | 最小权限 |
 | 密钥入库 | `git ls-files` 无 `.env`/secrets/`.venv`/`node_modules`/大数据；本地 secrets 在 `.gitignore`；审计日志密钥扫描 0 命中 | 符合 |
-| Web 认证/TLS | 未实现登录与 TLS；内网大屏定位，外部经 SSH 隧道/私网访问 | 已知边界 |
+| Web 认证/TLS | 未实现登录与 TLS；Web 仅回环监听，跨机访问只经 SSH 隧道；无公网入口 | 已知边界 |
 
-> 说明：Hive Metastore/HiveServer2/HBase REST 等原生组件监听通配地址；UFW 仅允许内网网段访问，外部不可达；业务目标地址统一为 `192.168.0.168`。Web 显式绑定私网地址。
+> 说明：Hive Metastore/HiveServer2/HBase REST 等原生组件监听通配地址；UFW 仅允许内网网段访问，外部不可达。MySQL/HDFS/HBase/Hive 等后端依赖仍使用 `192.168.0.168`；Web/API 已从 `192.168.0.168:8000` 改为**仅监听服务器回环 `127.0.0.1:8000`**，内网与公网均不能直连，远程查看只能经 SSH 隧道。
+
+### 7.1 Web 回环绑定变更（2026-12-24 18:10）
+
+- 变更内容：`/etc/cpw/cpw.env` 的 `CPW_HOST=192.168.0.168` → `CPW_HOST=127.0.0.1`；`cpw-web.service` 描述同步更新；`systemctl restart cpw-web`。后端 MySQL/HBase/Hive 连接地址不变（仍为 `192.168.0.168`），前端 dist 与数据未改。
+- 复核结果（`ops/steps/53-web-loopback.sh`，`docs/evidence/infra.txt` 重新采集）：
+- `ss -lntp`: `LISTEN 127.0.0.1:8000`，pid 214725（最终后端重部署后；18:10 首次切换时为 pid 211187）；无 `192.168.0.168:8000`、`0.0.0.0:8000`、`[::]:8000` 监听。`cpw-web.service` 描述为 `loopback 127.0.0.1:8000`，`active`，`CPW_HOST=127.0.0.1`。
+  - 服务器上 `curl http://127.0.0.1:8000/` → HTTP 200，900 bytes，引用 `assets/index-D7ZoZF49.js`；`/docs` 200；`/openapi.json` 19 paths；`/api/v1/health` → `ok`，三源 up。
+  - `curl http://192.168.0.168:8000/` → Connection refused；公网 `116.63.111.56:8000` → HTTP 000（超时）；`ss` 无 LAN 监听。
+- 经隧道 `127.0.0.1:18000 → 127.0.0.1:8000` 复核：`ops/acceptance_api.py` **120 项 / 0 失败**（最终重部署后 18:15 复跑）；真实数据前端 E2E **126 项 / 0 失败**（最终重部署后 18:16:51 复跑，报告 `docs/evidence/frontend-acceptance.json`，15 张 live 截图刷新）；`docs/evidence/infra.txt` 18:18 重新采集，见 `127.0.0.1:8000`、LAN `HTTP 000`、公网 `HTTP 000`。
+- 说明：18:10 切换后，18:14:56 将后端包（`run.py` 默认 host 亦改为 `127.0.0.1`）与更新后的 `cpw-web.service` 重新部署；部署脚本写入的 `CPW_HOST` 仍为 `127.0.0.1`，未改变任何数据或前端静态文件，复核全部通过。
+  - 未新增防火墙规则、未改动 UFW、未新增任何计划任务。验收用的 18000 隧道进程已停止；为便于本机直接打开 `http://127.0.0.1:8000/`，当前保留一个临时 SSH 本地转发进程（本机 8000 → 服务器回环 8000，非计划任务、非常驻服务，可随时关闭；关闭后按 §10 命令重建）。
 
 ## 8. 操作审计
 
 | 项 | 实测 |
 |---|---|
-| 本地结构化索引 | `ops/audit/audit.jsonl`：388 条（369 成功、19 非零；非零均为已诊断并修复的安装/联调失败尝试，如 YARN shuffle、05g 配置、HBase ImportTsv YARN 冲突） |
-| 本地原文 | `ops/audit/raw/`：388 份单次操作全文（命令原文 + stdout/stderr + exit_code） |
-| 服务端副本 | `/var/log/bd-ops` 同步到 `ops/audit/remote/bd-ops/`：308 个 `.cmd` + 308 个 `.log`（服务端网关建立后的全部 exec；bootstrap 自身的本地记录在 raw） |
-| 交付期自动镜像 | Windows 计划任务 `CPW-BD-Audit-Mirror` 每 5 分钟执行；`ops/audit/sync.log` 最新 `mirror_rc=0`（16:53:06，files=616）；交付后 **17:09 已删除**，`schtasks /Query` 确认无残留；`sync_audit.ps1` 保留为可选重建脚本 |
-| 密钥扫描 | 对 `ops/audit/**` 及同步日志 1,006 个文件扫描 3 个 MySQL 口令明文：**0 命中**；`git ls-files` 无密钥/环境文件 |
+| 本地结构化索引 | `ops/audit/audit.jsonl`：399 条（380 成功、19 非零；非零均为已诊断并修复的安装/联调失败尝试，如 YARN shuffle、05g 配置、HBase ImportTsv YARN 冲突） |
+| 本地原文 | `ops/audit/raw/`：399 份单次操作全文（命令原文 + stdout/stderr + exit_code） |
+| 服务端副本 | `/var/log/bd-ops` 同步到 `ops/audit/remote/bd-ops/`：315 个 `.cmd` + 315 个 `.log`（服务端网关建立后的全部 exec；bootstrap 自身的本地记录在 raw；最新一次手工 sync 含 18:09–18:18 Web 回环变更操作） |
+| 交付期自动镜像 | Windows 计划任务 `CPW-BD-Audit-Mirror` 每 5 分钟执行；`ops/audit/sync.log` 最新 `mirror_rc=0`（17:08:02，files=616）；交付后 **17:09 已删除**，`schtasks /Query` 确认无残留；`sync_audit.ps1` 保留为可选重建脚本 |
+| 密钥扫描 | 对 `ops/audit/**` 及同步日志 1,031 个文件扫描 3 个 MySQL 口令明文：**0 命中**；`git ls-files` 无密钥/环境文件 |
 | 覆盖范围 | 所有正式环境操作（安装、配置、数据生成/上传、Hive/HBase/MySQL、前端/后端部署、验证、安全加固）均经 `python ops/bd.py` 执行；SCP 传输记录路径/字节数/sha256，不记录内容；初始化前只读探测未改动机器 |
 
 ## 9. 已知差异、局限与未执行项
@@ -224,8 +236,9 @@
 ## 10. 复验命令（本地）
 
 ```powershell
-# 1) 隧道（若未建立）
-ssh -N -L 18000:192.168.0.168:8000 bigdata
+# 1) 隧道（Web 仅监听服务器回环 127.0.0.1:8000）
+ssh -N -L 18000:127.0.0.1:8000 bigdata
+# 也可用本机 8000：ssh -N -L 8000:127.0.0.1:8000 bigdata → http://127.0.0.1:8000/
 
 # 2) API 验收（写入 docs/evidence/api-acceptance.json）
 python ops/acceptance_api.py
@@ -233,9 +246,9 @@ python ops/acceptance_api.py
 # 3) 前端真数据 E2E（先确保已部署最终 dist；前端测试脚本见 frontend/tests）
 cd frontend; $env:DASH_URL='http://127.0.0.1:18000/'; node tests/e2e.mjs
 
-# 4) 审计查看 / 镜像
+# 4) 审计查看 / 手工同步（计划任务 CPW-BD-Audit-Mirror 已在交付后清理）
 python ops/show_audit.py --limit 20
-schtasks /Run /TN "CPW-BD-Audit-Mirror"
+python ops/bd.py sync-audit
 Get-Content ops/audit/sync.log -Tail 5
 ```
 

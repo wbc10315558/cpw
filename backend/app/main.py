@@ -2,7 +2,7 @@
 
 启动（见 README）::
 
-    uvicorn app.main:app --host 192.168.0.168 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 或 ``python run.py``（CPW_HOST / CPW_PORT 可覆盖）。
 """

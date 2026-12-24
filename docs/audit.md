@@ -61,7 +61,7 @@ schtasks /Delete /TN "CPW-BD-Audit-Mirror" /F
 # 已验证：schtasks /Query /TN "CPW-BD-Audit-Mirror" 返回“系统找不到指定的文件”，计划任务列表无 CPW/sync_audit 残留
 ```
 
-历史记录：任务在 15:23–17:09 期间每 5 分钟运行，`ops/audit/sync.log` 最新记录为 16:53:06（`mirror_rc=0 files=616`）；`ops/audit/remote/bd-ops/` 保留 308 组服务端副本。任务清理后**不会再有后台 PowerShell/schtasks 运行**；`ops/bd.py` 本地落盘逻辑不受影响，服务端副本可随时手工 `python ops/bd.py sync-audit` 或 `schtasks /Run` 前先重建任务。
+历史记录：任务在 15:23–17:09 期间每 5 分钟运行，`ops/audit/sync.log` 最后一条为 17:08:02（`mirror_rc=0 files=616`）；`ops/audit/remote/bd-ops/` 保留 315 组服务端副本（含交付后 Web 回环变更的手工 sync）。任务清理后**不会再有后台 PowerShell/schtasks 运行**；`ops/bd.py` 本地落盘逻辑不受影响，服务端副本可随时手工 `python ops/bd.py sync-audit`。
 
 如需恢复自动镜像（可选，交付后默认不再启用）：
 
@@ -103,6 +103,7 @@ Get-Content .\ops\audit\audit.jsonl | ForEach-Object { $e = $_ | ConvertFrom-Jso
 | 15:23 | 注册 Windows 计划任务 `CPW-BD-Audit-Mirror`（每 5 分钟）并首次拉取 |
 | 交付前 | 全量 `sync-audit`，核对本地/服务端记录数与密钥扫描 |
 | 17:09 | 按用户要求删除 `CPW-BD-Audit-Mirror`；验证无相关计划任务残留；保留 `sync_audit.ps1` 作为可选重建脚本 |
+| 18:10–18:18 | Web 绑定由 `192.168.0.168:8000` 改为回环 `127.0.0.1:8000` 并重部署；API/E2E/基础设施复核；操作仍全部经 `ops/bd.py` 自动落盘，另做一次手工 `sync-audit` |
 
 ## 7. 已知边界
 

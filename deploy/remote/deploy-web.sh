@@ -37,7 +37,7 @@ fi
 
 echo "== environment =="
 cat > /etc/cpw/cpw.env <<ENV
-CPW_HOST=192.168.0.168
+CPW_HOST=127.0.0.1
 CPW_PORT=8000
 CPW_WORKERS=1
 CPW_LOG_LEVEL=INFO
@@ -73,13 +73,15 @@ echo "== status =="
 systemctl status cpw-web --no-pager | grep -E 'Active:|Main PID|Loaded:' || true
 ss -lntp | grep ':8000\b' || true
 echo "== root =="
-curl -sS -m 8 -o /tmp/web-root.out -w 'HTTP %{http_code} bytes=%{size_download}\n' http://192.168.0.168:8000/ || true
+curl -sS -m 8 -o /tmp/web-root.out -w 'HTTP %{http_code} bytes=%{size_download}\n' http://127.0.0.1:8000/ || true
 head -c 200 /tmp/web-root.out; echo
 echo "== health =="
-curl -sS -m 10 http://192.168.0.168:8000/api/v1/health || true
+curl -sS -m 10 http://127.0.0.1:8000/api/v1/health || true
 echo
 echo "== openapi =="
-curl -sS -m 10 http://192.168.0.168:8000/openapi.json | python3 -c 'import sys,json; d=json.load(sys.stdin); print("paths",len(d.get("paths",{}))); print("title",d["info"]["title"])' || true
+curl -sS -m 10 http://127.0.0.1:8000/openapi.json | python3 -c 'import sys,json; d=json.load(sys.stdin); print("paths",len(d.get("paths",{}))); print("title",d["info"]["title"])' || true
+echo "== LAN bind check (expect refused: web is loopback-only) =="
+curl -sS -m 4 -o /dev/null -w 'LAN 192.168.0.168:8000 HTTP %{http_code}\n' http://192.168.0.168:8000/ || echo "LAN 192.168.0.168:8000 refused (expected)"
 echo "== recent web log =="
 tail -15 "$WEB/logs/web.err.log" 2>/dev/null || true
 tail -8 "$WEB/logs/web.out.log" 2>/dev/null || true

@@ -21,4 +21,4 @@ systemctl list-units 'cpw-*' --no-pager 2>/dev/null | grep -E 'cpw-web|cpw-api' 
 systemctl restart cpw-web 2>&1; echo "restart_rc=$?"
 sleep 2
 systemctl is-active cpw-web 2>&1
-curl -s -m 5 -o /dev/null -w 'health_http=%{http_code}\n' http://192.168.0.168:8000/api/v1/health
+curl -s -m 5 -o /dev/null -w 'health_http=%{http_code}\n' http://127.0.0.1:8000/api/v1/health

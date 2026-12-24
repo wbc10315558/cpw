@@ -34,13 +34,15 @@ for db in cpw_ods cpw_dwd cpw_dim cpw_dws cpw_ads; do
 done
 echo "===== MySQL ====="
 mysql --protocol=socket -uroot -N -e "SELECT VERSION(); SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema='cpw_app' ORDER BY table_name;"
-echo "===== Web (internal) ====="
-curl -sS -m 10 -o /dev/null -w 'root HTTP %{http_code} bytes=%{size_download} time=%{time_total}s\n' http://192.168.0.168:8000/
-curl -sS -m 10 -o /dev/null -w 'docs HTTP %{http_code} bytes=%{size_download}\n' http://192.168.0.168:8000/docs
-curl -sS -m 10 http://192.168.0.168:8000/api/v1/health
+echo "===== Web (loopback 127.0.0.1:8000 on server; remote access via SSH tunnel) ====="
+curl -sS -m 10 -o /dev/null -w 'root HTTP %{http_code} bytes=%{size_download} time=%{time_total}s\n' http://127.0.0.1:8000/
+curl -sS -m 10 -o /dev/null -w 'docs HTTP %{http_code} bytes=%{size_download}\n' http://127.0.0.1:8000/docs
+curl -sS -m 10 http://127.0.0.1:8000/api/v1/health
 echo
-curl -sS -m 10 http://192.168.0.168:8000/openapi.json | python3 -c 'import sys,json;d=json.load(sys.stdin);print("openapi paths",len(d["paths"]))' 2>/dev/null
+curl -sS -m 10 http://127.0.0.1:8000/openapi.json | python3 -c 'import sys,json;d=json.load(sys.stdin);print("openapi paths",len(d["paths"]))' 2>/dev/null
 echo "===== web listen ====="; ss -lntp | grep ':8000\b'
+echo "===== LAN direct check (expect refused; loopback-only binding) ====="
+curl -sS -m 4 -o /dev/null -w 'LAN 192.168.0.168:8000 HTTP %{http_code}\n' http://192.168.0.168:8000/ 2>&1 | tail -1
 echo "===== public exposure probes (from server, via public IP; expect timeout/refused) ====="
 curl -sS -m 4 -o /dev/null -w 'public 8000 HTTP %{http_code}\n' http://116.63.111.56:8000/ 2>&1 | tail -1
 curl -sS -m 4 -o /dev/null -w 'public 8085 HTTP %{http_code}\n' http://116.63.111.56:8085/version/cluster 2>&1 | tail -1

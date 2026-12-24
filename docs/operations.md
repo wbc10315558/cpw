@@ -2,14 +2,16 @@
 
 ## 1. 访问入口
 
-- 内网大屏：`http://192.168.0.168:8000/`
-- 内网 API 文档：`http://192.168.0.168:8000/docs`、`/openapi.json`
-- 健康检查：`curl -s http://192.168.0.168:8000/api/v1/health`
-- 公网：不开放 Web。若需从外部查看，使用 SSH 本地转发（仅转发到本机回环）：
+- 服务器本机（回环）：`http://127.0.0.1:8000/`
+- API 文档（服务器本机）：`http://127.0.0.1:8000/docs`、`/openapi.json`
+- 健康检查（服务器本机）：`curl -s http://127.0.0.1:8000/api/v1/health`
+- **Web 现在只监听服务器回环 `127.0.0.1:8000`**，不监听 `192.168.0.168` 或 `0.0.0.0`；内网/公网不能直连 8000。从本机浏览器访问请用 SSH 本地转发：
 
 ```powershell
-ssh -N -L 18000:192.168.0.168:8000 bigdata
-# 然后在本地浏览器打开 http://127.0.0.1:18000/
+# 本机 8000 空闲：浏览器打开 http://127.0.0.1:8000/
+ssh -N -L 8000:127.0.0.1:8000 bigdata
+# 若本机 8000 被占用，可用 18000：浏览器打开 http://127.0.0.1:18000/
+ssh -N -L 18000:127.0.0.1:8000 bigdata
 ```
 
 - 远程管理：`ssh bigdata`（root 仅密钥；`bigdata` 已解析为 `192.168.0.168`）。
@@ -54,7 +56,7 @@ systemctl stop cpw-web cpw-hive-server2 cpw-hive-metastore cpw-hbase-rest \
 | `cpw-hbase-rest` | REST 8085（信息 UI 8086） | `journalctl -u cpw-hbase-rest` 或 `/data/logs/hbase/` |
 | `cpw-hive-metastore` | Metastore 9083 | `/data/logs/hive/metastore.out`、`/data/logs/hive/hive.log` |
 | `cpw-hive-server2` | HiveServer2 10000/10002 | `/data/logs/hive/hiveserver2.out`、`/data/logs/hive/hive.log` |
-| `cpw-web` | Uvicorn 192.168.0.168:8000 | `journalctl -u cpw-web`、`/data/cpw/web/logs/` |
+| `cpw-web` | Uvicorn 127.0.0.1:8000（回环） | `journalctl -u cpw-web`、`/data/cpw/web/logs/` |
 | `mysql` | MySQL 192.168.0.168:3306 | `/var/log/mysql/error.log` |
 
 > HBase REST 必须带 `-i 8086` 启动（`hbase rest start -p 8085 -i 8086`）；信息端口与 REST 端口不能相同，否则 HBase 2.5.10 原生启动会二次绑定失败。该参数已固化在 `cpw-hbase-rest.service`。
@@ -89,7 +91,7 @@ MYSQL_PWD="$MYSQL_API_PASSWORD" mysql -h192.168.0.168 -ucpw_api -N -e \
   "SELECT COUNT(*) AS tables_ FROM information_schema.tables WHERE table_schema='cpw_app';"
 
 # 大屏
-curl -s http://192.168.0.168:8000/api/v1/health | python3 -m json.tool | head -40
+curl -s http://127.0.0.1:8000/api/v1/health | python3 -m json.tool | head -40
 ```
 
 预期：HDFS `Live datanodes (1)`；HBase REST 返回 `2.5.10-hadoop3`；`cpw_app` 为 20；health 三源均 `up`。
@@ -99,19 +101,20 @@ curl -s http://192.168.0.168:8000/api/v1/health | python3 -m json.tool | head -4
 ```bash
 ufw status verbose
 # 默认 deny incoming; allow 22/tcp; allow from 192.168.0.0/24
-ss -lntp | grep ':8000'        # 必须是 192.168.0.168:8000，不能是 0.0.0.0 或 [::]
+ss -lntp | grep ':8000'        # 必须是 127.0.0.1:8000；不能是 192.168.0.168、0.0.0.0 或 [::]
+curl -sS -m 4 http://192.168.0.168:8000/   # 预期 Connection refused（内网直连已关闭）
 ```
 
 - 外部仅 SSH 22 开放；其余端口仅 `192.168.0.0/24` 可访问。
-- Web 显式绑定私网地址，无公网反向代理、无端口映射、无外部 CDN/瓦片。
+- Web 显式绑定回环地址 `127.0.0.1:8000`，仅服务器本机/SSH 隧道可达；无公网反向代理、无端口映射、无外部 CDN/瓦片。
 - 数据库账户：`hive`（仅 `hive_metastore.*`）、`cpw_pipe`（仅 `cpw_app.*` 读写）、`cpw_api`（仅 `cpw_app.*` 只读）。所有账户使用独立随机口令；口令位于服务器 `/etc/cpw/secrets.env`（0600）与本地 `ops/secrets/secrets.env`（gitignore），不入库。
-- 应用只读查询；HBase REST 为内部网关，UFW 拦截外部访问。未启用 TLS/登录认证，符合内部大屏演示定位；如需跨网访问，请上 VPN/SSH 隧道并补充反向代理认证。
-- Hive/HBase 的若干原生端口监听 `*`；这是组件自身行为，访问控制由 UFW 承担，业务访问地址仍为 `192.168.0.168`。
+- 应用只读查询；HBase REST 为内部网关，UFW 拦截外部访问。未启用 TLS/登录认证，符合内部大屏演示定位；Web 已收敛到回环，跨机访问只经 SSH 隧道；如需更细粒度控制，可补充反向代理认证。
+- Hive/HBase/MySQL 的后端依赖端口仍在 `192.168.0.168`（UFW 限制仅内网）；Web/API 已改为回环 `127.0.0.1:8000`，不改变后端数据访问地址。
 
 ## 5. 日志与审计
 
 - 应用/组件日志：`/data/logs/{hadoop,hbase,hive}`、`/data/cpw/web/logs`、`journalctl -u <unit>`。
-- 远程操作审计：`ops/audit/audit.jsonl`（结构化）、`ops/audit/raw/`（原文）、`ops/audit/remote/bd-ops/`（服务器端镜像）、`ops/audit/sync.log`（定时镜像运行记录）。设计见 `docs/audit.md`。
+- 远程操作审计：`ops/audit/audit.jsonl`（结构化）、`ops/audit/raw/`（原文）、`ops/audit/remote/bd-ops/`（服务器端镜像）、`ops/audit/sync.log`（交付期镜像运行记录；计划任务已清理）。设计见 `docs/audit.md`。
 - 审计网关：`python ops/bd.py execf ops/steps/27-status.sh`。查看摘要：`python ops/show_audit.py --limit 20`。
 - 日志轮转：`/etc/logrotate.d/bd-ops`（60 天）；Hadoop/Hive/HBase 原生日志由组件滚动；应用日志由 Uvicorn/journald 管理。
 

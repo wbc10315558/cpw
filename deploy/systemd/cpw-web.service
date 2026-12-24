@@ -1,5 +1,5 @@
 [Unit]
-Description=CPW dashboard web/API (FastAPI, private 192.168.0.168:8000)
+Description=CPW dashboard web/API (FastAPI, loopback 127.0.0.1:8000)
 After=network-online.target mysql.service cpw-hbase-rest.service cpw-hive-server2.service
 Wants=mysql.service cpw-hbase-rest.service
 

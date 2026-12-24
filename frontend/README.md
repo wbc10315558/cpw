@@ -163,3 +163,8 @@ $env:DASH_URL='http://127.0.0.1:18000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
 - 关键修复：从区划模式切回网格时，`focusGrid`/`mapLocate` 的 watch 可能早于 `fullOption` 重建，仅合并 series 会把区划 map 系列替换成散点但缺少 `geo/visualMap`，导致地图空白。现在 `refreshFocusOverlay` 只在 `geo` 与 `visualMap` 已存在时合并 series，`applyLocate` 只在 `geo` 存在后合并 center/zoom；整图重建后的定位用 `nextTick` 延后应用，`resetMapZoom()` 清除 `mapLocate`。
 - 新增 `tests/supply-locate.mjs`（真实后端）验证潜在需求行 135_166 与设施闲置行 155_102（从区划模式点击）共 **12 passed / 0 failed**；E2E 的 `seriesTypes.join()==='scatter'` 断言改为允许主散点+定位光环两个 scatter 系列；完整 live E2E **126/0**、日期切换 **33/0**。
 - 当前 dist（2026-12-25 定位功能部署）：`index.html` 900B `1b8b2d01…`；`assets/index-BTCoQTQm.js` 215,354B `09a1620c…`；`assets/index-C9gwGWgM.css` 59,665B `cddc6dc9…`；`vue-CeSP78cX.js`/`echarts-BZGC1G0S.js` 未变。
+
+## 12. 2026-12-25 口径澄清：供给侧结构的桩状态为静态台账
+
+- 供给侧结构面板桩状态行新增「静态台账」小标签（`title` 说明：状态来自 `dim_pile_info.status`，源数据无分时故障/离线；分时 `_f` 是空闲、`_o` 是占用），页脚改为“桩状态为静态台账，不随日期/时段变化”；数值不变（正常 54,987 / 检修 572 / 离线 562 / 故障 587）。后端 `/meta.definitions.supply_structure.note` 同步说明。
+- 当前 dist（静态台账标注部署）：`index.html` 900B `52d0c2bd…`；`assets/index-k0KsNDdP.js` 215,587B `d8259bf5…`；`assets/index-Do7bBxDK.css` 59,896B `fe114f08…`；`vue-CeSP78cX.js`/`echarts-BZGC1G0S.js` 未变。完整 live E2E **126/0**。

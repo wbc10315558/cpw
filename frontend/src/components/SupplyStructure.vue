@@ -90,7 +90,7 @@ function tip(evt, dim, item, key) {
         <!-- status: fixed semantic colours -->
         <div class="ss-row">
           <div class="ss-head">
-            <span class="ss-label">桩状态</span>
+            <span class="ss-label">桩状态 <span class="ss-static" title="桩状态来自 dim_pile_info.status 静态台账；源数据不含按日期/时段变化的故障/离线状态。分时 _f 表示空闲、_o 表示占用，不是故障。">静态台账</span></span>
             <span class="ss-anno">正常 <b class="num is-good">{{ pct(stats.normal, 2) }}</b> · 非正常合计 <b class="num">{{ pct(1 - stats.normal, 2) }}</b></span>
           </div>
           <div class="ss-bar" role="img" aria-label="桩状态份额">
@@ -113,7 +113,7 @@ function tip(evt, dim, item, key) {
     </template>
     <PanelState v-else :state="state" :title="state === 'error' ? '供给侧结构加载失败' : state === 'loading' ? '正在载入供给侧结构…' : '暂无供给侧结构数据'" :detail="state === 'error' ? S.supplyStructure.error : ''" @retry="ensureSupplyStructure()" />
     <template #foot>
-      <span>条宽即份额（100% 堆叠）· 三组分布接近均匀，不用柱高夸大差异</span>
+      <span>条宽即份额（100% 堆叠）· 桩状态为静态台账，不随日期/时段变化</span>
     </template>
   </PanelFrame>
 </template>
@@ -123,6 +123,7 @@ function tip(evt, dim, item, key) {
 .ss-row { margin-bottom: 6px; }
 .ss-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; height: 15px; line-height: 15px; margin-bottom: 3px; }
 .ss-label { font-size: 11px; color: var(--text-2); font-weight: 500; letter-spacing: 0.2px; flex: none; }
+.ss-static { display: inline-block; margin-left: 3px; padding: 0 3px; border-radius: 3px; font-size: 11px; line-height: 13px; font-weight: 400; color: #9fb2d0; background: rgba(143, 160, 189, 0.14); border: 1px solid rgba(143, 160, 189, 0.28); cursor: help; }
 .ss-anno { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 .ss-anno b { color: #dbe7f8; font-weight: 600; }
 .ss-anno b.is-good { color: #8feac0; }

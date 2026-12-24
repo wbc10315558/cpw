@@ -315,3 +315,11 @@ Get-Content ops/audit/sync.log -Tail 5
 - **点击后行为**：① 切回网格散点、`slot=0`、日充电量 `energy` 指标（保证无桩候选也包含在 28,110 个点中）；② `geo.center=[lon,lat]`、`geo.zoom=8`（在 `scaleLimit.max=8` 内）；③ 第二个散点系列「定位网格」在目标坐标绘制金色光环；④ 打开 `/grids/{id}` 详情浮层；⑤ 供需行显示 `.is-selected` 选中态。目标点 `convertToPixel` 落在图表的 `layoutCenter`（横向 39.5%、纵向 51%）。
 - **边界**：从区划模式或分时状态点击供需行，会切回网格快照并重新放大定位（修复了切换模式后 geo 组件被旧 series 合并覆盖的问题）；点击「复位视图」清除定位并恢复全市视图；切换日期后选中网格/定位保持并按新日期重新加载详情；点击地图散点仍可打开详情但不强制重置全景视角（仅行点击触发 center/zoom）；快照 slot0 下被点选的散点也会显示光环，分时状态不显示光环。
 - **实测**：新增 `frontend/tests/supply-locate.mjs`，真实后端 **12 passed / 0 failed**：潜在需求行 135_166（无桩）与设施闲置行 155_102（有桩，且先切换到区划模式再点击）均验证：详情浮层、选中行、切回 grid/slot0/energy、geo center 等于目标经纬度、zoom=8、定位系列恰有 1 个目标点、目标投影在图内中心；无 console error/warning。证据 `docs/evidence/frontend-supply-locate.json`，截图 `frontend/screenshots/live/supply-locate-135_166.png`、`supply-locate-155_102.png`。完整 live E2E 复跑 **126/0**（E2E 的散点系列断言更新为允许多个 scatter 系列：主散点 + 定位光环），日期切换仍 **33/0**。
+
+## 13. 2026-12-25 口径澄清：供给侧结构的故障/离线状态不随时间变化
+
+- **原因**：`ads_supply_structure` 的 `status` 4 行来自 `dim_pile_info.status`（56,708 根桩的资产静态台账：正常 54,987、故障 587、离线 562、检修 572），源表没有日期/时段字段；`ads_kpi.piles_normal` 7 天均为 54,987，因此按日期或 slot 切换不会、也不应改变这些数量。
+- **原始分时数据也不含设备状态**：`cpw_ods.pile_15min`（原始 `charge_15min.csv` 55 列）只有每个桩型的 `_t`（总桩数）、`_o`（占用）、`_f`（**空闲**）、`_p`（充电功率），且 `t = o + f`；**`_f` 不是故障**，也没有故障/离线/在线状态列。`dwd_power_15min` 只有 charge_load/pv_gen/station_load；`ads_grid_15min` 只有电量/车辆/负载率等。将静态故障/离线数按日期或 slot 人为变化属于伪造数据，因此未实现。
+- **已做的界面澄清**：供给侧结构面板的桩状态行明确标注「静态台账」，页脚改为“桩状态为静态台账，不随日期/时段变化”，悬停说明写明 `_f` 是空闲不是故障；`/meta.definitions.supply_structure.note` 同步说明。属口径标注，不改静态数值。
+- **可选的诚实扩展**：源数据支持按日期+slot 展示真实的 **占用/空闲/总桩数/充电功率** 分时变化（`_o/_f/_t/_p`），但这不是故障/离线状态；需用户确认是否要新增该分时运行观测，不能替代或改写设备故障台账。
+- **回归**：完整 live E2E **126/0**（含三档字号、裁切检查；新标注 11px 合规），其余测试不受影响。提交后部署 dist `index-k0KsNDdP.js` / `index-Do7bBxDK.css`。

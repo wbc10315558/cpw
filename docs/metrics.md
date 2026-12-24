@@ -286,3 +286,8 @@
 - **生成与对账**：Hive map-only 导出 DWD power（18,555,489 行）与 vehicle（36,122,792 行）→ `build_grid_15min_7d.py` 在 pandas 中筛选 5,000 有桩网格并分组拼接 → `build_grid_snapshot_7d.py` 生成日快照基数 → `score_and_format.py` 评分。曾尝试的 Hive 三路 join 在 Hive 3.1.3 下出现匹配率错误（仅约 12%），已弃用并删除错误表/导出目录；Hive 层不保留 7 天网格 DWS，仅保留原始 09-07 `dws_grid_15min`（480,000 行）作为对照，7 天 ADS 在 MySQL 中。最终表与 09-07 原表逐行对账：charge/station/pv/vehicle/charging 最大差 0，load_rate 最大差 8.9e-16；每日逐 slot `Σ charge_load_kw` 与 `ads_city_15min` 最大差 <1e-9 kW；每日快照能量与 KPI 一致（取整误差 <0.02 kWh）。
 - **验证**：`validate.py` 285 项 / 0 失败（2026-12-25 01:40:34）；新增 7 日行数、逐日能量、逐日 `grid15.slot_charge_sum==city15` 检查。API 验收 183/0，UI 日期切换 26/0，完整 live E2E 126/0，后端单测 168 passed。
 - **固定口径**：桩型结构、供给侧结构为全量静态结构；数据质量为 09-07 故障日诊断（含 09-04 正常日对照）；负荷预测仅 09-07。前端已在质量/预测面板标注“固定 09-07”；历史日期的网格详情无 HBase 行（`hbase_status="unavailable"`），只读 MySQL 快照。
+
+## 15. 2026-12-25 口径澄清：桩故障/离线状态不是分时指标
+
+- `ads_supply_structure` 的 `status` 四态来自 `dim_pile_info.status` 静态台账：正常 54,987、故障 587、离线 562、检修 572；`ads_kpi.piles_normal` 7 天均为 54,987，`dim_pile_info` 没有日期/时段列。`/supply-structure` 无 `dt/slot` 参数，按日期/时段变化没有数据依据。
+- 原始桩侧分时 `charge_15min.csv` 的 12 桩型 × `_t/_o/_f/_p`：`_t` 总桩、`_o` 占用、`_f` **空闲**、`_p` 充电功率，`t=o+f`；没有故障/离线/心跳状态字段。将 `_f` 当故障或按缺失行推断离线都会混淆“空闲”“缺测”与“设备故障”，不做此推断。若需时间维观测，仅能展示 `_t/_o/_f/_p` 的分时汇总并明确命名占用/空闲/充电功率。

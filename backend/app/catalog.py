@@ -221,7 +221,7 @@ META_DEFINITIONS: dict[str, dict[str, str]] = {
         "title": "供给侧结构",
         "formula": "share = 该项桩数/Σ桩数；operator_range_pp = (max−min)×100；year_range_pct = (max−min)×100；normal_share = 正常状态桩数/Σ桩数",
         "source": "cpw_app.ads_supply_structure; cpw_dim.dim_operator; cpw_dim.dim_pile_info",
-        "note": "运营商 6 行按份额降序、投运年份 8 行升序（2019–2026）、状态 4 行（正常/检修/离线/故障）；份额与极差如实返回，不做视觉夸大。",
+            "note": "运营商 6 行按份额降序、投运年份 8 行升序（2019–2026）、状态 4 行（正常/检修/离线/故障）；份额与极差如实返回，不做视觉夸大。桩状态是 dim_pile_info.status 静态台账（资产登记状态），源数据没有按日期/时段变化的故障、离线状态，故不随业务日期/时间轴变化；分时桩侧字段 _f 表示空闲、_o 表示占用，均不是故障/离线。",
     },
     "map": {
         "title": "空间一张图",

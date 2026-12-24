@@ -6,6 +6,6 @@ tar -xzf /data/src/frontend-dist.tar.gz -C /data/cpw/web/static
 cd /data/cpw/web/static
 sha256sum index.html assets/index-D7ZoZF49.js assets/index-BQreynE4.css
 echo '-- root refs --'
-curl -sS -m 8 http://100.64.0.1:8000/ | grep -o 'assets/index-[^" ]*' || true
+curl -sS -m 8 http://127.0.0.1:8000/ | grep -o 'assets/index-[^" ]*' || true
 echo '-- health --'
-curl -sS -m 8 http://100.64.0.1:8000/api/v1/health | head -c 200; echo
+curl -sS -m 8 http://127.0.0.1:8000/api/v1/health | head -c 200; echo

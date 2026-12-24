@@ -17,5 +17,5 @@ Q "select item_key,pile_count,share from ads_supply_structure where dimension='y
 echo '== quality recon =='
 Q "select metric_key,metric_value from ads_data_quality where metric_key like 'recon_%' or metric_key like 'peak_%' or metric_key like 'outage_%';"
 echo '== health =='
-curl -sS -m 8 http://100.64.0.1:8000/api/v1/health
+curl -sS -m 8 http://127.0.0.1:8000/api/v1/health
 echo

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """API acceptance checks against the deployed backend (through local SSH tunnel).
 
-Usage: python ops/acceptance_api.py [--base http://100.64.0.1:8000]
+Usage: python ops/acceptance_api.py [--base http://116.63.111.56:8000]
 Writes docs/evidence/api-acceptance.json; exits non-zero if any hard check fails.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ TZ = timezone(timedelta(hours=8))
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://100.64.0.1:8000")
+    ap.add_argument("--base", default="http://116.63.111.56:8000")
     args = ap.parse_args()
     base = args.base.rstrip("/")
     api = base + "/api/v1"

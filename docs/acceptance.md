@@ -224,7 +224,7 @@
 
 ### 7.3 Web 绑定 `0.0.0.0` 全接口 + UFW 放行（2026-12-24 22:25–22:34，历史阶段）
 
-- 用户最新要求：“把前端的地址开在 0.0.0.0 上，也就是所有网络接口都暴露”。操作（`ops/steps/56-web-all-interfaces.sh`、`57-allow-web-8000.sh`，均经审计网关）：
+- 用户最新要求：“把前端的地址开在 0.0.0.0 上，也就是所有网络接口都暴露”。操作（`ops/steps/56-web-all-interfaces.sh` 保留；当时的 UFW 放行脚本 `57-allow-web-8000.sh` 已按要求从 Git 删除，操作记录见 `ops/audit`）：
   - `/etc/cpw/cpw.env`：`CPW_HOST=100.64.0.1` → `CPW_HOST=0.0.0.0`；`cpw-web.service` 描述改为 `all interfaces 0.0.0.0:8000`，移除 `After/Wants=tailscaled.service` 的绑定依赖（保留 mysql/hbase-rest 等）；`daemon-reload && restart`。
   - `ufw allow 8000/tcp comment 'CPW web 0.0.0.0 all interfaces (user request 2026-12-24)'`：新增 `[3] 8000/tcp ALLOW IN Anywhere` 与 `[5] 8000/tcp (v6) ALLOW IN Anywhere (v6)`；其余规则不变。
 - 实测（22:25–22:29）：
@@ -239,7 +239,7 @@
 ### 7.4 UFW 停用、卸载与当前公网暴露（2026-12-24 22:33–22:36，当前）
 
 - 用户要求：“ufw 是你装的防火墙是吗？请你把这部分全部去掉，我在云服务商有相关防护措施了。”
-- 事实核对（审计日志）：UFW 软件包是 Ubuntu 预装（`ufw 0.36.1`）；**但“默认拒绝 + 仅 22/tcp 与 192.168.0.0/24”的规则和启用是我们在 15:20:58 通过 `ops/steps/26-enable-firewall.sh` 配置并 `ufw --force enable` 的**，并非云厂商自带。
+- 事实核对（审计日志）：UFW 软件包是 Ubuntu 预装（`ufw 0.36.1`）；**但“默认拒绝 + 仅 22/tcp 与 192.168.0.0/24”的规则和启用是我们在 15:20:58 通过 `ops/steps/26-enable-firewall.sh` 配置并 `ufw --force enable` 的**，并非云厂商自带。**该部署脚本已按要求从 Git 删除**（历史提交与 `ops/audit` 仍可追溯，见提交 `b6baf7e` 及之后的清理提交）。
 - 执行（`ops/steps/58-remove-ufw.sh`、`59-clean-ufw-iptables.sh`，均经审计网关）：
   - `ufw --force disable`、`systemctl disable --now ufw`、`DEBIAN_FRONTEND=noninteractive apt-get purge -y ufw`、删除 `/etc/ufw`；
   - 清理残留的空 UFW iptables/ip6tables 链与跳转（备份 `/root/iptables-before-ufw-cleanup.rules`、`/root/ip6tables-before-ufw-cleanup.rules`）；保留 Tailscale `ts-input` 与 SSH。
@@ -248,7 +248,7 @@
   - `ss -lntp` 不变：Web `0.0.0.0:8000`（pid 267348）；22/3306/8085/8086/8088/9870/16010/16030/10000/10002/9083/2181/9000/16000/16020 等按原有监听继续运行；`http://127.0.0.1:8000/api/v1/health` → ok。
   - **从本机经公网 `116.63.111.56` 逐端口实测（`TcpClient`，1.8s 超时）**：22、8000、3306、8085、8086、8088、8080、9870、16010、16030、10000、10002、9083、2181、9000、16020、16000 全部 **OPEN**；`http://116.63.111.56:8085/version/cluster` → `2.5.10-hadoop3`。服务器侧同样探测：public 8000 HTTP 200、public 8085 HTTP 200、8088/9870/16010/3306/10000/2181 OPEN（`docs/evidence/infra.txt` 22:36）。
   - **结论：云服务商当前的安全组/防护并未拦截这些端口**；UFW 移除后主机无任何入站过滤（只有 Tailscale `ts-input` 对 `100.64.0.0/10` 的规则），MySQL、HBase REST、Hive、YARN、HDFS、ZooKeeper、HBase UI 等均处于公网可访问状态。这与用户“云侧已有防护”的预期不符，属于高风险。
-  - 22:36 复跑 API 验收（公网 base）：**120 项 / 0 失败**；E2E 仍为 22:28 的公网 126/0（服务未变；UFW 移除只影响访问控制，不影响页面）。`deploy/remote/deploy-web.sh` 已移除 UFW 逻辑；`ops/steps/26-enable-firewall.sh`、`57-allow-web-8000.sh` 已为历史步骤。
+  - 22:36 复跑 API 验收（公网 base）：**120 项 / 0 失败**；E2E 仍为 22:28 的公网 126/0（服务未变；UFW 移除只影响访问控制，不影响页面）。`deploy/remote/deploy-web.sh` 已移除 UFW 逻辑；`ops/steps/26-enable-firewall.sh`、`57-allow-web-8000.sh` 已从 Git 删除（操作记录保留在 `ops/audit`）。
 - **处置建议（需云侧或用户决定）**：立即在云控制台安全组只放行 22 与 8000（或所需来源 IP），屏蔽 3306/8085/8086/8088/9870/16010/16030/10000/10002/9083/2181/9000/16000/16020 等；或恢复主机防火墙（重装 ufw/iptables/nftables）。本次仅按用户要求移除 UFW，未擅自恢复主机防火墙或改绑后端服务；如需我恢复/改绑，请告知。
 
 ## 8. 操作审计

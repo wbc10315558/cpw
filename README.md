@@ -97,7 +97,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
 $env:CPW_DB_PASSWORD='...'; .\.venv\Scripts\python -m pytest -q
-# 启动：$env:CPW_DB_PASSWORD='...'; .\.venv\Scripts\python run.py   (run.py 默认 127.0.0.1；本部署由 /etc/cpw/cpw.env 设 CPW_HOST=100.64.0.1)
+# 启动：$env:CPW_DB_PASSWORD='...'; .\.venv\Scripts\python run.py   (run.py 默认 0.0.0.0；本部署由 /etc/cpw/cpw.env 设 CPW_HOST=0.0.0.0)
 
 # 前端
 cd frontend

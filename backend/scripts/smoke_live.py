@@ -3,7 +3,8 @@
 用法（任意带 requests 的 Python；不需要数据库账号）::
 
     python scripts/smoke_live.py --base http://127.0.0.1:18000
-    python scripts/smoke_live.py --base http://127.0.0.1:8000 --verbose   # 在服务器上，或经 SSH 隧道
+    python scripts/smoke_live.py --base http://127.0.0.1:8000 --verbose   # 服务器本机
+    python scripts/smoke_live.py --base http://116.63.111.56:8000         # 公网（当前部署 0.0.0.0:8000）
 
 行为：
 * 每个端点记录 HTTP 状态、耗时、关键结构计数；
@@ -62,7 +63,7 @@ def get_json(session, base, path, name, *, headers=None, timeout=TIMEOUT):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="CPW dashboard backend live smoke test")
-    parser.add_argument("--base", default="http://127.0.0.1:8000", help="服务根地址（Web 仅监听服务器回环 127.0.0.1:8000；经 SSH 隧道访问）")
+    parser.add_argument("--base", default="http://127.0.0.1:8000", help="服务根地址（当前部署 Web 监听 0.0.0.0:8000；服务器本机用 127.0.0.1，公网/其它接口用对应地址）")
     parser.add_argument("--verbose", action="store_true", help="打印响应摘要")
     args = parser.parse_args()
     base = args.base.rstrip("/")

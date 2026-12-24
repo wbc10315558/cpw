@@ -87,6 +87,7 @@ class Settings:
     meta_path: str = "/data/cpw/state/run_meta.json"
     map_scales_path: str = "/data/cpw/state/map_scales.json"
     score_meta_path: str = "/data/cpw/state/score_meta.json"
+    pile_ops_path: str = "/data/cpw/state/pile_ops_15min.json"
 
     # ---- 数据日期口径（数据集固定 2026-09-01 ~ 2026-09-07） ----
     range_start: str = "2026-09-01"
@@ -140,6 +141,7 @@ class Settings:
             meta_path=_env("CPW_META_PATH", "/data/cpw/state/run_meta.json"),
             map_scales_path=_env("CPW_MAP_SCALES_PATH", "/data/cpw/state/map_scales.json"),
             score_meta_path=_env("CPW_SCORE_META_PATH", "/data/cpw/state/score_meta.json"),
+            pile_ops_path=_env("CPW_PILE_OPS_PATH", "/data/cpw/state/pile_ops_15min.json"),
             range_start=_env("CPW_RANGE_START", "2026-09-01"),
             range_end=range_end,
             latest_dt=latest_dt,

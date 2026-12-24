@@ -376,3 +376,28 @@ def test_supply_structure_empty_503(client, conn):
     resp = client.get("/api/v1/supply-structure")
     assert resp.status_code == 503
     assert "ads_supply_structure" in resp.json()["detail"]
+
+
+def test_pile_runtime_slot_and_day_mean(client):
+    r = client.get("/api/v1/supply-structure/runtime?dt=2026-09-07&slot=72")
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert b["dt"] == "2026-09-07" and b["slot"] == 72 and b["granularity"] == "15min"
+    assert b["time_label"] == "17:45–18:00"
+    assert b["total_piles"] == 100.0 and b["occupied_piles"] == 40.0 and b["free_piles"] == 60.0
+    assert b["charging_power_kw"] == 250.0
+    assert b["occupancy_rate"] == 0.4 and b["free_rate"] == 0.6
+    assert b["observed_rows"] == 90 and b["expected_rows"] == 5000
+    assert "pile_t_sum" in b["source"] and "_f 是空闲" in b["note"]
+    r0 = client.get("/api/v1/supply-structure/runtime?dt=2026-09-07")
+    assert r0.status_code == 200
+    b0 = r0.json()
+    assert b0["slot"] == 0 and b0["granularity"] == "day_mean" and "全天均值" in b0["time_label"]
+    assert b0["occupancy_rate"] == 0.3 and b0["observed_rows"] == 4800 and b0["expected_rows"] == 480000
+    # 历史日期/时段实测变化
+    r6 = client.get("/api/v1/supply-structure/runtime?dt=2026-09-06&slot=72")
+    assert r6.status_code == 200 and r6.json()["occupied_piles"] == 20.0 and r6.json()["charging_power_kw"] == 80.0
+    # 缺失时段 404 / 越界 slot 422 / 非法日期 404
+    assert client.get("/api/v1/supply-structure/runtime?dt=2026-09-07&slot=1").status_code == 404
+    assert client.get("/api/v1/supply-structure/runtime?dt=2026-09-07&slot=97").status_code == 422
+    assert client.get("/api/v1/supply-structure/runtime?dt=bad").status_code == 404

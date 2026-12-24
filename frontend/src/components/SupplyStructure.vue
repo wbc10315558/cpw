@@ -2,9 +2,9 @@
 import { computed } from 'vue';
 import PanelFrame from './PanelFrame.vue';
 import PanelState from './PanelState.vue';
-import { S, ensureSupplyStructure, showTip, moveTip, hideTip } from '../store/dashboard';
+import { S, ensureSupplyStructure, pileOpsView, showTip, moveTip, hideTip } from '../store/dashboard';
 import { CAT, STATUS_COLOR } from '../lib/palette';
-import { pct, nInt } from '../lib/format';
+import { pct, nInt, fmtMetric } from '../lib/format';
 
 const d = computed(() => S.supplyStructure.data || null);
 const summary = computed(() => (d.value && d.value.summary) || {});
@@ -21,6 +21,11 @@ const state = computed(() => {
 const YEAR_RAMP = ['#1c3a66', '#214a82', '#275a9e', '#2d6bba', '#357dd6', '#468fe8', '#5ea3f2', '#7db9fb'];
 const opColors = computed(() => operators.value.map((_, i) => CAT[i % CAT.length]));
 const statusColor = (st) => STATUS_COLOR[st] || '#8fa0bd';
+const ops = computed(() => pileOpsView.value.data || null);
+const opsState = computed(() => (ops.value ? 'ready' : pileOpsView.value.status === 'error' ? 'error' : 'loading'));
+const opsTitle = computed(() => ops.value
+  ? `${ops.value.time_label} · 占用 ${nInt(ops.value.occupied_piles)} 根 · 空闲 ${nInt(ops.value.free_piles)} 根 · 总桩 ${nInt(ops.value.total_piles)} 根 · 充电 ${fmtMetric('power', ops.value.charging_power_kw, 'kW')} · 观测行 ${nInt(ops.value.observed_rows)}/${nInt(ops.value.expected_rows)}（缺失不插补）。源：cpw_dwd.dwd_pile_15min 的 pile_t/o/f/p_sum；_f 为空闲，不是故障；故障/离线为静态台账。`
+  : '分时运行观测');
 
 const stats = computed(() => {
   const sm = summary.value || {};
@@ -46,7 +51,7 @@ function tip(evt, dim, item, key) {
 </script>
 
 <template>
-  <PanelFrame title="供给侧结构" sub="三组「没有差异」" mark="acc" def-key="supply_structure" testid="panel-supply-structure">
+  <PanelFrame title="供给侧结构" sub="台账静态 · 分时运行 15min" mark="acc" def-key="supply_structure" testid="panel-supply-structure">
     <template v-if="state === 'ready'">
       <div class="ss-body" data-testid="supply-structure-body">
         <!-- operators: unordered categories → categorical colours -->
@@ -109,21 +114,46 @@ function tip(evt, dim, item, key) {
         <div class="ss-status-legend">
           <span v-for="st in statuses" :key="st.status" class="sl"><i class="dot" :style="{ background: statusColor(st.status) }"></i>{{ st.status }} <b class="num">{{ pct(st.share, 2) }}</b></span>
         </div>
+        <!-- time-varying operating observation: real 15-min pile totals/occupied/free/power for the selected date+slot -->
+        <div class="ss-row ss-runtime" data-testid="supply-runtime" :title="opsTitle">
+          <div class="ss-head">
+            <span class="ss-label">分时运行 <span class="ss-live">15min</span></span>
+            <span v-if="ops" class="ss-anno">{{ ops.time_label }} · 占用率 <b class="num">{{ pct(ops.occupancy_rate, 2) }}</b></span>
+            <span v-else class="ss-anno">{{ opsState === 'error' ? '运行观测暂不可用' : '正在载入…' }}</span>
+          </div>
+          <div class="ss-bar" role="img" aria-label="分时运行占用与空闲占比">
+            <i class="ss-seg" :style="{ width: (ops && ops.occupancy_rate != null ? ops.occupancy_rate * 100 : 0) + '%', background: '#4da3ff' }"></i>
+            <i class="ss-seg" :style="{ width: (ops && ops.free_rate != null ? ops.free_rate * 100 : 0) + '%', background: '#334969' }"></i>
+          </div>
+          <div v-if="ops" class="ss-runtime-line" data-testid="supply-runtime-line">
+            <span>占用 <b class="num">{{ nInt(ops.occupied_piles) }}</b></span>
+            <span>空闲 <b class="num">{{ nInt(ops.free_piles) }}</b></span>
+            <span>观测总桩 <b class="num">{{ nInt(ops.total_piles) }}</b></span>
+            <span>充电 <b class="num">{{ fmtMetric('power', ops.charging_power_kw, 'kW') }}</b></span>
+          </div>
+          <div v-else class="ss-runtime-line is-muted">{{ opsState === 'error' ? '分时运行观测加载失败' : '正在载入分时运行观测…' }}</div>
+        </div>
       </div>
     </template>
     <PanelState v-else :state="state" :title="state === 'error' ? '供给侧结构加载失败' : state === 'loading' ? '正在载入供给侧结构…' : '暂无供给侧结构数据'" :detail="state === 'error' ? S.supplyStructure.error : ''" @retry="ensureSupplyStructure()" />
     <template #foot>
-      <span>条宽即份额（100% 堆叠）· 桩状态为静态台账，不随日期/时段变化</span>
+      <span>台账静态 · 分时运行为 15 分钟粒度（随所选日期与时间轴）</span>
     </template>
   </PanelFrame>
 </template>
 
 <style scoped>
 .ss-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.ss-row { margin-bottom: 6px; }
-.ss-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; height: 15px; line-height: 15px; margin-bottom: 3px; }
+.ss-row { margin-bottom: 2px; }
+.ss-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; height: 14px; line-height: 14px; margin-bottom: 2px; }
 .ss-label { font-size: 11px; color: var(--text-2); font-weight: 500; letter-spacing: 0.2px; flex: none; }
 .ss-static { display: inline-block; margin-left: 3px; padding: 0 3px; border-radius: 3px; font-size: 11px; line-height: 13px; font-weight: 400; color: #9fb2d0; background: rgba(143, 160, 189, 0.14); border: 1px solid rgba(143, 160, 189, 0.28); cursor: help; }
+.ss-live { display: inline-block; margin-left: 2px; padding: 0 3px; border-radius: 3px; font-size: 11px; line-height: 13px; font-weight: 500; color: #9fe1ff; background: rgba(77, 163, 255, 0.14); border: 1px solid rgba(77, 163, 255, 0.32); }
+.ss-runtime { margin-top: 1px; cursor: help; }
+.ss-runtime .ss-bar { height: 7px; }
+.ss-runtime-line { display: flex; align-items: center; justify-content: space-between; gap: 5px; height: 12px; line-height: 12px; margin-top: 1px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
+.ss-runtime-line b { color: var(--text-1); font-weight: 500; }
+.ss-runtime-line.is-muted { justify-content: flex-start; color: var(--text-3); }
 .ss-anno { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 .ss-anno b { color: #dbe7f8; font-weight: 600; }
 .ss-anno b.is-good { color: #8feac0; }
@@ -131,7 +161,7 @@ function tip(evt, dim, item, key) {
 .ss-seg { height: 100%; flex: none; min-width: 0; box-shadow: inset -1px 0 0 rgba(7, 11, 20, 0.7); transition: filter 0.12s; }
 .ss-seg:hover { filter: brightness(1.3); }
 .ss-seg[style*="width: 0%"] { min-width: 0; }
-.ss-status-legend { display: flex; align-items: center; gap: 11px; height: 16px; margin-top: 1px; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
+.ss-status-legend { display: flex; align-items: center; gap: 11px; height: 13px; line-height: 13px; margin-top: 0; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
 .sl { display: inline-flex; align-items: center; gap: 4px; }
 .sl b { color: var(--text-2); font-weight: 500; }
 </style>

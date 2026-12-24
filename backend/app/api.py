@@ -1,4 +1,4 @@
-"""/api/v1 路由层：19 个契约端点。
+"""/api/v1 路由层：20 个端点（19 个原契约 + 桩分时运行观测）。
 
 每个处理函数只做参数校验/依赖装配，业务与 SQL 在 ``app.services`` 中；
 响应统一经 ``response_model`` 校验（/map/grid 返回缓存字节以降低 CPU 与体积）。
@@ -28,6 +28,7 @@ from .schemas import (
     MapDistrictsResponse,
     MapGridResponse,
     MetaResponse,
+    PileRuntimeResponse,
     PileTypesResponse,
     QualityResponse,
     StreetsTopResponse,
@@ -36,7 +37,7 @@ from .schemas import (
     SupplyDemandResponse,
     SupplyStructureResponse,
 )
-from .services import core, districts, forecast, maps, quality, streets, structure, supply_demand
+from .services import core, districts, forecast, maps, pile_runtime, quality, streets, structure, supply_demand
 from .services.health import build_health
 from .services.scales import ScaleProvider
 
@@ -210,6 +211,16 @@ def get_supply_structure(
     settings: Settings = Depends(get_app_settings),
 ):
     return structure.get_supply_structure(session, settings)
+
+
+@router.get("/supply-structure/runtime", response_model=PileRuntimeResponse, tags=[TAG_STRUCTURE], summary="桩分时运行观测：占用/空闲/总桩/充电功率（15 分钟粒度；含当日均值）")
+def get_pile_runtime(
+    dt: str | None = Query(None, description="业务日期 YYYY-MM-DD，缺省 2026-09-07"),
+    slot: int = Query(0, ge=0, le=96, description="0=当日 96 时段等权均值；1..96=15 分钟时段"),
+    settings: Settings = Depends(get_app_settings),
+):
+    dt_val = parse_dt(dt, settings)
+    return pile_runtime.get_pile_runtime(settings, dt=dt_val, slot=slot)
 
 
 # ==========================================================================

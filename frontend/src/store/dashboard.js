@@ -1,6 +1,6 @@
 // Central dashboard store: core-first loading, per-key caches, playback with prefetch,
 // selection linkage (district ⇄ street ⇄ grid), detail overlay, modals, refresh/fallback.
-import { reactive, computed } from 'vue';
+import { reactive, computed, watch } from 'vue';
 import { apiGet, apiPeek, apiStatus, describeCacheKey } from '../lib/api';
 import { FALLBACK_MAP_DAILY, FALLBACK_MAP_SLOT } from '../lib/catalog';
 
@@ -17,6 +17,7 @@ export const S = reactive({
   rankingMetric: 'energy', rankingCache: {},
   streetMetric: 'energy', topFilter: null, streetTopCache: {},
   intradayScope: { type: 'city', id: null }, intradayKey: 'city|', intradayCache: {},
+  pileOpsCache: {},
   supplyDirection: 'potential', supplyDemand: { potential: R(), idle: R() },
   mapMode: 'grid', dailyMetric: 'energy', slotMetric: 'charge_load', slot: 0,
   mapData: null, mapSeq: 0, mapStatus: 'idle', mapError: null, mapRequestSeq: 0, mapResetSeq: 0,
@@ -43,6 +44,7 @@ export const rankingView = computed(() => S.rankingCache[S.rankingMetric] || IDL
 export const streetTopKey = computed(() => `${S.streetMetric}|${S.topFilter || ''}`);
 export const streetTopView = computed(() => S.streetTopCache[streetTopKey.value] || IDLE);
 export const intradayView = computed(() => S.intradayCache[S.intradayKey] || IDLE);
+export const pileOpsView = computed(() => S.pileOpsCache[`${S.date}|${S.slot}`] || IDLE);
 export const supplyView = computed(() => S.supplyDemand[S.supplyDirection] || IDLE);
 export const mapReady = computed(() => !!S.mapData && S.mapData.mode === S.mapMode && S.mapData.slot === S.slot && S.mapData.metricKey === currentMetricKey.value && S.mapData.dt === S.date);
 export const mapStale = computed(() => !mapReady.value);
@@ -141,6 +143,12 @@ export function ensureIntraday(scope = 'city', id = null, fresh) {
   S.intradayKey = key;
   const path = (scope === 'city' ? '/trends/intraday?scope=city' : `/trends/intraday?scope=${enc(scope)}&id=${enc(id)}`) + `&dt=${enc(S.date)}`;
   return loadPool(S.intradayCache, key, path, { fresh: freshOf(fresh), cacheKey: `intraday:${key}:${S.date}`, dated: true });
+}
+
+export function ensurePileOps(fresh) {
+  const key = `${S.date}|${S.slot}`;
+  const path = `/supply-structure/runtime?dt=${enc(S.date)}&slot=${S.slot}`;
+  return loadPool(S.pileOpsCache, key, path, { fresh: freshOf(fresh), cacheKey: `pileOps:${key}`, dated: true });
 }
 
 export function ensureSupply(direction, fresh) {
@@ -375,6 +383,7 @@ export function setDate(dt) {
   S.rankingCache = {};
   S.streetTopCache = {};
   S.intradayCache = {};
+  S.pileOpsCache = {};
   S.supplyDemand = { potential: R(), idle: R() };
   S.kpis.data = null; S.kpis.status = 'idle'; S.kpis.error = null; S.kpis._p = null;
   S.mapData = null; S.mapStatus = 'loading'; S.mapError = null; S.mapRequestSeq++;
@@ -385,6 +394,7 @@ export function setDate(dt) {
     ensureRanking(S.rankingMetric),
     ensureStreetTop(),
     ensureIntraday(S.intradayScope.type, S.intradayScope.id),
+    ensurePileOps(),
     ensureSupply('potential'),
     ensureSupply('idle'),
     requestMap(),
@@ -438,6 +448,7 @@ export async function refreshAll() {
       ensureWeekly(true), ensureQuality(true), ensureForecast(true), ensureSupplyFormula(true),
       ensureRanking(S.rankingMetric, true), ensureStreetTop(true),
       ensureIntraday(S.intradayScope.type, S.intradayScope.id, true),
+      ensurePileOps(true),
       ensureSupply('potential', true), ensureSupply('idle', true),
       requestMap({ fresh: true }),
     ]);
@@ -466,6 +477,7 @@ export function boot() {
     Promise.allSettled([
       ensurePileTypes(), ensureSupplyStructure(), ensureWeekly(), ensureQuality(), ensureForecast(), ensureSupplyFormula(),
       ensureIntraday('city'), ensureStreetTopFor('energy', null), ensureSupply('potential'), ensureSupply('idle'),
+      ensurePileOps(),
       prefetchFrame('grid', 'charge_load', 1), prefetchFrame('district', 'charge_load', 1),
       ensureRanking('avg_power'), ensureRanking('load_rate'), ensureRanking('piles'), ensureRanking('vehicle_pile_ratio'),
       ensureStreetTopFor('peak_load', null), ensureStreetTopFor('pile_cnt', null), ensureStreetTopFor('vehicle_count', null),
@@ -476,6 +488,9 @@ export function boot() {
   })();
   return bootPromise;
 }
+
+// 15-minute pile operating observation follows the selected date + timeline slot automatically.
+watch(() => `${S.date}|${S.slot}`, () => { if (S.booted) ensurePileOps(); }, { flush: 'post' });
 
 // debug hooks for automated E2E (no data; only state/instances)
 if (typeof window !== 'undefined') {

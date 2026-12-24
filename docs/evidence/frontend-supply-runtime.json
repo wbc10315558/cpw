@@ -1,0 +1,73 @@
+{
+ "when": "2026-12-24T18:44:55.743Z",
+ "url": "http://127.0.0.1:18000/",
+ "passed": 13,
+ "failed": 0,
+ "results": [
+  {
+   "name": "default snapshot slot0 = day mean 2026-09-07",
+   "pass": true,
+   "detail": "{\"dt\":\"2026-09-07\",\"slot\":0,\"label\":\"全天均值（96 时段）\",\"total\":53282.62,\"occupied\":11521.47,\"free\":41761.16,\"power\":101138.2,\"observed\":458400}"
+  },
+  {
+   "name": "panel shows runtime row on default",
+   "pass": true,
+   "detail": "分时运行 15min\n全天均值（96 时段） · 占用率 21.62%\n占用 11,521\n空闲 41,761\n观测总桩 53,283\n充电 10.1 万 kW"
+  },
+  {
+   "name": "date switch updates day-mean runtime",
+   "pass": true,
+   "detail": "{\"d0\":[11521.47,41761.16,101138.2,53282.62],\"d1\":[10339.4,44178.55,86278.4,54517.95]}"
+  },
+  {
+   "name": "static ledger statuses unchanged after date switch",
+   "pass": true,
+   "detail": "正常:54987|检修:572|离线:562|故障:587"
+  },
+  {
+   "name": "slot72 shows 15min real observation (2026-09-06)",
+   "pass": true,
+   "detail": "{\"label\":\"17:45–18:00\",\"occupied\":19075,\"free\":35507,\"total\":54582,\"power\":197923.7,\"observed\":4878}"
+  },
+  {
+   "name": "slot72 differs from day mean",
+   "pass": true,
+   "detail": "{\"day\":[10339.4,44178.55,86278.4],\"slot72\":[19075,35507,197923.7]}"
+  },
+  {
+   "name": "panel text shows 17:45–18:00 values",
+   "pass": true,
+   "detail": "分时运行 15min\n17:45–18:00 · 占用率 34.95%\n占用 19,075\n空闲 35,507\n观测总桩 54,582\n充电 19.8 万 kW"
+  },
+  {
+   "name": "date switch resets to day-mean runtime of 2026-09-07",
+   "pass": true,
+   "detail": "{\"occupied\":11521.47,\"free\":41761.16,\"total\":53282.62,\"power\":101138.2}"
+  },
+  {
+   "name": "static ledger statuses unchanged after slot/date switches",
+   "pass": true,
+   "detail": "正常:54987|检修:572|离线:562|故障:587"
+  },
+  {
+   "name": "2026-09-07 slot72 updates 15min runtime",
+   "pass": true,
+   "detail": "{\"occupied\":17786,\"free\":27930,\"total\":45716,\"power\":202092.8,\"observed\":4073}"
+  },
+  {
+   "name": "reset snapshot restores day-mean runtime",
+   "pass": true,
+   "detail": "{\"occupied\":11521.47,\"power\":101138.2}"
+  },
+  {
+   "name": "runtime row not clipped in panel",
+   "pass": true,
+   "detail": "{\"panel\":[398,188,188],\"body\":[125,125]}"
+  },
+  {
+   "name": "no console errors/warnings",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

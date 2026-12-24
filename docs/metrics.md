@@ -291,3 +291,10 @@
 
 - `ads_supply_structure` 的 `status` 四态来自 `dim_pile_info.status` 静态台账：正常 54,987、故障 587、离线 562、检修 572；`ads_kpi.piles_normal` 7 天均为 54,987，`dim_pile_info` 没有日期/时段列。`/supply-structure` 无 `dt/slot` 参数，按日期/时段变化没有数据依据。
 - 原始桩侧分时 `charge_15min.csv` 的 12 桩型 × `_t/_o/_f/_p`：`_t` 总桩、`_o` 占用、`_f` **空闲**、`_p` 充电功率，`t=o+f`；没有故障/离线/心跳状态字段。将 `_f` 当故障或按缺失行推断离线都会混淆“空闲”“缺测”与“设备故障”，不做此推断。若需时间维观测，仅能展示 `_t/_o/_f/_p` 的分时汇总并明确命名占用/空闲/充电功率。
+
+## 16. 2026-12-25 增量：15 分钟分时运行观测（已实现）
+
+- **指标**：`total_piles=Σ pile_t_sum`（当前时段有观测的网格行合计，非静态全量 56,708）、`occupied_piles=Σ pile_o_sum`、`free_piles=Σ pile_f_sum`、`charging_power_kw=Σ pile_p_sum`；`occupancy_rate=occupied/total`、`free_rate=free/total`。逐行 `t=o+f`（校验最大偏差 0）。`observed_rows=COUNT(*)`（每 15 分钟 4,069~4,898 行，期望 5,000）；**缺测不插补**，所以故障窗口时段总桩/占用会下降（如 09-07 slot72 观测 4,073 行、总桩 45,716；slot0 日均总桩 53,282.6）。
+- **日期/时段口径**：slot=1..96 为实际 15 分钟时段汇总；slot=0 为当日 96 个时段聚合值的等权均值（`day_mean`），不是“全天累计”。`ads_street_daily`/`ads_grid_15min` 等既有指标不变；分时运行仅新增数据文件 `state/pile_ops_15min.json`（679 行）与 API `/supply-structure/runtime`。
+- **仍为静态**：运营商份额、投运年份、正常/检修/离线/故障台账均不随时间变化；分时 `_f` 是空闲，不能当作故障/离线。页面已用“台账静态 · 分时运行 15min”、行内「静态台账」标签及 tooltip 明确区分。
+- **验证**：`max|t-o-f|=0`；后端单测 169 passed；真实 UI `supply-runtime.mjs` 13/0；完整 live E2E 126/0、日期切换 33/0、供需定位 12/0。

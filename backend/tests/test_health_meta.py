@@ -28,6 +28,7 @@ CONTRACT_PATHS = {
     "/api/v1/districts/{name}",
     "/api/v1/pile-types",
     "/api/v1/supply-structure",
+    "/api/v1/supply-structure/runtime",
     "/api/v1/map/grid",
     "/api/v1/map/districts",
     "/api/v1/grids/{grid_id}",
@@ -209,7 +210,7 @@ def test_openapi_has_all_19_contract_paths(client):
     assert spec["info"]["version"] == "1.0.0"
     paths = spec["paths"]
     assert CONTRACT_PATHS.issubset(set(paths.keys()))
-    assert len(paths) == 19, sorted(paths)
+    assert len(paths) == 20, sorted(paths)
     for path in CONTRACT_PATHS:
         assert "get" in paths[path], path
         assert "responses" in paths[path]["get"]

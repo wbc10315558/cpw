@@ -168,3 +168,10 @@ $env:DASH_URL='http://127.0.0.1:18000/'; $env:RUN_TAG='live'; node tests/e2e.mjs
 
 - 供给侧结构面板桩状态行新增「静态台账」小标签（`title` 说明：状态来自 `dim_pile_info.status`，源数据无分时故障/离线；分时 `_f` 是空闲、`_o` 是占用），页脚改为“桩状态为静态台账，不随日期/时段变化”；数值不变（正常 54,987 / 检修 572 / 离线 562 / 故障 587）。后端 `/meta.definitions.supply_structure.note` 同步说明。
 - 当前 dist（静态台账标注部署）：`index.html` 900B `52d0c2bd…`；`assets/index-k0KsNDdP.js` 215,587B `d8259bf5…`；`assets/index-Do7bBxDK.css` 59,896B `fe114f08…`；`vue-CeSP78cX.js`/`echarts-BZGC1G0S.js` 未变。完整 live E2E **126/0**。
+
+## 13. 2026-12-25 增量：供给侧结构增加 15 分钟分时运行观测
+
+- 新增 `pileOpsCache` / `pileOpsView` / `ensurePileOps()`（`store/dashboard.js`）：`GET /supply-structure/runtime?dt=&slot=`；`watch(`${S.date}|${S.slot}`)` 在日期、时间轴拖动、播放、复位快照时自动加载，按 `date|slot` 缓存；`setDate` 清空缓存并拉取新日均。
+- `SupplyStructure.vue` 新增「分时运行 15min」行：占用/空闲占比条 + 占用、空闲、观测总桩、充电功率；header 显示 `time_label`（slot0=全天均值（96 时段），slot1..96=如 17:45–18:00）与占用率；tooltip 显示观测行 `observed_rows/expected_rows`、缺失不插补及“_f 是空闲不是故障”。为容纳新行压缩了行间距/头部高度（保持 11px 最小字号），实测面板 body 125/125px 不裁切。
+- 新增 `tests/supply-runtime.mjs`，真实后端 **13 passed / 0 failed**（默认 09-07 slot0 日均、切 09-06 slot0、切 09-06 slot72、切 09-07 slot0、切 09-07 slot72、复位回 09-07 slot0、静态台账不变、无 console 错误、无裁切）。
+- 当前 dist（分时运行观测部署）：`index.html` 900B `ae10e9fb…`；`assets/index-1xpx0Wpq.js` 218,128B `a92f8e1a…`；`assets/index-DxyeUWuA.css` 60,611B `ba93cffd…`；`vue-Bw6jvDsY.js` 66,429B `cef4faca…`；`echarts-BZGC1G0S.js` 未变。

@@ -141,6 +141,7 @@ export function describeCacheKey(key, path = '') {
   if (k.startsWith('streetTop:')) return '街道 Top10';
   if (k.startsWith('intraday:')) return '日内曲线';
   if (k.startsWith('supply:')) return `供需匹配（${k.slice(7)}）`;
+  if (k.startsWith('pileOps:')) return '分时运行观测';
   if (k.startsWith('frame:')) return `地图帧（${k.slice(6)}）`;
   if (k.startsWith('grid:')) return `网格详情 ${k.slice(5)}`;
   if (k.startsWith('district:')) return `区详情 ${k.slice(9)}`;

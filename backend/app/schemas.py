@@ -330,6 +330,23 @@ class SupplyStructureResponse(StrictModel):
     summary: SupplyStructureSummary
 
 
+class PileRuntimeResponse(StrictModel):
+    dt: str
+    slot: int
+    granularity: Literal["day_mean", "15min"]
+    time_label: str
+    total_piles: float
+    occupied_piles: float
+    free_piles: float
+    charging_power_kw: float
+    occupancy_rate: float | None
+    free_rate: float | None
+    observed_rows: int
+    expected_rows: int
+    source: str
+    note: str
+
+
 # ==========================================================================
 # /map/grid & /map/districts
 # ==========================================================================
@@ -650,7 +667,7 @@ __all__ = [
     "MapGridResponse", "MapMetricRef", "MapMetrics", "MapStats", "MetaData", "MetaResponse", "MetricBrief",
     "MetricRef", "NightPv", "OperatorShare", "PileTypeCallout", "PileTypeGroup", "PileTypeItem",
     "PileTypesResponse", "QualityMissingItem", "QualityOutage", "QualityReconciliation", "QualityResponse",
-    "ScopeOut", "ScoreFormulaBlock", "SourceStatusOut", "StationGeCharge", "StatusShare", "StreetDetailResponse",
+    "PileRuntimeResponse", "ScopeOut", "ScoreFormulaBlock", "SourceStatusOut", "StationGeCharge", "StatusShare", "StreetDetailResponse",
     "StreetScope", "StreetTopItem", "StreetsTopResponse", "StrictModel", "SupplyDemandFormulaResponse",
     "SupplyDemandItem", "SupplyDemandResponse", "SupplyDemandSummary", "SupplyStructureResponse",
     "SupplyStructureSummary", "YearShare",

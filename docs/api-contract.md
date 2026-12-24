@@ -498,3 +498,21 @@
 - 首屏核心优先：`/health`、`/meta`、`/kpis`、`/map/grid?slot=0`、`/districts/ranking`；其余并行后台加载。
 - 顶栏「数据时间」：所选日期为最新日时来自 `/health.data.data_time`；历史日期显示所选日期 `23:45:00`（业务日期切换，非实时）。`updated_at` 始终显示更新时间（真实流水线运行时间，不是浏览器当前时间）。
 - 最终 Web 监听 `0.0.0.0:8000`（所有接口），**UFW 已卸载（无主机防火墙）**；公网 `116.63.111.56:8000`、Tailscale `100.64.0.1:8000`、内网 `192.168.0.168:8000`、回环 `127.0.0.1:8000` 均可达；`/docs`、`/openapi.json`、静态文件同源提供；不要引入外部 CDN/字体/瓦片。当前无登录/TLS，属临时公网演示状态；后端端口也实测公网可达，需云安全组/恢复主机防火墙收紧。
+
+## 22. `GET /supply-structure/runtime?dt=2026-09-07&slot=72`（2026-12-25 新增，第 20 个端点）
+
+桩侧分时运行观测（真实 `_t/_o/_f/_p` 汇总），用于供给侧结构面板的分时行。`slot=0` 为当日 96 个时段的等权均值 `granularity="day_mean"`；`slot=1..96` 为 15 分钟时段 `granularity="15min"`。缺数据 404，slot 越界 422，非法日期 404。
+
+```json
+{
+  "dt": "2026-09-07", "slot": 72, "granularity": "15min", "time_label": "17:45–18:00",
+  "total_piles": 45716.0, "occupied_piles": 17786.0, "free_piles": 27930.0,
+  "charging_power_kw": 202092.8, "occupancy_rate": 0.389054, "free_rate": 0.610946,
+  "observed_rows": 4073, "expected_rows": 5000,
+  "source": "cpw_dwd.dwd_pile_15min.pile_t_sum/pile_o_sum/pile_f_sum/pile_p_sum",
+  "note": "占用/空闲/总桩/充电功率为分时实测量；_f 是空闲不是故障。故障/离线/检修为 dim_pile_info.status 静态台账，不随时间变化。"
+}
+```
+
+- `total_piles = Σ pile_t_sum`（有观测网格行合计，缺测不插补，故不等于静态全量 56,708；故障窗口会下降）；`occupied_piles = Σ pile_o_sum`、`free_piles = Σ pile_f_sum`、`charging_power_kw = Σ pile_p_sum`；`occupancy_rate=occupied/total`、`free_rate=free/total`；`observed_rows=COUNT(*)`。`slot=0` 各量为 96 个 slot 聚合值的等权均值，`observed_rows` 为当日合计。
+- 源：Hive `05m_pile_ops_15min.sql` → `state/pile_ops_15min.json`（679 行 = 672 时段 + 7 日均）。**运营商/投运年份/正常·检修·离线·故障台账仍为静态，不随日期/时段变化；`_f` 为空闲，不是故障。**

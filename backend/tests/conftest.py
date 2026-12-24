@@ -60,7 +60,16 @@ def state_files(tmp_path):
     meta.write_text(json.dumps(RUN_META, ensure_ascii=False), encoding="utf-8")
     scales = tmp_path / "map_scales.json"
     scales.write_text(json.dumps(MAP_SCALES), encoding="utf-8")
-    return {"meta": meta, "scales": scales, "dir": tmp_path}
+    pile_ops = tmp_path / "pile_ops_15min.json"
+    pile_ops.write_text(json.dumps({"rows": [
+        {"key": "2026-09-07|0", "dt": "2026-09-07", "slot": 0, "granularity": "day_mean", "time_label": "全天均值（96 时段）",
+         "total_piles": 100.0, "occupied_piles": 30.0, "free_piles": 70.0, "charging_power_kw": 120.0, "observed_rows": 4800, "expected_rows": 480000},
+        {"key": "2026-09-07|72", "dt": "2026-09-07", "slot": 72, "granularity": "15min", "time_label": "17:45–18:00",
+         "total_piles": 100.0, "occupied_piles": 40.0, "free_piles": 60.0, "charging_power_kw": 250.0, "observed_rows": 90, "expected_rows": 5000},
+        {"key": "2026-09-06|72", "dt": "2026-09-06", "slot": 72, "granularity": "15min", "time_label": "17:45–18:00",
+         "total_piles": 100.0, "occupied_piles": 20.0, "free_piles": 80.0, "charging_power_kw": 80.0, "observed_rows": 96, "expected_rows": 5000},
+    ]}, ensure_ascii=False), encoding="utf-8")
+    return {"meta": meta, "scales": scales, "dir": tmp_path, "pile_ops": pile_ops}
 
 
 @pytest.fixture()
@@ -77,6 +86,7 @@ def settings(state_files):
         hive_port=10000,
         meta_path=str(state_files["meta"]),
         map_scales_path=str(state_files["scales"]),
+        pile_ops_path=str(state_files["pile_ops"]),
         static_dir=str(state_files["dir"] / "dist"),
         health_check_timeout=0.2,
         health_timeout=0.6,

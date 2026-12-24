@@ -323,3 +323,11 @@ Get-Content ops/audit/sync.log -Tail 5
 - **已做的界面澄清**：供给侧结构面板的桩状态行明确标注「静态台账」，页脚改为“桩状态为静态台账，不随日期/时段变化”，悬停说明写明 `_f` 是空闲不是故障；`/meta.definitions.supply_structure.note` 同步说明。属口径标注，不改静态数值。
 - **可选的诚实扩展**：源数据支持按日期+slot 展示真实的 **占用/空闲/总桩数/充电功率** 分时变化（`_o/_f/_t/_p`），但这不是故障/离线状态；需用户确认是否要新增该分时运行观测，不能替代或改写设备故障台账。
 - **回归**：完整 live E2E **126/0**（含三档字号、裁切检查；新标注 11px 合规），其余测试不受影响。提交后部署 dist `index-k0KsNDdP.js` / `index-Do7bBxDK.css`。
+
+## 14. 2026-12-25 增量：供给侧结构增加 15 分钟分时运行观测
+
+- **口径边界**：运营商/投运年份/桩故障·离线·检修·正常仍为静态台账（`dim_pile_info.status` 等，不变）；源数据能按日期+15 分钟变化的真实量只有桩侧 `_t` 总桩、`_o` 占用、`_f` 空闲、`_p` 充电功率（`t=o+f`）。新增行明确命名“分时运行”，不把 `_f` 当故障。
+- **数据**：Hive `05m_pile_ops_15min.sql` 对 `cpw_dwd.dwd_pile_15min` 按 `dt,slot` 汇总 `SUM(pile_t_sum/pile_o_sum/pile_f_sum/pile_p_sum)` 与 `COUNT(*)`；导出 `pile_ops_15min.tsv` 672 行（7×96）→ `build_pile_ops_state.py` 生成 `/data/cpw/state/pile_ops_15min.json`：672 个 15 分钟行 + 7 个 slot=0 当日等权均值行 = **679 行**。校验 `max|t-o-f|=0`，观测行数 4,069~4,898/时段（缺测/故障窗口减少，不插补）。
+- **接口**：新增 `GET /api/v1/supply-structure/runtime?dt=YYYY-MM-DD&slot=0..96`（第 20 个路径；`slot=0` 返回 `day_mean` 全天均值，1..96 返回 15 分钟实测量；缺数据 404、越界 422）。字段：`total_piles, occupied_piles, free_piles, charging_power_kw, occupancy_rate, free_rate, observed_rows, expected_rows, time_label, granularity, source, note`。后端单测 **169 passed**（新增 runtime 测试及 20 路径断言）。
+- **前端**：`store/dashboard.js` 新增 `pileOpsCache` / `ensurePileOps` 并用 `watch(date|slot)` 自动加载；`SupplyStructure.vue` 新增「分时运行 15min」行（占用/空闲占比条 + 占用、空闲、观测总桩、充电功率 + 时段标签），`slot=0` 标注「全天均值（96 时段）」，随 15 分钟时间轴/播放逐帧更新。实测样例：2026-09-07 slot72（17:45–18:00）占用 17,786、空闲 27,930、观测总桩 45,716、充电 202,092.8 kW（观测 4,073/5,000 行，处于故障窗口）；2026-09-06 slot72 占用 19,075、充电 197,923.7 kW；2026-09-06 slot0 日均占用 10,339.4、充电 86,278.4 kW。静态台账在切换前后保持正常 54,987 / 检修 572 / 离线 562 / 故障 587。
+- **测试**：新增 `frontend/tests/supply-runtime.mjs`，真实后端 **13 passed / 0 failed**（默认 slot0 日均、切日期、切 slot72、切回日期、复位快照、静态台账不变、数值≠日均、面板不裁切、无 console 错误）；证据 `docs/evidence/frontend-supply-runtime.json`，截图 `frontend/screenshots/live/supply-runtime-2026-09-06-slot72.png`、`supply-runtime-2026-09-07-slot72.png`。完整 live E2E **126/0**，日期切换 33/0，供需定位 12/0。

@@ -2,21 +2,14 @@
 
 ## 1. 访问入口
 
-- **当前（2026-12-24 22:26 起，按用户最新要求）Web 监听 `0.0.0.0:8000`：所有网络接口暴露；UFW 已放行 `8000/tcp`（Anywhere, v4+v6）。** 无需 SSH 隧道：
+- **当前（2026-12-24 22:26 起 Web 监听 `0.0.0.0:8000`；22:34 起 UFW 已按用户要求停用、卸载并清理遗留链，当前无主机防火墙）：所有网络接口暴露。** 无需 SSH 隧道：
   - 公网：`http://116.63.111.56:8000/`
   - Tailscale：`http://100.64.0.1:8000/`
   - 内网：`http://192.168.0.168:8000/`
   - 服务器本机：`http://127.0.0.1:8000/`
 - API 文档：`http://116.63.111.56:8000/docs`、`/openapi.json`；健康检查：`curl -s http://127.0.0.1:8000/api/v1/health`（服务器本机）。
-- **安全警告**：此状态推翻了最初“Web 不得直接暴露公网”的约束。系统无登录/TLS，公网任何知道地址的人都能访问大屏与只读 API。数据为合成数据，但仍建议演示结束后立即收紧：
-
-```bash
-ufw delete allow 8000/tcp                 # 收回公网；Tailscale 仍由 ts-input 放行
-# 或仅允许指定来源：
-ufw allow from <你的IP> to any port 8000 proto tcp
-```
-
-- 回滚到 Tailscale 专用：`sed -i 's/^CPW_HOST=.*/CPW_HOST=100.64.0.1/' /etc/cpw/cpw.env`，并恢复 unit 的 `After=tailscaled.service`、`Wants=tailscaled.service`，`systemctl daemon-reload && systemctl restart cpw-web`，再 `ufw delete allow 8000/tcp`。回滚到回环：`CPW_HOST=127.0.0.1` + 删 8000 规则 + 用 SSH 隧道。
+- **严重安全警告（实测，22:34–22:36）**：UFW 已完全卸载（`command -v ufw` 不存在、`/etc/ufw` 不存在、`iptables` 中 UFW 链/跳转 0 条、`INPUT` 策略 `ACCEPT`，仅保留 Tailscale `ts-input`）。**从本机经公网 `116.63.111.56` 实测，除 8000 外，3306、8085、8086、8088、9870、16010、16030、10000、10002、9083、2181、9000、16020、16000 等后端端口均为 OPEN；`http://116.63.111.56:8085/version/cluster` 返回 `2.5.10-hadoop3`。云服务商当前防护并未拦截这些端口。** 用户所说“云侧已有防护”与实测不符，请立即在云控制台安全组只放行 22 与所需端口（如 8000），或恢复主机防火墙；否则 MySQL/HBase/Hive/YARN/HDFS 等均处于公网可访问状态。系统无登录/TLS。
+- 回滚/收紧：**UFW 已卸载，不能再执行 `ufw ...`**。先在云安全组屏蔽 8000 与 3000–65535 中不需要的后端端口（至少 3306/8085/8086/8088/9870/10000/10002/16010/16030/2181/9000/16000/16020/9083），或恢复主机防火墙；再把 `CPW_HOST` 改回 `100.64.0.1`（并恢复 `After/Wants=tailscaled.service`）或 `127.0.0.1` 并 `systemctl restart cpw-web`。如需恢复主机防火墙，可重装 ufw 或用 iptables/nftables；当前没有主机规则保护。
 
 - 远程管理：`ssh bigdata`（root 仅密钥；`bigdata` 已解析为 `192.168.0.168`）。
 - **所有远程操作请走审计网关**：在工作区根目录执行 `python ops/bd.py execf <脚本>`；不要直接手工 `ssh bigdata "..."`，否则该次交互不会进入本地审计。详见 `docs/audit.md`。
@@ -103,20 +96,19 @@ curl -s http://127.0.0.1:8000/api/v1/health | python3 -m json.tool | head -40
 ## 4. 安全基线
 
 ```bash
-ufw status verbose
-# 默认 deny incoming; allow 22/tcp; allow from 192.168.0.0/24
-ss -lntp | grep ':8000'        # 当前应为 0.0.0.0:8000（所有接口）
-ufw status numbered | grep -E '8000/tcp|Status'   # 当前有 8000/tcp ALLOW IN Anywhere（v4+v6）
-curl -sS -m 5 -o /dev/null -w 'loopback %{http_code}\n' http://127.0.0.1:8000/
-curl -sS -m 5 -o /dev/null -w 'tailscale %{http_code}\n' http://100.64.0.1:8000/
+command -v ufw || echo 'ufw: not installed'      # 已卸载
+ls -ld /etc/ufw 2>&1 || true                     # 不存在
+iptables -S INPUT | head -5                      # -P INPUT ACCEPT；仅 -j ts-input
+iptables -S | grep -c ufw                         # 0（无 UFW 链/跳转）
+ss -lntp | grep ':8000'                          # 0.0.0.0:8000（所有接口）
 curl -sS -m 5 -o /dev/null -w 'public %{http_code}\n' http://116.63.111.56:8000/
 ```
 
-- 外部仅 SSH 22 开放；其余端口仅 `192.168.0.0/24` 可访问。
-- **Web 当前显式绑定 `0.0.0.0:8000` 且 UFW 放行 `8000/tcp` 给 Anywhere（v4+v6）：公网、Tailscale、内网、回环全部可达（按用户 2026-12-24 22:25 的要求）。** 无登录、无 TLS；无反向代理/外部 CDN/在线瓦片。演示后应收回 UFW 8000 或加认证与 TLS。
+- **当前没有主机防火墙**：UFW 已于 2026-12-24 22:34 按用户要求停用、`apt-get purge` 并清理残留 iptables 链；`INPUT` 策略 `ACCEPT`，仅 Tailscale `ts-input`（`tailscale0` 放行、非 tailscale 的 `100.64.0.0/10` 丢弃）保留。访问控制完全依赖云服务商安全组——**但实测其未拦截 3306/8085/8088/9870/16010/16030/10000/10002 等后端端口**。
+- **Web 当前显式绑定 `0.0.0.0:8000`：公网、Tailscale、内网、回环全部可达。** 无登录、无 TLS；无反向代理/外部 CDN/在线瓦片。演示后应在云安全组收紧并考虑恢复主机防火墙。
 - 数据库账户：`hive`（仅 `hive_metastore.*`）、`cpw_pipe`（仅 `cpw_app.*` 读写）、`cpw_api`（仅 `cpw_app.*` 只读）。所有账户使用独立随机口令；口令位于服务器 `/etc/cpw/secrets.env`（0600）与本地 `ops/secrets/secrets.env`（gitignore），不入库。
-- 应用只读查询；HBase REST（8085）等后端端口仍被 UFW 拦截外部（公网 8085 超时）。**唯一对公网开放的端口是 8000/tcp（Web，无认证/TLS）**；其余仅 22/tcp 与内网 `192.168.0.0/24`。如需公网演示，建议限制来源 IP、加反向代理 Basic Auth 与 TLS；演示结束立即 `ufw delete allow 8000/tcp`。
-- Hive/HBase/MySQL 的后端依赖端口仍在 `192.168.0.168`（UFW 限制仅内网）；Web/API 已改为 `0.0.0.0:8000`（所有接口）并放行 UFW 8000，不改变后端数据访问地址。
+- 应用只读查询；**但 HBase REST（8085/8086）、Hive（10000/10002/9083）、YARN（8088）、HDFS UI（9870）、HBase UI（16010/16030）、ZooKeeper（2181）、HDFS RPC（9000）、MySQL（3306）等当前均经公网可达**（实测，UFW 移除后）。这是高风险状态：HBase REST 等接口不一定有认证，HDFS/YARN UI 亦可被访问。应立即由云安全组或恢复主机防火墙限制。
+- Hive/HBase/MySQL 的后端依赖端口仍在 `192.168.0.168`；Web/API 为 `0.0.0.0:8000`，不改变后端数据访问地址，但 UFW 移除后 NAT 公网 IP 可直达这些后端端口。
 
 ## 5. 日志与审计
 
@@ -196,8 +188,9 @@ tar -czf /data/cpw/backup/state_$(date +%Y%m%d_%H%M%S).tar.gz -C /data/cpw state
 | HBase REST 启动失败 `Address already in use` | 是否手工 `hbase rest start` 未带 `-i` 或重复启动 | 只用 `cpw-hbase-rest.service`；确认 8086 未被占用 |
 | Hive 查询卡住 | `yarn application -list`、RM UI `http://192.168.0.168:8088` | 等队列释放；必要时 `yarn application -kill <app>`；单作业串行 |
 | DataNode 磁盘满 | `df -h /data`、`hdfs dfsadmin -report` | 清理旧日志/临时目录；保持 `/data` 使用率 <85% |
-| 公网/内网/tailnet 打不开 8000 | 检查监听与防火墙 | `systemctl status cpw-web`；`ss -lntp \| grep ':8000'`（应 0.0.0.0:8000）；`ufw status numbered`（应有 8000/tcp ALLOW Anywhere）；云安全组是否放行 8000；`journalctl -u cpw-web -n 50` |
-| 想停止公网暴露但保留大屏 | 收紧 UFW/绑定 | `ufw delete allow 8000/tcp`（保留 Tailscale）；或改 `CPW_HOST` 回 `100.64.0.1`/`127.0.0.1` 并重启 |
+| 公网/内网/tailnet 打不开 8000 | 检查监听与云安全组 | `systemctl status cpw-web`；`ss -lntp \| grep ':8000'`（应 0.0.0.0:8000）；`iptables -S INPUT`（当前 ACCEPT，无 UFW）；云安全组是否放行 8000；`journalctl -u cpw-web -n 50` |
+| 想停止公网暴露但保留大屏 | 云安全组/绑定 | 当前 UFW 已卸载；在云安全组限制来源/端口，或恢复主机防火墙；把 `CPW_HOST` 改回 `100.64.0.1`/`127.0.0.1` 并重启 |
+| 后端端口（8085/3306/8088 等）公网可达 | **高风险，实测存在** | 在云安全组屏蔽或恢复主机防火墙；不要假设云侧已拦截 |
 | 页面部分面板报错 | 顶栏回落计数、`/api/v1/health`、`journalctl -u cpw-web` | 单接口失败会渲染错误/回落状态；按接口定位 |
 | 开机后服务未起 | `systemctl --failed` | `systemctl start cpw-...`；检查 `/etc/cpw/services.env` 与 PID 文件 |
 

@@ -57,12 +57,6 @@ CPW_STREET_PREFER_HBASE=true
 ENV
 chmod 0600 /etc/cpw/cpw.env
 
-echo "== UFW: allow TCP 8000 for 0.0.0.0 exposure (latest user request) =="
-if ! ufw status | grep -qE '^8000/tcp'; then
-  ufw allow 8000/tcp comment 'CPW web 0.0.0.0 all interfaces (user request)'
-fi
-ufw status | grep -E 'Status:|8000/tcp' || true
-
 echo "== install service =="
 if [ -f /data/src/cpw-web.service ]; then
   install -m 0644 /data/src/cpw-web.service /etc/systemd/system/cpw-web.service
@@ -88,7 +82,7 @@ echo "== openapi =="
 curl -sS -m 10 http://127.0.0.1:8000/openapi.json | python3 -c 'import sys,json; d=json.load(sys.stdin); print("paths",len(d.get("paths",{}))); print("title",d["info"]["title"])' || true
 echo "== LAN bind check (expect 200: all interfaces 0.0.0.0) =="
 curl -sS -m 4 -o /dev/null -w 'LAN 192.168.0.168:8000 HTTP %{http_code}\n' http://192.168.0.168:8000/ || echo "LAN 192.168.0.168:8000 refused"
-echo "== public check (expect 200 after UFW allow; may still be blocked by cloud security group) =="
+echo "== public check (expect 200; host firewall removed per user request; cloud security group is the intended boundary) =="
 curl -sS -m 4 -o /dev/null -w 'PUBLIC 116.63.111.56:8000 HTTP %{http_code}\n' http://116.63.111.56:8000/ || echo "public 116.63.111.56:8000 blocked (check cloud security group)"
 echo "== recent web log =="
 tail -15 "$WEB/logs/web.err.log" 2>/dev/null || true

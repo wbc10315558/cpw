@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Host firewall: SSH remains reachable; all data/web ports are limited to the private subnet.
+# HISTORICAL (15:20): UFW was later disabled and purged on 2026-12-24 22:34 at the user's request.
+# Do NOT rerun on the current deployment (UFW is no longer installed; see ops/steps/58/59).
 set -euo pipefail
 echo "== before =="
 ufw status verbose || true

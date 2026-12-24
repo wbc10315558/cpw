@@ -61,7 +61,7 @@ schtasks /Delete /TN "CPW-BD-Audit-Mirror" /F
 # 已验证：schtasks /Query /TN "CPW-BD-Audit-Mirror" 返回“系统找不到指定的文件”，计划任务列表无 CPW/sync_audit 残留
 ```
 
-历史记录：任务在 15:23–17:09 期间每 5 分钟运行，`ops/audit/sync.log` 最后一条为 17:08:02（`mirror_rc=0 files=616`）；`ops/audit/remote/bd-ops/` 保留 325 组服务端副本（含交付后 Web 回环/Tailscale/0.0.0.0 变更的手工 sync）。任务清理后**不会再有后台 PowerShell/schtasks 运行**；`ops/bd.py` 本地落盘逻辑不受影响，服务端副本可随时手工 `python ops/bd.py sync-audit`。
+历史记录：任务在 15:23–17:09 期间每 5 分钟运行，`ops/audit/sync.log` 最后一条为 17:08:02（`mirror_rc=0 files=616`）；`ops/audit/remote/bd-ops/` 保留 332 组服务端副本（含交付后 Web 回环/Tailscale/0.0.0.0/UFW 卸载变更的手工 sync）。任务清理后**不会再有后台 PowerShell/schtasks 运行**；`ops/bd.py` 本地落盘逻辑不受影响，服务端副本可随时手工 `python ops/bd.py sync-audit`。
 
 如需恢复自动镜像（可选，交付后默认不再启用）：
 
@@ -106,6 +106,7 @@ Get-Content .\ops\audit\audit.jsonl | ForEach-Object { $e = $_ | ConvertFrom-Jso
 | 18:10–18:18 | Web 绑定由 `192.168.0.168:8000` 改为回环 `127.0.0.1:8000` 并重部署；API/E2E/基础设施复核；操作仍全部经 `ops/bd.py` 自动落盘，另做一次手工 `sync-audit` |
 | 18:54–18:58 | 按用户要求把 Web 绑定改为 Tailscale `100.64.0.1:8000` 并启动；增加 `tailscaled` 启动顺序；经 Tailscale 直连复跑 API(120/0)、E2E(126/0) 与基础设施采集；UFW 未改，操作仍全部审计 |
 | 22:25–22:29 | 按用户最新要求把 Web 改为 `0.0.0.0:8000` 所有接口，并 `ufw allow 8000/tcp` 对 Anywhere 放行；公网直连复跑 API(120/0)、E2E(126/0)、基础设施采集；8085 等后端端口未开放；操作仍全部经 `ops/bd.py` 审计 |
+| 22:33–22:36 | 按用户要求停用、`apt-get purge` 卸载 UFW 并清理残留 iptables 链；复核无主机防火墙（INPUT ACCEPT，仅 ts-input）；实测公网 8000 与 3306/8085/8088/9870/16010/16030/10000/10002/9083/2181/9000/16000/16020 等均 OPEN（云侧防护未拦截）；API 120/0 复核；操作全程审计 |
 
 ## 7. 已知边界
 

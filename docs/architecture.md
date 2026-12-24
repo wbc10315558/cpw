@@ -9,8 +9,8 @@
 | 禁止 Docker | 全部组件原生安装于 `/data/opt`，systemd 管理；无容器运行时 |
 | 工具原生部署 | Hadoop / Hive / HBase / MySQL / Python / Node 构建产物均宿主机原生运行 |
 | 跟随 Hadoop 3 的版本 | Hadoop 3.3.6、Hive 3.1.3、HBase 2.5.10-hadoop3、MySQL 8.0.46、OpenJDK 8；Hive 使用 MR 执行引擎（原生 Hive 3.1.3 兼容组合） |
-| 服务暴露在内网地址 | 后端依赖地址统一 `192.168.0.168`（MySQL/HDFS/YARN/REST 等）；其余原生监听由 UFW 限制为仅 `192.168.0.0/24` 可访问；Web 例外：按用户 2026-12-24 22:25 最新要求监听 `0.0.0.0:8000` 且 UFW 放行 `8000/tcp` |
-| Web 访问边界 | **当前：Uvicorn 绑定 `0.0.0.0:8000`（所有网络接口），UFW `8000/tcp ALLOW IN Anywhere`（IPv4+IPv6），公网 `http://116.63.111.56:8000/`、Tailscale `100.64.0.1:8000`、内网 `192.168.0.168:8000`、回环 `127.0.0.1:8000` 均可达**；无登录/TLS；无 Nginx 公网入口、无外部 CDN/在线瓦片。这推翻了早先“Web 不得直接暴露公网”的约束，属于用户最新明确要求；演示后应用 `ufw delete allow 8000/tcp` 或加认证/TLS 收紧 |
+| 服务暴露 | **UFW 已于 2026-12-24 22:34 按用户要求停用、卸载并清理遗留链，当前没有主机防火墙。** 后端依赖地址仍为 `192.168.0.168`（MySQL/HDFS/YARN/REST 等）；Web 按 22:25 要求监听 `0.0.0.0:8000`。用户称云服务商有防护，但实测公网 `116.63.111.56` 可直达 3306/8085/8086/8088/9870/16010/16030/10000/10002/9083/2181/9000/16000/16020 等端口 |
+| Web 访问边界 | **当前：Uvicorn 绑定 `0.0.0.0:8000`（所有网络接口），无主机防火墙；公网 `http://116.63.111.56:8000/`、Tailscale `100.64.0.1:8000`、内网 `192.168.0.168:8000`、回环 `127.0.0.1:8000` 均可达**；无登录/TLS；无 Nginx 公网入口、无外部 CDN/在线瓦片。早期“Web 不得直接暴露公网/UFW 限制内网”的约束已被用户最新要求覆盖；**当前云安全组实测未拦截后端端口，需立即在云侧或恢复主机防火墙收紧** |
 | 可复跑 | `data-pipeline/` 提供 HDFS→Hive→MySQL/HBase 全链路脚本；systemd 单元、部署脚本、校验脚本均入库 |
 
 ## 2. 技术栈与版本
@@ -26,7 +26,7 @@
 | 数据构造 | Python runtime（任务包内置） | 3.10.15 | `/data/src/cpw/runtime/python`；numpy 2.2.6 / pandas 2.2.3 / shapely 2.1.1 |
 | 服务层 | FastAPI + Uvicorn | 见 `backend/requirements.txt` | `/data/cpw/web/venv`；只读 MySQL + HBase REST |
 | 前端 | Vue 3 + Vite + ECharts 5 | 见 `frontend/package.json` | 构建为静态文件，由 FastAPI 同源托管；无外部 CDN/瓦片/字体 |
-| 运维 | systemd + UFW + 审计网关 | 系统原生 | 开机自启；审计见 `docs/audit.md` |
+| 运维 | systemd + 审计网关（UFW 已按用户要求卸载） | 系统原生 | 开机自启；审计见 `docs/audit.md`；无主机防火墙，依赖云安全组 |
 
 > 说明：Hive 3.1.3 以 Hadoop 3.3.6 的 classpath 运行；已用 Hadoop 的 Guava 27.0-jre 替换 Hive 自带的 Guava 19，并加入 MySQL Connector/J 8.0.33。Hive 元数据库使用拉丁字符集以规避 MySQL 8 的索引宽度限制。Metastore、HiveServer2、HBase 等部分原生组件本身监听通配地址，安全边界由 UFW 的“仅内网网段”规则承担，业务访问地址始终为 `192.168.0.168`。
 
@@ -64,16 +64,16 @@ MySQL cpw_app (20 张服务表) ◄── FastAPI (只读, /api/v1, Pydantic 契
 | HDFS NameNode | `cpw-hdfs-namenode` | `192.168.0.168:9000` / Web `:9870` | 内网 |
 | HDFS DataNode | `cpw-hdfs-datanode` | `192.168.0.168:9866` / Web `:9864` | 内网 |
 | SecondaryNameNode | `cpw-hdfs-secondarynamenode` | `192.168.0.168:9868` | 内网 |
-| YARN RM / NM | `cpw-yarn-resourcemanager` / `cpw-yarn-nodemanager` | `192.168.0.168:8032,8088` / `:8042,45454`；NM ShuffleHandler `*:13562` | 内网（UFW） |
+| YARN RM / NM | `cpw-yarn-resourcemanager` / `cpw-yarn-nodemanager` | `192.168.0.168:8032,8088` / `:8042,45454`；NM ShuffleHandler `*:13562` | **实测公网可达（UFW 已移除；云侧未拦截）** |
 | HBase ZooKeeper | `cpw-hbase-zookeeper` | `192.168.0.168:2181` | 内网 |
 | HBase Master / RS | `cpw-hbase-master` / `cpw-hbase-regionserver` | `192.168.0.168:16000,16010` / `:16020,16030` | 内网 |
-| HBase REST | `cpw-hbase-rest` | `*:8085`（信息页 `:8086`） | 仅内网（UFW） |
-| Hive Metastore | `cpw-hive-metastore` | `*:9083` | 仅内网（UFW） |
-| HiveServer2 | `cpw-hive-server2` | `*:10000,10002` | 仅内网（UFW） |
-| MySQL | `mysql`（系统单元） | `192.168.0.168:3306` | 仅内网（UFW） |
-| 大屏 Web / API | `cpw-web` | `0.0.0.0:8000`（所有接口） | 公网、Tailscale、内网、回环均可达（UFW 已放行 8000/tcp）；无认证/TLS |
+| HBase REST | `cpw-hbase-rest` | `*:8085`（信息页 `:8086`） | **实测公网可达（UFW 已移除；云侧未拦截）** |
+| Hive Metastore | `cpw-hive-metastore` | `*:9083` | **实测公网可达（UFW 已移除；云侧未拦截）** |
+| HiveServer2 | `cpw-hive-server2` | `*:10000,10002` | **实测公网可达（UFW 已移除；云侧未拦截）** |
+| MySQL | `mysql`（系统单元） | `192.168.0.168:3306` | **实测公网可达（UFW 已移除；云侧未拦截）** |
+| 大屏 Web / API | `cpw-web` | `0.0.0.0:8000`（所有接口） | 公网、Tailscale、内网、回环均可达；无主机防火墙（UFW 已卸载）；无认证/TLS |
 
-对外 TCP 22（SSH 管理）与 **8000（Web，最新要求，无认证/TLS）** 放行；`192.168.0.0/24` 可访问后端依赖服务。`8000` 绑定 `0.0.0.0`，故公网 EIP `116.63.111.56`、Tailscale `100.64.0.1`、内网 `192.168.0.168`、回环均可达；8085/3306/9000/10000 等后端端口仍受 UFW 限制，公网不可达。端口与进程可用 `ss -lntp` 核对；完整命令见 `docs/operations.md`。
+**当前没有主机防火墙（UFW 已卸载，iptables INPUT policy ACCEPT，仅保留 Tailscale `ts-input`）**：公网 EIP `116.63.111.56` 不仅可达 8000，实测 3306/8085/8086/8088/9870/16010/16030/10000/10002/9083/2181/9000/16000/16020 等后端端口也 TCP OPEN；`8085/version/cluster` 返回 `2.5.10-hadoop3`。端口与进程可用 `ss -lntp` 核对；完整命令见 `docs/operations.md`。**应尽快由云安全组或恢复主机防火墙限制。**
 
 ## 5. 关键设计取舍
 
@@ -82,7 +82,7 @@ MySQL cpw_app (20 张服务表) ◄── FastAPI (只读, /api/v1, Pydantic 契
 3. **MySQL 作为服务层主查询库**：20 张表按“大屏一屏查询”反范式组织，API 单表/两表查询为主；Hive/HBase 保留真实链路与明细证据。HBase 用 REST 网关供 Python 服务调用，避免引入 Thrift 客户端版本耦合。
    - HBase 使用 2.5.10 的 hadoop3 发行包（自带 Hadoop 3.2.4 客户端）；ImportTsv 在 YARN 上会因 HBase 自带 protobuf 与集群 Hadoop 3.3.6 MRAppMaster 冲突报 `ClassCastException ... GetFileInfoRequestProto cannot be cast to com.google.protobuf.Message`。因此 HBase 装载改用 **ImportTsv 本地模式**（`-Dmapreduce.framework.name=local`，不提交 YARN），由 HBase 自身客户端写 RegionServer；已实测 28,110 / 1,582 / 151,872 行全部成功、REST 可读。该差异与复跑命令记录在 `docs/data-lineage.md`。
 4. **只读 API 账户**：`cpw_api@192.168.0.168` 仅 `SELECT ON cpw_app.*`；流水线使用 `cpw_pipe`；Hive 元数据使用独立 `hive` 账户。
-5. **不对外暴露**：未安装公网反向代理；Web 不监听 `0.0.0.0`；UFW 为第二道边界。验收时如需从本地查看，使用 SSH 端口转发（见 `docs/operations.md`）。
+5. **对外暴露（最新状态）**：未安装公网反向代理；**Web 按用户要求监听 `0.0.0.0:8000`，UFW 已卸载（无主机防火墙）；实测 Web 与后端多端口均公网可达**；云侧防护未拦截。请立即在云安全组或恢复主机防火墙收紧（见 `docs/operations.md`）。
 6. **固定大屏而非响应式网页**：1920×1080 舞台 `transform: scale(min(w/1920,h/1080))`；不做重排，保证 1366×768 / 2560×1440 等比缩放。
 
 ## 6. 目录结构
@@ -116,4 +116,4 @@ F:\bd
 - 单节点 4 核：大规模 Hive 作业串行执行；大屏 API 以预聚合表为前提，不在请求期扫明细。
 - 数据仅 7 天：预测采用星期感知历史同时段加权均值，仅用于方法演示与误差评估，不能支撑全年规划。
 - 高可用：未部署 NameNode HA、HBase 多 RegionServer、MySQL 主从；作为课程/演示环境。
-- 安全：SSH 仅密钥登录；后端依赖服务位于私网并受 UFW 保护；**Web 当前公网可访问（0.0.0.0 + UFW 放行 8000）、无 TLS/登录，仅适用于合成数据的临时演示，演示后必须收紧**；Tailscale/ACL 仅对 Tailscale 路径生效，不再是公网路径的边界。
+- 安全：SSH 仅密钥登录；**UFW 已移除，当前无主机防火墙；Web 与多个后端端口（3306/8085/8088/9870/16010/16030/10000/2181/9000 等）经公网实测可达，云侧防护未拦截。** 无 TLS/登录，仅适用于合成数据的临时演示；必须立即在云安全组或恢复主机防火墙收紧。Tailscale/ACL 仅对 Tailscale 路径生效，不是公网路径的边界。

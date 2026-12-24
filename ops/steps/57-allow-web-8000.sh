@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# HISTORICAL (22:26-22:34): this UFW allow rule was removed together with UFW at 22:34 (ops/steps/58/59).
+# Do NOT rerun on the current deployment (ufw is not installed).
 # User explicitly asked for "0.0.0.0, all network interfaces exposed" on 2026-12-24 22:25.
 # Open TCP 8000 to all sources in UFW so the 0.0.0.0 binding is reachable beyond LAN/tailnet.
 # NOTE: this supersedes the earlier "web must not be exposed to public internet" boundary.

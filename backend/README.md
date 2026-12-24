@@ -52,7 +52,7 @@ cd backend
 python3.10 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# 本部署生产（最新要求：0.0.0.0:8000 所有网络接口暴露；UFW 已放行 8000/tcp，无登录/TLS）
+# 本部署生产（最新要求：0.0.0.0:8000 所有网络接口暴露；UFW 已于 22:34 卸载，无主机防火墙；无登录/TLS）
 CPW_HOST=0.0.0.0 CPW_DB_PASSWORD='***' .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 # 等价便捷入口（CPW_HOST 默认 127.0.0.1、CPW_PORT 默认 8000；本部署由 /etc/cpw/cpw.env 设 CPW_HOST=0.0.0.0）
 CPW_HOST=0.0.0.0 CPW_DB_PASSWORD='***' .venv/bin/python run.py
@@ -109,7 +109,7 @@ CPW_HOST=127.0.0.1 CPW_PORT=8000 .venv/bin/python run.py
 | `CPW_VMAX_CACHE_TTL` | `3600` | 自算 p99 缓存秒 |
 | `CPW_SCALES_FILE_TTL` | `10` | `map_scales.json` 读取缓存秒（流水线更新后 ≤10s 生效） |
 | `CPW_CORS_ORIGINS` | `*` | 同源部署无影响；Vite 开发服务器用 |
-| `CPW_HOST` / `CPW_PORT` / `CPW_WORKERS` / `CPW_RELOAD` / `CPW_LOG_LEVEL` | `127.0.0.1` / `8000` / `1` / `0` / `INFO` | 仅 `run.py` 使用；`run.py` 默认回环，**本部署 `/etc/cpw/cpw.env` 覆盖为 `0.0.0.0`（所有接口；UFW 放行 8000/tcp，公网可访问）** |
+| `CPW_HOST` / `CPW_PORT` / `CPW_WORKERS` / `CPW_RELOAD` / `CPW_LOG_LEVEL` | `127.0.0.1` / `8000` / `1` / `0` / `INFO` | 仅 `run.py` 使用；`run.py` 默认回环，**本部署 `/etc/cpw/cpw.env` 覆盖为 `0.0.0.0`（所有接口；UFW 已卸载，公网可访问，后端端口也实测公网可达）** |
 
 完整示例见 `.env.example`。
 
@@ -390,7 +390,7 @@ python scripts/smoke_live.py --base http://127.0.0.1:8000
 # 公网/本机也可：python scripts/smoke_live.py --base http://116.63.111.56:8000
 ```
 
-> 本部署 Web 监听 `0.0.0.0:8000` 且 UFW 放行 `8000/tcp`，公网 `116.63.111.56:8000`、Tailscale `100.64.0.1:8000`、内网 `192.168.0.168:8000`、回环 `127.0.0.1:8000` 均可达；无需 SSH 隧道。`run.py` 默认值是 `127.0.0.1`，环境变量优先；公网暴露状态无认证/TLS，演示后应收紧。
+> 本部署 Web 监听 `0.0.0.0:8000`，UFW 已按用户要求卸载（无主机防火墙）；公网 `116.63.111.56:8000`、Tailscale `100.64.0.1:8000`、内网 `192.168.0.168:8000`、回环 `127.0.0.1:8000` 均可达；无需 SSH 隧道。`run.py` 默认值是 `127.0.0.1`，环境变量优先。当前无认证/TLS，且实测 3306/8085/8088 等后端端口也公网可达；应立即用云安全组或恢复主机防火墙收紧。
 
 `smoke_live.py` 只读地调用全部 19 个端点 + 错误语义，校验结构/计数/排序/取值范围（28,110 点、5,000 分时、96 时段、
 12 桩型、16 区、226 街道、quality checked/matched、forecast 匹配数 >0 等），并打印实际 KPI、区 Top3、桩型占比、

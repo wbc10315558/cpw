@@ -18,7 +18,11 @@ echo "===== systemd units ====="
 systemctl list-units 'cpw-*' --all --no-pager | sed -n '1,25p'
 systemctl is-enabled mysql cpw-web cpw-hdfs-namenode cpw-hbase-master cpw-hive-server2 cpw-yarn-resourcemanager 2>/dev/null
 echo "===== failed units ====="; systemctl --failed --no-pager | sed -n '1,12p'
-echo "===== UFW ====="; ufw status verbose
+echo "===== host firewall (UFW removed per user request) ====="
+command -v ufw || echo "ufw: not installed"
+dpkg -l ufw 2>&1 | tail -2 || true
+iptables -S INPUT 2>/dev/null | head -12
+echo "ufw refs in iptables: $(iptables -S 2>/dev/null | grep -c ufw || true)"
 echo "===== listeners ====="; ss -lntp | grep -E ':(22|2181|3306|8000|8085|8086|8088|9000|9083|9870|10000|10002|13562|16010|16020|16030)\b' | sort -t: -k2 -n
 echo "===== HDFS ====="; hdfs dfsadmin -report 2>/dev/null | grep -E 'Live datanodes|Configured Capacity|DFS Used%|DFS Remaining|NameNode' | head -10; echo '-- /cpw --'; hdfs dfs -du -h /cpw 2>/dev/null
 echo "===== YARN ====="; yarn node -list 2>/dev/null | tail -5
@@ -34,7 +38,7 @@ for db in cpw_ods cpw_dwd cpw_dim cpw_dws cpw_ads; do
 done
 echo "===== MySQL ====="
 mysql --protocol=socket -uroot -N -e "SELECT VERSION(); SELECT table_name, table_rows FROM information_schema.tables WHERE table_schema='cpw_app' ORDER BY table_name;"
-echo "===== Web (0.0.0.0:8000 all interfaces; UFW 8000/tcp allowed per latest user request) ====="
+echo "===== Web (0.0.0.0:8000 all interfaces; no UFW/host firewall; cloud security group is intended boundary) ====="
 curl -sS -m 10 -o /dev/null -w 'root HTTP %{http_code} bytes=%{size_download} time=%{time_total}s\n' http://127.0.0.1:8000/
 curl -sS -m 10 -o /dev/null -w 'docs HTTP %{http_code} bytes=%{size_download}\n' http://127.0.0.1:8000/docs
 curl -sS -m 10 http://127.0.0.1:8000/api/v1/health
@@ -47,9 +51,12 @@ curl -sS -m 5 -o /dev/null -w 'LAN 192.168.0.168:8000 HTTP %{http_code}\n' http:
 curl -sS -m 5 -o /dev/null -w 'TAILSCALE 100.64.0.1:8000 HTTP %{http_code}\n' http://100.64.0.1:8000/ 2>&1 | tail -1
 echo "===== tailscale link ====="; ip -4 -o addr show tailscale0 2>/dev/null | head -1
 iptables -S ts-input 2>/dev/null | grep 'tailscale0' | head -3 || true
-echo "===== public exposure probes (from server, via public IP) ====="
+echo "===== public exposure probes (from server, via public IP; UFW removed) ====="
 curl -sS -m 5 -o /dev/null -w 'public 8000 HTTP %{http_code}\n' http://116.63.111.56:8000/ 2>&1 | tail -1
-curl -sS -m 4 -o /dev/null -w 'public 8085 HTTP %{http_code}\n' http://116.63.111.56:8085/version/cluster 2>&1 | tail -1
-echo "===== UFW ====="; ufw status numbered | head -14
+curl -sS -m 5 -o /dev/null -w 'public 8085 HTTP %{http_code}\n' http://116.63.111.56:8085/version/cluster 2>&1 | tail -1
+for p in 8088 9870 16010 3306 10000 2181; do
+  timeout 4 bash -c "</dev/tcp/116.63.111.56/$p" >/dev/null 2>&1 && echo "public $p: OPEN" || echo "public $p: closed/filtered"
+done
+echo "===== host firewall after ====="; command -v ufw || echo "ufw: not installed"; iptables -S INPUT 2>/dev/null | head -8
 echo "===== git ====="; cd /data/cpw 2>/dev/null || true
 echo "===== done ====="; date -Is

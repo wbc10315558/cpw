@@ -15,9 +15,7 @@ Hive cpw_ods.*  (EXTERNAL TEXTFILE, 分区 dt=YYYYMMDD, skip.header.line.count=1
 Hive cpw_dwd.*  (ORC): dwd_vehicle_15min (valid grid + 8列完全重复去重), dwd_pile_15min (55列+汇总), dwd_power_15min
         │  Hive SQL (真实 HDFS 数据上的核心聚合)
         ▼
-Hive cpw_dws.*  (ORC): city 15min/daily, kpi, district daily/15min, street daily/15min,
-                        pile_type_stats, supply_structure, grid_snapshot, grid_15min,
-                        forecast_input, source_quality, recon_hist, power/pile checks, outage_slots
+Hive cpw_dws.*  (ORC): city 15min/daily, kpi, district daily/15min, street daily/15min,pile_type_stats, supply_structure, grid_snapshot, grid_15min,forecast_input, source_quality, recon_hist, power/pile checks, outage_slots
         │  INSERT OVERWRITE DIRECTORY → /cpw/export/exp_* → hdfs getmerge → /data/cpw/export/*.tsv
         ▼
 Python 3.10 (runtime, numpy/pandas; 仅做评分/预测/质量键/格式化/HBase 输入整理)
